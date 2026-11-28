@@ -31,6 +31,10 @@ jobs:
         run: |
           mkdir -p out/lightlab
           cp lightlab/index.html out/lightlab/index.html
+      - name: Include standalone KiM TestLab app
+        run: |
+          mkdir -p out/testlab
+          cp testlab/index.html out/testlab/index.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
