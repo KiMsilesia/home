@@ -80,26 +80,27 @@ const materials=[
 let active='Stal';
 function tabs(){ $('tabs').innerHTML=materials.map(m=>'<button class="tab '+(m.name===active?'active':'')+'" data-tab="'+m.name+'">'+m.name+'</button>').join('');document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{active=b.dataset.tab;renderTabs();loadMaterial();calculate()})}
 function renderTabs(){tabs()}
-function loadMaterial(){const m=materials.find(x=>x.name===active);$('materialTitle').textContent='Materiał i geometria · '+active;$('preset').innerHTML=m.items.map((x,i)=>'<option value="'+i+'">'+x[0]+'</option>').join('');const apply=()=>{let x=m.items[+$('preset').value];$('E').value=x[1];$('strength').value=x[2]};$('preset').onchange=()=>{apply();calculate()};apply();$('rcSection').classList.toggle('hidden',active!=='Żelbet')}
+function loadMaterial(){const m=materials.find(x=>x.name===active);$('materialTitle').textContent='Materiał i geometria · '+active;$('preset').innerHTML=m.items.map((x,i)=>'<option value="'+i+'">'+x[0]+'</option>').join('');const apply=()=>{let x=m.items[+$('preset').value];$('E').value=x[1];$('strength').value=x[2]};$('preset').onchange=()=>{apply();calculate()};apply();$('rcSection').classList.toggle('hidden',active!=='Żelbet');if(active==='Żelbet')$('shape').value='rect'}
 function num(id){return Math.max(0,Number($(id).value)||0)}
 function section(){let b=num('b'),h=num('h'),t=num('t'),shape=$('shape').value,A=0,I=0,W=0;
 if(shape==='rect'){A=b*h;I=b*h**3/12;W=I/(h/2)}
 if(shape==='circle'){let d=h;A=Math.PI*d*d/4;I=Math.PI*d**4/64;W=I/(d/2)}
-if(shape==='tube'){let d=h,di=Math.max(0,d-2*t);A=Math.PI*(d*d-di*di)/4;I=Math.PI*(d**4-di**4)/64;W=I/(d/2)}
-if(shape==='box'){let bi=Math.max(0,b-2*t),hi=Math.max(0,h-2*t);A=b*h-bi*hi;I=(b*h**3-bi*hi**3)/12;W=I/(h/2)}
+if(shape==='tube'){let d=h,di=(t>0&&2*t<d)?d-2*t:0;A=Math.PI*(d*d-di*di)/4;I=Math.PI*(d**4-di**4)/64;W=I/(d/2)}
+if(shape==='box'){let bi=(t>0&&2*t<b)?b-2*t:0,hi=(t>0&&2*t<h)?h-2*t:0;A=b*h-bi*hi;I=(b*h**3-bi*hi**3)/12;W=I/(h/2)}
 return {A,I,W,b,h,t,shape}}
 function calculate(){let s=section(),E=num('E'),fy=num('strength'),L=num('L'),P=num('load')*1000,support=$('support').value,type=$('loadType').value,udl=type==='udl',q=udl?P/L:0;
 if(!L||!E||!s.I||!s.W){$('verdict').textContent='Sprawdź geometrię, długość i parametry materiału.';return}
 let M=udl?(support==='simple'?q*L*L/8:q*L*L/2):(support==='simple'?P*L/4:P*L);
-let V=udl?(support==='simple'?q*L/2:q*L):(support==='simple'?P/2:P);
+let V=udl?(support==='simple'?q*L/2:q*L):(support==='simple'?P/2:P);let reaction=support==='simple'?V/2:V;
 let delta=udl?(support==='simple'?5*q*Math.pow(L,4)/(384*E*s.I):q*Math.pow(L,4)/(8*E*s.I)):(support==='simple'?P*Math.pow(L,3)/(48*E*s.I):P*Math.pow(L,3)/(3*E*s.I));
 let stress=M/s.W,cap=fy*s.W/1e6,util=cap>0?M/1e6/cap:Infinity,capacity=cap;
 let rc=active==='Żelbet';
-if(rc){let d=s.h-num('cover'),As=num('As'),fck=num('fc'),fyk=num('fy'),b=s.b;let x=(As*fyk)/(0.85*fck*b);let z=d-x/2;capacity=(d>0&&z>0&&x<d)?(As*fyk*z)/1e6:0;util=capacity>0?(M/1e6)/capacity:Infinity;stress=NaN}
+if(active==='Beton'){capacity=NaN;util=NaN;stress=NaN}
+if(rc&&s.shape==='rect'){let d=s.h-num('cover'),As=num('As'),fck=num('fc'),fyk=num('fy'),b=s.b;let x=(As*fyk)/(0.85*fck*b);let z=d-x/2;capacity=(d>0&&z>0&&x<d)?(As*fyk*z)/1e6:0;util=capacity>0?(M/1e6)/capacity:Infinity;stress=NaN}}
 $('moment').textContent=(M/1e6).toFixed(2);$('stress').textContent=rc?'—':stress.toFixed(1);$('deflection').textContent=delta.toFixed(2);$('util').textContent=Number.isFinite(util)?(util*100).toFixed(0)+'%':'—';
-let defLimit=L/Math.max(1,num('limit')),ok=util<1&&delta<defLimit;
+let defLimit=L/Math.max(1,num('limit')),ok=Number.isFinite(util)&&util<1&&delta<defLimit;
 $('verdict').innerHTML=rc?'<strong>Żelbet — uproszczone zginanie:</strong> szacowana nośność przekroju '+capacity.toFixed(2)+' kN·m. '+(ok?'<span class="good">W granicach przyjętego modelu.</span>':'<span class="bad">Przekroczony warunek modelowy lub niepoprawne parametry.</span>'):'<strong>'+ (ok?'Wynik w granicach przyjętych kryteriów':'Przekroczenie przyjętego kryterium')+'.</strong> '+(util>=1?'Naprężenie przekracza przyjętą wytrzymałość odniesienia. ':'')+(delta>defLimit?'Ugięcie przekracza L/'+$('limit').value+'.':'Ugięcie mieści się w przyjętym limicie.');
-$('details').innerHTML=[['Pole przekroju A',s.A.toFixed(0)+' mm²'],['Moment bezwładności I',s.I.toFixed(0)+' mm⁴'],['Wskaźnik wytrzymałości W',s.W.toFixed(0)+' mm³'],['Maksymalna siła tnąca', (V/1000).toFixed(2)+' kN'],['Reakcja na podporę', (V/2000).toFixed(2)+' kN'],['Nośność na zginanie (model)',capacity.toFixed(2)+' kN·m'],['Limit ugięcia',defLimit.toFixed(2)+' mm']];
+$('details').innerHTML=[['Pole przekroju A',s.A.toFixed(0)+' mm²'],['Moment bezwładności I',s.I.toFixed(0)+' mm⁴'],['Wskaźnik wytrzymałości W',s.W.toFixed(0)+' mm³'],['Maksymalna siła tnąca', (V/1000).toFixed(2)+' kN'],['Reakcja podporowa (maks.)', (reaction/1000).toFixed(2)+' kN'],['Nośność na zginanie (model)',(Number.isFinite(capacity)?capacity.toFixed(2)+' kN·m':'nieokreślona')],['Limit ugięcia',defLimit.toFixed(2)+' mm']];
 $('modelNote').textContent=rc?'Żelbet: uproszczony model przekroju pojedynczo zbrojonego, blok ściskania 0,85 f’c. Bez weryfikacji ścinania, zakotwienia, zarysowania i wymagań normowych.':'Belka pryzmatyczna, liniowa sprężystość, małe ugięcia. Nie uwzględniono wyboczenia, ścinania przekroju, połączeń, karbów, zmęczenia ani imperfekcji.';
 draw(delta,L,support,udl,P)}
 function draw(delta,L,support,udl,P){let x1=90,x2=670,y=105,amp=Math.min(65,delta/Math.max(1,L)*9000);let path='';for(let i=0;i<=60;i++){let u=i/60,v=support==='simple'?4*u*(1-u):u*u*(3-2*u);let yy=y+amp*v;path+=(i?'L':'M')+(x1+(x2-x1)*u).toFixed(1)+','+yy.toFixed(1)+' '}let supports=support==='simple'?'<path d="M90 112 l-14 24 h28 z M670 112 l-14 24 h28 z" fill="#8095b3"/>':'<path d="M90 82 V145 M80 145 H100 M80 137 L100 153 M80 127 L100 143 M80 117 L100 133" stroke="#8095b3" stroke-width="3"/>';
