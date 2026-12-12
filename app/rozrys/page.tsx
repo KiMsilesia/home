@@ -134,7 +134,7 @@ export default function RozrysPage() {
   return <main style={{ minHeight: "100vh", background: "#f3f6fb", color: "#17243a", fontFamily: "Arial, sans-serif" }}>
     <header style={{ background: "#101f3d", color: "white", padding: "18px clamp(18px,4vw,54px)", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
       <div style={{display:"flex",alignItems:"center",gap:22,minWidth:0}}>
-        <img src="/home/assets/logo-kim-silesia-bialy.png" alt="KiM Silesia" style={{width:176,maxWidth:"34vw",height:58,objectFit:"contain",objectPosition:"left center",display:"block",filter:"brightness(0) invert(1)"}} />
+        <svg role="img" aria-label="KiM Silesia" width="176" height="58" viewBox="0 0 1536 300" style={{maxWidth:"34vw",display:"block",flexShrink:0}}><defs><filter id="kim-logo-white-transparent" colorInterpolationFilters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 -0.2126 -0.7152 -0.0722 0 1" /></filter></defs><image href="/home/assets/logo-kim-silesia-bialy.png" width="1536" height="300" preserveAspectRatio="xMinYMid meet" filter="url(#kim-logo-white-transparent)" /></svg>
         <div style={{borderLeft:"1px solid #496184",paddingLeft:20,minWidth:0}}>
           <div style={{fontSize:11,letterSpacing:".2em",color:"#9db4d8",fontWeight:700}}>NARZĘDZIA PRODUKCYJNE</div>
           <div style={{fontSize:26,fontWeight:800,marginTop:4,whiteSpace:"nowrap"}}>KiM ROZRYS <span style={{color:"#76a9ed"}}>/</span> Rozkrój płyt</div>
