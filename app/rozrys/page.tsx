@@ -120,13 +120,11 @@ export default function RozrysPage() {
           <div style={{ background: "white", border: "1px solid #e0e7f0", borderRadius: 15, padding: 20 }}>
             <h2 style={{ margin: "0 0 16px", fontSize: 17 }}>2. Parametry materiału</h2>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-              <label><span style={label}>Szerokość płyty (mm)</span><input value={boardW} onChange={e=>setBoardW(e.target.value)} style={field} inputMode="numeric"/></label>
-              <label><span style={label}>Długość płyty (mm)</span><input value={boardH} onChange={e=>setBoardH(e.target.value)} style={field} inputMode="numeric"/></label>
               <label><span style={label}>Grubość (mm)</span><input value={thickness} onChange={e=>setThickness(e.target.value)} style={field} inputMode="numeric"/></label>
               <label><span style={label}>Rzaz piły (mm)</span><input value={kerf} onChange={e=>setKerf(e.target.value)} style={field} inputMode="decimal"/></label>
               <label style={{ gridColumn: "1 / -1" }}><span style={label}>Margines od krawędzi (mm)</span><input value={margin} onChange={e=>setMargin(e.target.value)} style={field} inputMode="decimal"/></label>
             </div>
-            <div style={{ borderTop: "1px solid #edf1f6", marginTop: 17, paddingTop: 14, display: "flex", justifyContent: "space-between", color: "#6d7e96", fontSize: 13 }}><span>Powierzchnia arkusza</span><strong style={{ color: "#1b3559" }}>{((Number(boardW)*Number(boardH))/1e6 || 0).toFixed(3)} m²</strong></div>
+            <div style={{ borderTop: "1px solid #edf1f6", marginTop: 17, paddingTop: 14, color: "#6d7e96", fontSize: 12 }}>Wymiary i ilości arkuszy definiujesz w sekcji „Dostępne arkusze”.</div>
           </div>
           <div style={{ background:"white",border:"1px solid #e0e7f0",borderRadius:15,padding:20 }}>
             <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,marginBottom:12}}>
