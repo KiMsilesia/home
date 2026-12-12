@@ -34,8 +34,8 @@ type PlacedPart = { id:number; a:number; b:number; x:number; y:number; edgeA:num
 type StockSheet = { id:number; w:number; h:number; thickness:number; qty:number };
 type CutPlan = { w:number; h:number; placed:PlacedPart[]; overflow:number; sheets:number; allPlaced:number; mode:string };
 
-function buildCutPlan(parts:Part[], stock:StockSheet[], kerf:number, margin:number, allowRotate:boolean, method:string):CutPlan {
-  const available=stock.flatMap(s=>Array.from({length:Math.max(0,Math.floor(s.qty))},()=>({w:s.w,h:s.h}))).filter(s=>s.w>0&&s.h>0);
+function buildCutPlan(parts:Part[], stock:StockSheet[], thickness:number, kerf:number, margin:number, allowRotate:boolean, method:string):CutPlan {
+  const available=stock.filter(s=>s.thickness===thickness).flatMap(s=>Array.from({length:Math.max(0,Math.floor(s.qty))},()=>({w:s.w,h:s.h}))).filter(s=>s.w>0&&s.h>0);
   const fallback=stock[0]??{w:2070,h:2800};
   const run=(axis:"horizontal"|"vertical")=>{
     const sheets:{w:number;h:number;placed:PlacedPart[];x:number;y:number;band:number;depth:number}[]=[];
@@ -81,7 +81,7 @@ export default function RozrysPage() {
   const parsed = useMemo(() => parseRows(raw), [raw]);
   const [allowRotate,setAllowRotate]=useState(false);
   const [calcVersion,setCalcVersion]=useState(0);
-  const boardSketch=useMemo(()=>buildCutPlan(parts,stock,Number(kerf),Number(margin),allowRotate,method),[parts,stock,kerf,margin,allowRotate,method,calcVersion]);
+  const boardSketch=useMemo(()=>buildCutPlan(parts,stock,Number(thickness),Number(kerf),Number(margin),allowRotate,method),[parts,stock,kerf,margin,allowRotate,method,calcVersion]);
 
     function importRows() {
     const rows = parseRows(raw);
