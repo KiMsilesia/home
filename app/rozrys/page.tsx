@@ -229,7 +229,7 @@ export default function RozrysPage() {
           .print-sheet:last-child{page-break-after:auto;break-after:auto}
           .print-heading{flex:0 0 auto;display:flex;justify-content:space-between;align-items:flex-start;border-bottom:.5px solid #9aa8b8;padding-bottom:.6mm;font-size:8px;line-height:1.05}
           .print-heading div div{font-size:6px;margin-top:.3mm;color:#526780}
-          .print-board{display:block;box-sizing:border-box;flex:1 1 0;width:100%;height:0;min-height:0;max-height:none;object-fit:contain;margin:0 auto}
+          .print-board{display:block;box-sizing:border-box;flex:0 0 auto;width:100%;height:auto;max-width:100%;max-height:258mm;object-fit:contain;margin:0 auto}
           .print-footer{flex:0 0 auto;display:flex;justify-content:space-between;border-top:.5px solid #cbd5e1;padding:.25mm 0;font-size:4.5px;line-height:1}
           .print-parts{flex:0 0 auto;border-collapse:collapse;table-layout:fixed;width:100%;font-size:3.8px;line-height:.95;margin-top:.15mm}
           .print-parts th,.print-parts td{border:.5px solid #c4ccd6;padding:0 .25mm;text-align:center;height:1.25mm}
