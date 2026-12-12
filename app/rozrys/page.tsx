@@ -227,12 +227,12 @@ export default function RozrysPage() {
           .print-layout{display:block!important;position:absolute;left:0;top:0;width:100%;margin:0!important;padding:0!important}
           .print-sheet{box-sizing:border-box;width:100%;height:283mm;page-break-after:always;break-after:page;display:flex;flex-direction:column;overflow:hidden;color:#17243a;font:9px Arial,sans-serif}
           .print-sheet:last-child{page-break-after:auto;break-after:auto}
-          .print-heading{flex:0 0 auto;display:flex;justify-content:space-between;align-items:flex-start;border-bottom:1px solid #9aa8b8;padding-bottom:2mm;font-size:11px}
-          .print-heading div div{font-size:8px;margin-top:1mm;color:#526780}
-          .print-board{display:block;box-sizing:border-box;flex:1 1 0;width:100%;height:auto;min-height:0;max-height:258mm;object-fit:contain;margin:1mm auto}
-          .print-footer{flex:0 0 auto;display:flex;justify-content:space-between;border-top:1px solid #cbd5e1;padding:.7mm 0;font-size:6px;line-height:1}
-          .print-parts{flex:0 0 auto;border-collapse:collapse;table-layout:fixed;width:100%;font-size:5px;line-height:1;margin-top:.4mm}
-          .print-parts th,.print-parts td{border:1px solid #c4ccd6;padding:.18mm .5mm;text-align:center;height:2.1mm}
+          .print-heading{flex:0 0 auto;display:flex;justify-content:space-between;align-items:flex-start;border-bottom:.5px solid #9aa8b8;padding-bottom:.6mm;font-size:8px;line-height:1.05}
+          .print-heading div div{font-size:6px;margin-top:.3mm;color:#526780}
+          .print-board{display:block;box-sizing:border-box;flex:1 1 0;width:100%;height:0;min-height:0;max-height:none;object-fit:contain;margin:0 auto}
+          .print-footer{flex:0 0 auto;display:flex;justify-content:space-between;border-top:.5px solid #cbd5e1;padding:.25mm 0;font-size:4.5px;line-height:1}
+          .print-parts{flex:0 0 auto;border-collapse:collapse;table-layout:fixed;width:100%;font-size:3.8px;line-height:.95;margin-top:.15mm}
+          .print-parts th,.print-parts td{border:.5px solid #c4ccd6;padding:0 .25mm;text-align:center;height:1.25mm}
           .print-parts th{background:#eef2f6;font-weight:600}
           .print-parts th:nth-child(1){width:7%}
           .print-parts th:nth-child(2){width:35%}
