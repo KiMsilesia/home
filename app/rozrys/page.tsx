@@ -220,19 +220,19 @@ export default function RozrysPage() {
       <style jsx global>{`
         .print-layout{display:none}
         @media print{
-          @page{size:A4 landscape;margin:8mm}
-          body{background:#fff!important}
+          @page{size:A4 portrait;margin:7mm}
+          html,body{width:100%;height:auto!important;margin:0!important;padding:0!important;background:#fff!important}
           body *{visibility:hidden!important}
           .print-layout,.print-layout *{visibility:visible!important}
-          .print-layout{display:block!important;position:absolute;left:0;top:0;width:100%}
-          .print-sheet{height:190mm;page-break-after:always;break-after:page;display:flex;flex-direction:column;overflow:hidden;color:#17243a;font:10px Arial,sans-serif}
+          .print-layout{display:block!important;position:absolute;left:0;top:0;width:100%;margin:0!important;padding:0!important}
+          .print-sheet{box-sizing:border-box;width:100%;height:283mm;page-break-after:always;break-after:page;display:flex;flex-direction:column;overflow:hidden;color:#17243a;font:9px Arial,sans-serif}
           .print-sheet:last-child{page-break-after:auto;break-after:auto}
-          .print-heading{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:1px solid #9aa8b8;padding-bottom:4mm;font-size:12px}
-          .print-heading div div{font-size:9px;margin-top:2mm;color:#526780}
-          .print-board{display:block;width:100%;height:112mm;object-fit:contain;margin:3mm auto}
-          .print-footer{display:flex;justify-content:space-between;border-top:1px solid #cbd5e1;padding:2mm 0;font-size:9px}
-          .print-parts{border-collapse:collapse;width:100%;font-size:8px;margin-top:2mm}
-          .print-parts th,.print-parts td{border:1px solid #b8c2ce;padding:1.2mm 2mm;text-align:center}
+          .print-heading{flex:0 0 auto;display:flex;justify-content:space-between;align-items:flex-start;border-bottom:1px solid #9aa8b8;padding-bottom:2mm;font-size:11px}
+          .print-heading div div{font-size:8px;margin-top:1mm;color:#526780}
+          .print-board{display:block;box-sizing:border-box;flex:1 1 auto;width:100%;height:0;min-height:0;max-height:232mm;object-fit:contain;margin:2mm auto}
+          .print-footer{flex:0 0 auto;display:flex;justify-content:space-between;border-top:1px solid #cbd5e1;padding:1.5mm 0;font-size:8px}
+          .print-parts{flex:0 0 auto;border-collapse:collapse;width:100%;font-size:7px;margin-top:1mm}
+          .print-parts th,.print-parts td{border:1px solid #b8c2ce;padding:.7mm 1.5mm;text-align:center}
           .print-parts th{background:#eef2f6}
         }
       `}</style>
