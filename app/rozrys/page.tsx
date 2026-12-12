@@ -269,18 +269,18 @@ export default function RozrysPage() {
       <style jsx global>{`
         .print-layout{display:none}
         @media print{
-          @page{size:A4 portrait;margin:7mm}
-          html,body{width:100%;height:auto!important;margin:0!important;padding:0!important;background:#fff!important}
+          @page{size:A4 portrait;margin:0}
+          html,body{width:210mm!important;height:auto!important;margin:0!important;padding:0!important;background:#fff!important}
           body *{visibility:hidden!important}
           .print-layout,.print-layout *{visibility:visible!important}
-          .print-layout{display:block!important;position:absolute;left:0;top:0;width:100%;margin:0!important;padding:0!important}
-          .print-sheet{box-sizing:border-box;width:100%;height:283mm;page-break-after:always;break-after:page;display:flex;flex-direction:column;overflow:hidden;color:#17243a;font:9px Arial,sans-serif}
+          .print-layout{display:block!important;position:fixed!important;left:0!important;top:0!important;width:210mm!important;margin:0!important;padding:0!important}
+          .print-sheet{box-sizing:border-box;width:210mm;height:297mm;padding:7mm;page-break-after:always;break-after:page;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:0;overflow:hidden;color:#17243a;font:9px Arial,sans-serif}
           .print-sheet:last-child{page-break-after:auto;break-after:auto}
-          .print-heading{flex:0 0 auto;display:flex;justify-content:space-between;align-items:flex-start;border-bottom:.5px solid #9aa8b8;padding-bottom:.6mm;font-size:8px;line-height:1.05}
-          .print-heading div div{font-size:6px;margin-top:.3mm;color:#526780}
-          .print-board{display:block;box-sizing:border-box;flex:1 1 0;width:100%;height:0;min-height:0;max-width:100%;max-height:none;object-fit:contain;margin:0 auto}
-          .print-footer{flex:0 0 auto;display:flex;justify-content:space-between;border-top:.5px solid #cbd5e1;padding:.25mm 0;font-size:4.5px;line-height:1}
-          .print-parts{flex:0 0 auto;border-collapse:collapse;table-layout:fixed;width:100%;font-size:3.8px;line-height:.95;margin-top:.15mm}
+          .print-heading{min-height:0;display:flex;justify-content:space-between;align-items:flex-start;border-bottom:.5px solid #9aa8b8;padding-bottom:1mm;font-size:8px;line-height:1.05}
+          .print-heading div div{font-size:6px;margin-top:.5mm;color:#526780}
+          .print-board{display:block;box-sizing:border-box;width:100%;height:100%;min-width:0;min-height:0;max-width:none;max-height:none;object-fit:contain;margin:0 auto}
+          .print-footer{display:flex;justify-content:space-between;border-top:.5px solid #cbd5e1;padding:.5mm 0;font-size:4.5px;line-height:1}
+          .print-parts{border-collapse:collapse;table-layout:fixed;width:100%;font-size:3.8px;line-height:.95;margin-top:.3mm}
           .print-parts th,.print-parts td{border:.5px solid #c4ccd6;padding:0 .25mm;text-align:center;height:1.25mm}
           .print-parts th{background:#eef2f6;font-weight:600}
           .print-parts th:nth-child(1){width:7%}
