@@ -40,17 +40,18 @@ function buildCutPlan(parts:Part[], stock:StockSheet[], thickness:number, kerf:n
   const run=(axis:"horizontal"|"vertical")=>{
     const sheets:{w:number;h:number;placed:PlacedPart[];x:number;y:number;band:number;depth:number}[]=[];
     const items=parts.flatMap(p=>Array.from({length:Math.max(0,p.qty)},()=>({...p})));
-    items.sort((p,q)=>axis==="horizontal"?(q.b-p.b||q.a-p.a):(q.a-p.a||q.b-p.b));
+    items.sort((p,q)=>axis==="horizontal"?(q.a-p.a||q.b-p.b):(q.b-p.b||q.a-p.a));
     let nextStock=0,overflow=0;
     const openSheet=()=>{if(nextStock>=available.length)return -1;const z=available[nextStock++];sheets.push({w:z.w,h:z.h,placed:[],x:Math.max(0,margin),y:Math.max(0,margin),band:0,depth:0});return sheets.length-1;};
     for(const p of items){
-      const os=[{a:p.a,b:p.b,edgeA:p.edgeA,edgeB:p.edgeB,rotated:false},...(allowRotate?[{a:p.b,b:p.a,edgeA:p.edgeB,edgeB:p.edgeA,rotated:true}]:[])];
+      // A jest długością wzdłuż słojów (oś pionowa); B jest szerokością (oś pozioma).
+      const os=[{a:p.a,b:p.b,w:p.b,h:p.a,edgeA:p.edgeA,edgeB:p.edgeB,rotated:false},...(allowRotate?[{a:p.a,b:p.b,w:p.a,h:p.b,edgeA:p.edgeA,edgeB:p.edgeB,rotated:true}]:[])];
       let ch:{si:number;x:number;y:number;band:number;o:typeof os[number];next:boolean}|null=null;
-      for(let si=0;si<sheets.length&&!ch;si++){const s=sheets[si];for(const o of os){const right=s.w-margin,bottom=s.h-margin;const f=axis==="horizontal"?(s.x+o.a<=right&&s.y+o.b<=bottom?{x:s.x,y:s.y,band:Math.max(s.band,o.b),next:false}:margin+o.a<=right&&s.y+s.band+(s.band?kerf:0)+o.b<=bottom?{x:margin,y:s.y+s.band+(s.band?kerf:0),band:o.b,next:true}:null):(s.y+o.b<=bottom&&s.x+o.a<=right?{x:s.x,y:s.y,band:Math.max(s.band,o.a),next:false}:margin+o.b<=bottom&&s.x+s.band+(s.band?kerf:0)+o.a<=right?{x:s.x+s.band+(s.band?kerf:0),y:margin,band:o.a,next:true}:null);if(f){ch={si,...f,o};break;}}}
-      if(!ch){let si=openSheet();while(si>=0&&!ch){const s=sheets[si];for(const o of os)if(o.a<=s.w-2*margin&&o.b<=s.h-2*margin){ch={si,x:margin,y:margin,band:axis==="horizontal"?o.b:o.a,o,next:false};break;}if(!ch)si=openSheet();}}
+      for(let si=0;si<sheets.length&&!ch;si++){const s=sheets[si];for(const o of os){const right=s.w-margin,bottom=s.h-margin;const f=axis==="horizontal"?(s.x+o.w<=right&&s.y+o.h<=bottom?{x:s.x,y:s.y,band:Math.max(s.band,o.h),next:false}:margin+o.w<=right&&s.y+s.band+(s.band?kerf:0)+o.h<=bottom?{x:margin,y:s.y+s.band+(s.band?kerf:0),band:o.h,next:true}:null):(s.y+o.h<=bottom&&s.x+o.w<=right?{x:s.x,y:s.y,band:Math.max(s.band,o.w),next:false}:margin+o.h<=bottom&&s.x+s.band+(s.band?kerf:0)+o.w<=right?{x:s.x+s.band+(s.band?kerf:0),y:margin,band:o.w,next:true}:null);if(f){ch={si,...f,o};break;}}}
+      if(!ch){let si=openSheet();while(si>=0&&!ch){const s=sheets[si];for(const o of os)if(o.w<=s.w-2*margin&&o.h<=s.h-2*margin){ch={si,x:margin,y:margin,band:axis==="horizontal"?o.h:o.w,o,next:false};break;}if(!ch)si=openSheet();}}
       if(!ch){overflow++;continue;}const s=sheets[ch.si];if(ch.next){if(axis==="horizontal"){s.y=ch.y;s.x=margin;}else{s.x=ch.x;s.y=margin;}}s.band=ch.band;
       s.placed.push({id:p.id,a:ch.o.a,b:ch.o.b,x:ch.x,y:ch.y,edgeA:ch.o.edgeA,edgeB:ch.o.edgeB,rotated:ch.o.rotated});
-      if(axis==="horizontal"){s.x=ch.x+ch.o.a+kerf;s.depth=Math.max(s.depth,ch.y+ch.o.b);}else{s.y=ch.y+ch.o.b+kerf;s.depth=Math.max(s.depth,ch.x+ch.o.a);}
+      if(axis==="horizontal"){s.x=ch.x+ch.o.w+kerf;s.depth=Math.max(s.depth,ch.y+ch.o.h);}else{s.y=ch.y+ch.o.h+kerf;s.depth=Math.max(s.depth,ch.x+ch.o.w);}
     }
     return {sheets,overflow,placed:sheets.reduce((n,s)=>n+s.placed.length,0),depth:sheets.reduce((n,s)=>n+s.depth,0)};
   };
@@ -126,7 +127,7 @@ export default function RozrysPage() {
           <div style={{display:"flex",justifyContent:"space-between",gap:10,flexWrap:"wrap",marginTop:10,fontSize:12,color:"#718098"}}>
             <span>{notice}</span><strong style={{color:"#294d78"}}>{parts.length} pozycji • {total} szt. • {area.toFixed(3)} m² • obrzeże {edging.toFixed(3)} mb</strong>
           </div>
-          <div style={{fontSize:11,color:"#8a98aa",marginTop:7}}>Wskazówka: kliknięcie pola liczbowego podświetla odpowiadającą mu formatkę na podglądzie i przełącza na arkusz, na którym się znajduje.  kliknij dowolną komórkę tabeli i wklej zakres z Excela. Wklejony zakres zastąpi aktualną listę formatek.</div>
+          <div style={{fontSize:11,color:"#8a98aa",marginTop:7}}>Wskazówka: kliknięcie pola liczbowego podświetla odpowiadającą mu formatkę na podglądzie i przełącza na właściwy arkusz. Kliknij komórkę tabeli i wklej zakres z Excela. Wklejony zakres zastąpi aktualną listę formatek.</div>
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(280px,1fr))", gap: 18 }}>
           <div style={{ background: "white", border: "1px solid #e0e7f0", borderRadius: 15, padding: 20 }}>
@@ -165,7 +166,7 @@ export default function RozrysPage() {
           <div><div style={{color:"#6680a5",fontSize:11,fontWeight:800,letterSpacing:".1em"}}>WIDOK GRAFICZNY</div><h2 style={{margin:"4px 0 0",fontSize:19}}>Wynik optymalizacji – podgląd arkuszy</h2></div>
           <div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap"}}><span style={{background:"#e6f4eb",color:"#256341",padding:"7px 11px",borderRadius:20,fontSize:12,fontWeight:700}}>WYNIK PRZELICZENIA</span><button onClick={()=>window.print()} style={{background:"#fff",color:"#1d4f91",border:"1px solid #9bb5d5",borderRadius:8,padding:"9px 14px",fontWeight:700,cursor:"pointer"}}>▤ Drukuj / Zapisz PDF</button><button onClick={()=>setCalcVersion(v=>v+1)} style={{background:"#1d4f91",color:"#fff",border:0,borderRadius:8,padding:"9px 14px",fontWeight:700,cursor:"pointer"}}>⟳ Przelicz ponownie</button></div>
         </div>
-        <p style={{color:"#718098",fontSize:13,lineHeight:1.5}}>Formatki są pokazane w proporcjach wymiarowych. Długość A to pierwszy wymiar z listy i bazowy kierunek słojów. Złote krawędzie oznaczają obrzeża A, niebieskie – obrzeża B. Układ jest obliczany w wybranym wariancie pasowym. Złote krawędzie oznaczają obrzeża A, niebieskie – obrzeża B. Obrót: {allowRotate?"dozwolony":"zablokowany"}.</p>
+        <p style={{color:"#718098",fontSize:13,lineHeight:1.5}}>Formatki są pokazane w proporcjach wymiarowych: A (długość) biegnie pionowo zgodnie ze słojami, B (szerokość) poziomo. Złote krawędzie oznaczają obrzeża A (wzdłuż boków długości A), niebieskie – obrzeża B. Obrót: {allowRotate?"dozwolony":"zablokowany"}.</p>
         <div style={{display:"flex",gap:7,flexWrap:"wrap",margin:"12px 0 14px"}}>{boardSketch.sheetPlans.map((s,i)=><button key={i} onClick={()=>setSelectedSheet(i)} style={{border:selectedSheet===i?"2px solid #1d4f91":"1px solid #d6deea",background:selectedSheet===i?"#e8f0fb":"#fff",color:"#18365f",borderRadius:8,padding:"8px 12px",fontWeight:700,cursor:"pointer"}}>Arkusz {i+1} <span style={{fontWeight:400,color:"#62718a"}}>• {s.w}×{s.h} • {s.placed.length} form.</span></button>)}</div>\n        <div style={{display:"grid",gridTemplateColumns:"minmax(0,1fr)",gap:16,alignItems:"start"}}>
           <div style={{background:"#edf1f6",borderRadius:12,padding:12,display:"flex",justifyContent:"center",overflow:"hidden"}}>
             <svg viewBox={`0 0 ${activeSheet.w} ${activeSheet.h}`} role="img" aria-label="Poglądowy arkusz płyty z formatkami" style={{width:"100%",maxWidth:1100,height:"auto",maxHeight:900,filter:"drop-shadow(0 7px 9px #152b451f)"}}>
@@ -176,13 +177,13 @@ export default function RozrysPage() {
               <rect width={activeSheet.w} height={activeSheet.h} rx="8" fill="url(#kim-board)"/><rect width={activeSheet.w} height={activeSheet.h} rx="8" fill="url(#kim-grain)"/>
               <rect x="2" y="2" width={activeSheet.w-4} height={activeSheet.h-4} rx="7" fill="none" stroke="#8e7654" strokeWidth="5"/>
               {activeSheet.placed.map((p,i)=><g key={i}>
-                {selectedPartId===p.id && <rect x={p.x-9} y={p.y-9} width={p.a+18} height={p.b+18} rx="8" fill="none" stroke="#f59e0b" strokeWidth="16" strokeDasharray="28 12" />}
-                <rect x={p.x} y={p.y} width={p.a} height={p.b} fill={selectedPartId===p.id?"#fff0a8":i%2===0?"#f5f8fc":"#e7eef7"} fillOpacity=".96" stroke={selectedPartId===p.id?"#e07800":p.rotated?"#8b5fbf":"#425d7d"} strokeWidth={selectedPartId===p.id?12:4}/>
-                {p.edgeA===1 && <path d={`M${p.x+4} ${p.y+5} H${p.x+p.a-4}`} stroke="#d39a32" strokeWidth="9"/>}
-                {p.edgeA===2 && <path d={`M${p.x+4} ${p.y+5} H${p.x+p.a-4} M${p.x+4} ${p.y+p.b-5} H${p.x+p.a-4}`} stroke="#d39a32" strokeWidth="9"/>}
-                {p.edgeB===1 && <path d={`M${p.x+5} ${p.y+4} V${p.y+p.b-4}`} stroke="#347bb8" strokeWidth="9"/>}
-                {p.edgeB===2 && <path d={`M${p.x+5} ${p.y+4} V${p.y+p.b-4} M${p.x+p.a-5} ${p.y+4} V${p.y+p.b-4}`} stroke="#347bb8" strokeWidth="9"/>}
-                {p.a>160 && p.b>90 && <text x={p.x+p.a/2} y={p.y+p.b/2} textAnchor="middle" dominantBaseline="middle" fontSize={Math.min(44,Math.max(18,Math.min(p.a,p.b)*.18))} fontWeight="700" fill="#243b58">{p.a}×{p.b}{p.rotated?" ↻":""}</text>}
+                {selectedPartId===p.id && <rect x={p.x-9} y={p.y-9} width={(p.rotated?p.a:p.b)+18} height={(p.rotated?p.b:p.a)+18} rx="8" fill="none" stroke="#f59e0b" strokeWidth="16" strokeDasharray="28 12" />}
+                <rect x={p.x} y={p.y} width={p.rotated?p.a:p.b} height={p.rotated?p.b:p.a} fill={selectedPartId===p.id?"#fff0a8":i%2===0?"#f5f8fc":"#e7eef7"} fillOpacity=".96" stroke={selectedPartId===p.id?"#e07800":p.rotated?"#8b5fbf":"#425d7d"} strokeWidth={selectedPartId===p.id?12:4}/>
+                {p.edgeA===1 && <path d={p.rotated?`M${p.x+4} ${p.y+5} H${p.x+p.a-4}`:`M${p.x+5} ${p.y+4} V${p.y+p.a-4}`} stroke="#d39a32" strokeWidth="9"/>}
+                {p.edgeA===2 && <path d={p.rotated?`M${p.x+4} ${p.y+5} H${p.x+p.a-4} M${p.x+4} ${p.y+p.b-5} H${p.x+p.a-4}`:`M${p.x+5} ${p.y+4} V${p.y+p.a-4} M${p.x+p.b-5} ${p.y+4} V${p.y+p.a-4}`} stroke="#d39a32" strokeWidth="9"/>}
+                {p.edgeB===1 && <path d={p.rotated?`M${p.x+5} ${p.y+4} V${p.y+p.b-4}`:`M${p.x+4} ${p.y+5} H${p.x+p.b-4}`} stroke="#347bb8" strokeWidth="9"/>}
+                {p.edgeB===2 && <path d={p.rotated?`M${p.x+5} ${p.y+4} V${p.y+p.b-4} M${p.x+p.a-5} ${p.y+4} V${p.y+p.b-4}`:`M${p.x+4} ${p.y+5} H${p.x+p.b-4} M${p.x+4} ${p.y+p.a-5} H${p.x+p.b-4}`} stroke="#347bb8" strokeWidth="9"/>}
+                {p.a>160 && p.b>90 && <text x={p.x+(p.rotated?p.a:p.b)/2} y={p.y+(p.rotated?p.b:p.a)/2} textAnchor="middle" dominantBaseline="middle" fontSize={Math.min(44,Math.max(18,Math.min(p.a,p.b)*.18))} fontWeight="700" fill="#243b58">{p.rotated?`${p.a}×${p.b}`:`${p.a}×${p.b}`}{p.rotated?" ↻":""}</text>}
               </g>)}
               <text x={activeSheet.w/2} y={activeSheet.h-22} textAnchor="middle" fontSize="30" fill="#5c4a31" fontWeight="700">{activeSheet.w} × {activeSheet.h} mm</text>
             </svg>
@@ -203,10 +204,10 @@ export default function RozrysPage() {
             <defs><pattern id={`print-grain-${si}`} width="100" height="180" patternUnits="userSpaceOnUse"><path d="M20 0 C4 50 35 110 14 180 M62 0 C45 55 78 120 55 180" fill="none" stroke="#96764d" strokeOpacity=".22" strokeWidth="3"/></pattern></defs>
             <rect width={sheet.w} height={sheet.h} fill="#f3ead8" stroke="#67583f" strokeWidth="5"/><rect width={sheet.w} height={sheet.h} fill={`url(#print-grain-${si})`}/>
             {sheet.placed.map((p,i)=><g key={i}>
-              <rect x={p.x} y={p.y} width={p.a} height={p.b} fill={i%2===0?"#fff":"#edf2f7"} stroke="#263b55" strokeWidth="5"/>
-              {p.edgeA>0&&<path d={p.edgeA===1?`M${p.x+4} ${p.y+5} H${p.x+p.a-4}`:`M${p.x+4} ${p.y+5} H${p.x+p.a-4} M${p.x+4} ${p.y+p.b-5} H${p.x+p.a-4}`} stroke="#c58b22" strokeWidth="12" fill="none"/>}
-              {p.edgeB>0&&<path d={p.edgeB===1?`M${p.x+5} ${p.y+4} V${p.y+p.b-4}`:`M${p.x+5} ${p.y+4} V${p.y+p.b-4} M${p.x+p.a-5} ${p.y+4} V${p.y+p.b-4}`} stroke="#2875ad" strokeWidth="12" fill="none"/>}
-              <text x={p.x+p.a/2} y={p.y+p.b/2} textAnchor="middle" dominantBaseline="middle" fontSize={Math.max(28,Math.min(90,Math.min(p.a,p.b)*.17))} fill="#172b45" fontWeight="700">{p.a} × {p.b}{p.rotated?" ↻":""}</text>
+              <rect x={p.x} y={p.y} width={p.rotated?p.a:p.b} height={p.rotated?p.b:p.a} fill={i%2===0?"#fff":"#edf2f7"} stroke="#263b55" strokeWidth="5"/>
+              {p.edgeA>0&&<path d={p.rotated?(p.edgeA===1?`M${p.x+4} ${p.y+5} H${p.x+p.a-4}`:`M${p.x+4} ${p.y+5} H${p.x+p.a-4} M${p.x+4} ${p.y+p.b-5} H${p.x+p.a-4}`):(p.edgeA===1?`M${p.x+5} ${p.y+4} V${p.y+p.a-4}`:`M${p.x+5} ${p.y+4} V${p.y+p.a-4} M${p.x+p.b-5} ${p.y+4} V${p.y+p.a-4}`)} stroke="#c58b22" strokeWidth="12" fill="none"/>}
+              {p.edgeB>0&&<path d={p.rotated?(p.edgeB===1?`M${p.x+5} ${p.y+4} V${p.y+p.b-4}`:`M${p.x+5} ${p.y+4} V${p.y+p.b-4} M${p.x+p.a-5} ${p.y+4} V${p.y+p.b-4}`):(p.edgeB===1?`M${p.x+4} ${p.y+5} H${p.x+p.b-4}`:`M${p.x+4} ${p.y+5} H${p.x+p.b-4} M${p.x+4} ${p.y+p.a-5} H${p.x+p.b-4}`)} stroke="#2875ad" strokeWidth="12" fill="none"/>}
+              <text x={p.x+(p.rotated?p.a:p.b)/2} y={p.y+(p.rotated?p.b:p.a)/2} textAnchor="middle" dominantBaseline="middle" fontSize={Math.max(28,Math.min(90,Math.min(p.a,p.b)*.17))} fill="#172b45" fontWeight="700">{p.a} × {p.b}{p.rotated?" ↻":""}</text>
             </g>)}
           </svg>
           <div className="print-footer"><span>Formatki: {sheet.placed.length} szt. • Obrzeże A: złote • Obrzeże B: niebieskie • ↻ obrót 90°</span><span>KiM Silesia</span></div>
