@@ -130,22 +130,22 @@ export default function RozrysPage() {
           </div>
           <div style={{fontSize:11,color:"#8a98aa",marginTop:7}}>Wskazówka: kliknięcie pola liczbowego podświetla odpowiadającą mu formatkę na podglądzie i przełącza na właściwy arkusz. Kliknij komórkę tabeli i wklej zakres z Excela. Wklejony zakres zastąpi aktualną listę formatek.</div>
         </div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(280px,1fr))", gap: 18 }}>
-          <div style={{ background: "white", border: "1px solid #e0e7f0", borderRadius: 15, padding: 20 }}>
-            <h2 style={{ margin: "0 0 16px", fontSize: 17 }}>2. Parametry materiału</h2>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "minmax(220px,.72fr) minmax(650px,1.9fr) minmax(280px,1fr)", gap: 14, alignItems:"stretch" }}>
+          <div style={{ background: "white", border: "1px solid #e0e7f0", borderRadius: 15, padding: 14 }}>
+            <h2 style={{ margin: "0 0 12px", fontSize: 16 }}>2. Parametry materiału</h2>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
               <label><span style={label}>Grubość (mm)</span><input value={thickness} onChange={e=>setThickness(e.target.value)} style={field} inputMode="numeric"/></label>
               <label><span style={label}>Rzaz piły (mm)</span><input value={kerf} onChange={e=>setKerf(e.target.value)} style={field} inputMode="decimal"/></label>
               <label style={{ gridColumn: "1 / -1" }}><span style={label}>Margines od krawędzi (mm)</span><input value={margin} onChange={e=>setMargin(e.target.value)} style={field} inputMode="decimal"/></label>
             </div>
             <div style={{ borderTop: "1px solid #edf1f6", marginTop: 17, paddingTop: 14, color: "#6d7e96", fontSize: 12 }}>Wymiary i ilości arkuszy definiujesz w sekcji „Dostępne arkusze”.</div>
           </div>
-          <div style={{ background:"white",border:"1px solid #e0e7f0",borderRadius:15,padding:20 }}>
+          <div style={{ background:"white",border:"1px solid #e0e7f0",borderRadius:15,padding:20,minWidth:0 }}>
             <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,marginBottom:12}}>
               <div><h2 style={{margin:0,fontSize:17}}>3. Dostępne arkusze</h2><div style={{fontSize:12,color:"#718098",marginTop:4}}>Wpisz posiadane pełne arkusze. Uwzględniane są ich wymiary i dostępna ilość.</div></div>
               <button onClick={()=>{setStock(s=>[...s,{id:nextStockId,w:2500,h:1250,thickness:Number(thickness)||18,qty:1}]);setNextStockId(v=>v+1);}} style={{background:"#1d4f91",color:"#fff",border:0,borderRadius:8,padding:"9px 12px",fontWeight:700,cursor:"pointer"}}>＋ Dodaj arkusz</button>
             </div>
-            <div style={{display:"grid",gap:8}}>{stock.map(s=><div key={s.id} style={{display:"grid",gridTemplateColumns:"1.2fr 1.2fr .8fr .7fr auto auto",gap:8,alignItems:"end",padding:10,background:"#f3f6fa",borderRadius:10}}>
+            <div style={{display:"grid",gap:8}}>{stock.map(s=><div key={s.id} style={{display:"grid",gridTemplateColumns:"minmax(145px,1.5fr) minmax(145px,1.5fr) minmax(95px,.9fr) minmax(78px,.7fr) auto auto",gap:8,alignItems:"end",padding:10,background:"#f3f6fa",borderRadius:10}}>
               {([["Długość (mm)","h"],["Szerokość (mm)","w"],["Grubość (mm)","thickness"],["Ilość (szt.)","qty"]] as const).map(([t,k])=><label key={k}><span style={label}>{t}</span><input type="number" min="1" value={s[k]} onChange={e=>setStock(rows=>rows.map(x=>x.id===s.id?{...x,[k]:Math.max(1,Number(e.target.value)||1)}:x))} style={field}/></label>)}
               <button aria-label="Kopiuj arkusz" title="Utwórz kopię z tymi parametrami; potem zmień tylko potrzebne wartości" onClick={()=>{const id=nextStockId;setStock(rows=>[...rows,{...s,id,qty:1}]);setNextStockId(v=>v+1);setNotice("Skopiowano arkusz "+s.w+" × "+s.h+" mm. Zmień tylko parametry, które mają być inne.");}} style={{height:40,border:"1px solid #9bb5d5",background:"#eef4fb",color:"#1d4f91",borderRadius:8,cursor:"pointer",padding:"0 10px",fontWeight:700,whiteSpace:"nowrap"}}>⧉ Kopiuj</button><button aria-label="Usuń arkusz" onClick={()=>setStock(rows=>rows.filter(x=>x.id!==s.id))} style={{height:40,border:"1px solid #e2b9b9",background:"#fff5f5",color:"#a33",borderRadius:8,cursor:"pointer",padding:"0 11px"}}>✕</button>
             </div>)}</div>
