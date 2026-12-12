@@ -64,7 +64,6 @@ const field: React.CSSProperties = { background: "#fff", border: "1px solid #d6d
 const label: React.CSSProperties = { display: "block", color: "#62718a", fontSize: 12, fontWeight: 700, marginBottom: 6, letterSpacing: ".04em", textTransform: "uppercase" };
 
 export default function RozrysPage() {
-  const [raw, setRaw] = useState(sample);
   const [parts, setParts] = useState<Part[]>(parseRows(sample));
   const [boardW, setBoardW] = useState("2070");
   const [boardH, setBoardH] = useState("2800");
@@ -74,20 +73,13 @@ export default function RozrysPage() {
   const [method, setMethod] = useState("economic");
   const [stock,setStock] = useState<StockSheet[]>([{id:1,w:2070,h:2800,thickness:18,qty:1}]);
   const [nextStockId,setNextStockId] = useState(2);
-  const [notice, setNotice] = useState("Przykładowa lista została wczytana. Sprawdź dane przed kolejnym etapem.");
+  const [notice, setNotice] = useState("Kliknij pierwszą komórkę i wklej zakres z Excela (Ctrl + V). Możesz też edytować każdą komórkę ręcznie.");
   const total = parts.reduce((s,p) => s + p.qty, 0);
   const area = parts.reduce((s,p) => s + p.a*p.b*p.qty/1e6, 0);
   const edging = parts.reduce((s,p) => s + (p.a*p.edgeA+p.b*p.edgeB)*p.qty/1000, 0);
-  const parsed = useMemo(() => parseRows(raw), [raw]);
   const [allowRotate,setAllowRotate]=useState(false);
   const [calcVersion,setCalcVersion]=useState(0);
   const boardSketch=useMemo(()=>buildCutPlan(parts,stock,Number(thickness),Number(kerf),Number(margin),allowRotate,method),[parts,stock,kerf,margin,allowRotate,method,calcVersion]);
-
-    function importRows() {
-    const rows = parseRows(raw);
-    setParts(rows);
-    setNotice(rows.length ? `Rozpoznano ${rows.length} pozycji i ${rows.reduce((s,p)=>s+p.qty,0)} elementów. Niepoprawne lub puste wiersze pominięto.` : "Nie rozpoznano danych. Sprawdź kolejność kolumn: A | obrzeże A | B | obrzeże B | ilość.");
-  }
 
   return <main style={{ minHeight: "100vh", background: "#f3f6fb", color: "#17243a", fontFamily: "Arial, sans-serif" }}>
     <header style={{ background: "#101f3d", color: "white", padding: "18px clamp(18px,4vw,54px)", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
@@ -102,19 +94,34 @@ export default function RozrysPage() {
     </header>
     <div style={{ maxWidth: 1440, margin: "0 auto", padding: "26px clamp(14px,3vw,38px) 60px" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "end", gap: 12, flexWrap: "wrap", marginBottom: 18 }}>
-        <div><div style={{ color: "#6680a5", fontSize: 12, fontWeight: 800, letterSpacing: ".12em" }}>ZLECENIE ROZKROJU</div><h1 style={{ fontSize: 25, margin: "6px 0 0", color: "#142442" }}>Wczytaj elementy z Excela</h1></div>
+        <div><div style={{ color: "#6680a5", fontSize: 12, fontWeight: 800, letterSpacing: ".12em" }}>ZLECENIE ROZKROJU</div><h1 style={{ fontSize: 25, margin: "6px 0 0", color: "#142442" }}>Optymalizacja rozkroju</h1></div>
         <div style={{ fontSize: 13, color: "#75839a" }}>Jeden kolor / jeden dekor / jedna grubość w jednym rozkroju</div>
       </div>
       <section style={{ display: "grid", gridTemplateColumns: "minmax(0,1.35fr) minmax(290px,.85fr)", gap: 18, alignItems: "start" }}>
-        <div style={{ background: "white", border: "1px solid #e0e7f0", borderRadius: 15, padding: 20, boxShadow: "0 5px 20px #1c35540a" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginBottom: 12 }}><h2 style={{ margin: 0, fontSize: 17 }}>1. Lista formatek</h2><button onClick={()=>setRaw("")} style={{ border: 0, background: "transparent", color: "#637895", cursor: "pointer", fontWeight: 700 }}>Wyczyść</button></div>
-          <div style={{ fontSize: 13, color: "#718098", marginBottom: 10 }}>Wklej zakres z Excela. Obsługiwane separatory: kreska pionowa, tabulator i średnik. Program pobiera pierwsze 5 kolumn: A, obrzeże A, B, obrzeże B, ilość.</div>
-          <textarea value={raw} onChange={e=>setRaw(e.target.value)} spellCheck={false} style={{ ...field, minHeight: 310, resize: "vertical", fontFamily: "ui-monospace, SFMono-Regular, Consolas, monospace", fontSize: 13, lineHeight: 1.65 }} />
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10, marginTop: 13 }}>
-            <span style={{ color: "#8491a5", fontSize: 12 }}>Wiersze rozpoznane przed importem: {parsed.length}</span>
-            <button onClick={importRows} style={{ background: "#1d4f91", color: "white", border: 0, borderRadius: 9, padding: "11px 18px", fontWeight: 700, cursor: "pointer" }}>Rozpoznaj listę →</button>
+        <div style={{ background:"white",border:"1px solid #e0e7f0",borderRadius:15,padding:18,boxShadow:"0 5px 20px #1c35540a",minWidth:0 }}>
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,flexWrap:"wrap",marginBottom:10}}>
+            <div><h2 style={{margin:0,fontSize:17}}>1. Lista formatek — arkusz edytowalny</h2><div style={{fontSize:12,color:"#718098",marginTop:4}}>Wklej dane bezpośrednio do komórek. Kolejność: A | obrzeże A | B | obrzeże B | ilość.</div></div>
+            <div style={{display:"flex",gap:7,flexWrap:"wrap"}}>
+              <button onClick={()=>setParts(rows=>[...rows,{id:Math.max(0,...rows.map(p=>p.id))+1,a:600,edgeA:0,b:400,edgeB:0,qty:1}])} style={{background:"#1d4f91",color:"#fff",border:0,borderRadius:8,padding:"9px 12px",fontWeight:700,cursor:"pointer"}}>＋ Dodaj wiersz</button>
+              <button onClick={()=>setParts([])} style={{background:"#fff",color:"#637895",border:"1px solid #d6deea",borderRadius:8,padding:"9px 12px",fontWeight:700,cursor:"pointer"}}>Wyczyść listę</button>
+            </div>
           </div>
-          <div style={{ marginTop: 12, padding: "10px 12px", background: "#f0f5fc", borderRadius: 8, color: "#46617f", fontSize: 13 }}>{notice}</div>
+          <div onPaste={e=>{const txt=e.clipboardData.getData("text");if(!txt)return;const rows=parseRows(txt);if(rows.length){e.preventDefault();setParts(rows.map((p,i)=>({...p,id:i+1})));setNotice("Wklejono "+rows.length+" pozycji i "+rows.reduce((n,p)=>n+p.qty,0)+" sztuk bezpośrednio do tabeli.");}else{e.preventDefault();setNotice("Nie rozpoznano danych. Wklej co najmniej 5 kolumn: A, obrzeże A, B, obrzeże B, ilość.");}}} style={{overflowX:"auto",border:"1px solid #dce4ef",borderRadius:10}}>
+            <table style={{width:"100%",borderCollapse:"separate",borderSpacing:0,fontSize:13,minWidth:570}}>
+              <thead><tr style={{background:"#eef3f9",color:"#526780",textAlign:"left"}}>{["Lp.","A (mm)","Obrzeże A","B (mm)","Obrzeże B","Ilość",""].map(h=><th key={h} style={{padding:"10px 7px",fontSize:11,textTransform:"uppercase",whiteSpace:"nowrap",borderBottom:"1px solid #dce4ef"}}>{h}</th>)}</tr></thead>
+              <tbody>{parts.map((p,i)=><tr key={p.id} style={{background:i%2?"#fbfcfe":"#fff"}}>
+                <td style={{padding:"4px 7px",color:"#8190a4",borderBottom:"1px solid #edf1f6"}}>{i+1}</td>
+                {(["a","edgeA","b","edgeB","qty"] as const).map(k=><td key={k} style={{padding:"4px 3px",borderBottom:"1px solid #edf1f6"}}>
+                  <input aria-label={k+" wiersz "+(i+1)} type="number" min="0" value={p[k]} onChange={e=>setParts(rows=>rows.map(x=>x.id===p.id?{...x,[k]:Math.max(0,Number(e.target.value)||0)}:x))} onFocus={e=>e.currentTarget.select()} style={{width:"100%",minWidth: k==="edgeA"||k==="edgeB"?68:75,boxSizing:"border-box",border:"1px solid #e0e7f0",borderRadius:6,padding:"8px 6px",fontSize:14,color:"#17243a",background:"#fff"}}/>
+                </td>)}
+                <td style={{padding:"4px 6px",borderBottom:"1px solid #edf1f6"}}><button aria-label={"Usuń wiersz "+(i+1)} onClick={()=>setParts(rows=>rows.filter(x=>x.id!==p.id))} style={{border:0,background:"transparent",color:"#a45a5a",fontSize:18,cursor:"pointer"}}>×</button></td>
+              </tr>)}</tbody>
+            </table>
+          </div>
+          <div style={{display:"flex",justifyContent:"space-between",gap:10,flexWrap:"wrap",marginTop:10,fontSize:12,color:"#718098"}}>
+            <span>{notice}</span><strong style={{color:"#294d78"}}>{parts.length} pozycji • {total} szt. • {area.toFixed(3)} m² • obrzeże {edging.toFixed(3)} mb</strong>
+          </div>
+          <div style={{fontSize:11,color:"#8a98aa",marginTop:7}}>Wskazówka: kliknij dowolną komórkę tabeli i wklej zakres z Excela. Wklejony zakres zastąpi aktualną listę formatek.</div>
         </div>
         <div style={{ display: "grid", gap: 18 }}>
           <div style={{ background: "white", border: "1px solid #e0e7f0", borderRadius: 15, padding: 20 }}>
@@ -144,7 +151,7 @@ export default function RozrysPage() {
               <input type="checkbox" checked={allowRotate} onChange={e=>setAllowRotate(e.target.checked)} style={{marginTop:2,width:17,height:17,accentColor:"#79acee"}}/>
               <span><strong>Płyta bez kierunku wzoru – zezwól na obracanie formatek</strong><br/><span style={{color:"#aebfd6"}}>Po zaznaczeniu program sprawdza również obrót 90° i przenosi oznaczenia obrzeży na właściwe krawędzie.</span></span>
             </label>
-            <div style={{ color: "#9eb2ce", fontSize: 12, marginTop: 10 }}>Warianty układają elementy w pasach. Wynik pokazuje liczbę potrzebnych arkuszy.</div>
+            <div style={{ color: "#9eb2ce", fontSize: 12, marginTop: 10 }}>Warianty układają elementy w pasach. Wynik pokazuje liczbę użytych arkuszy z ręcznie wpisanego stanu.</div>
           </div>
         </div>
       </section>
@@ -180,13 +187,6 @@ export default function RozrysPage() {
             <div style={{fontSize:12,color:"#657891",lineHeight:1.5}}><strong>Legenda obrzeży</strong><div style={{marginTop:8,display:"flex",alignItems:"center",gap:8}}><span style={{width:25,height:5,background:"#d39a32",display:"inline-block"}}/> Obrzeże A</div><div style={{marginTop:7,display:"flex",alignItems:"center",gap:8}}><span style={{width:25,height:5,background:"#347bb8",display:"inline-block"}}/> Obrzeże B</div></div>
             {boardSketch.overflow>0 && <div style={{background:"#fff4df",color:"#8a5a17",borderRadius:9,padding:11,fontSize:12,lineHeight:1.45}}>Część formatek nie mieści się na arkuszu nawet po sprawdzeniu dostępnego obrotu. Sprawdź wymiary lub podział elementu.</div>}
           </div>
-        </div>
-      </section>
-      <section style={{ marginTop: 18, background: "white", border: "1px solid #e0e7f0", borderRadius: 15, padding: 20 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 14 }}><h2 style={{ margin: 0, fontSize: 17 }}>4. Podgląd rozpoznanych elementów</h2><span style={{ color: "#718098", fontSize: 12 }}>Wymiary w mm • obrzeża: liczba krawędzi</span></div>
-        <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14, minWidth: 560 }}><thead><tr style={{ background: "#f3f6fa", color: "#62738c", textAlign: "left" }}>{["Lp.","A","Obrzeże A","B","Obrzeże B","Ilość","Pow. m²"].map(h=><th key={h} style={{ padding: "11px 10px", fontSize: 11, textTransform: "uppercase", letterSpacing: ".04em" }}>{h}</th>)}</tr></thead><tbody>{parts.map(p=><tr key={p.id} style={{ borderBottom: "1px solid #edf1f6" }}>{[p.id,p.a,p.edgeA,p.b,p.edgeB,p.qty,(p.a*p.b*p.qty/1e6).toFixed(3)].map((v,i)=><td key={i} style={{ padding: "10px", fontWeight: i===1||i===3?700:400 }}>{v}</td>)}</tr>)}</tbody></table></div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(4,minmax(0,1fr))", gap: 10, marginTop: 18 }}>
-          {[["Pozycje",parts.length],["Elementy",total],["Powierzchnia",area.toFixed(3)+" m²"],["Obrzeże łącznie",edging.toFixed(3)+" mb"]].map(([t,v])=><div key={String(t)} style={{ background: "#f2f6fb", borderRadius: 10, padding: 13 }}><div style={{ fontSize: 11, color: "#74849a", textTransform: "uppercase", fontWeight: 700 }}>{t}</div><div style={{ fontSize: 21, color: "#18365f", fontWeight: 800, marginTop: 5 }}>{v}</div></div>)}
         </div>
       </section>
       <div style={{ marginTop: 18, border: "1px dashed #9fb3ce", background: "#edf3fb", borderRadius: 13, padding: 17, display: "flex", gap: 12, alignItems: "flex-start" }}>
