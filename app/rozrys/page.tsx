@@ -78,8 +78,10 @@ export default function RozrysPage() {
   const area = parts.reduce((s,p) => s + p.a*p.b*p.qty/1e6, 0);
   const edging = parts.reduce((s,p) => s + (p.a*p.edgeA+p.b*p.edgeB)*p.qty/1000, 0);
   const [allowRotate,setAllowRotate]=useState(false);
-  const [calcVersion,setCalcVersion]=useState(0);\n  const [selectedSheet,setSelectedSheet]=useState(0);\n  const activeSheet=boardSketch.sheetPlans[Math.min(selectedSheet,Math.max(0,boardSketch.sheetPlans.length-1))]??{w:activeSheet.w,h:activeSheet.h,placed:[]};
+  const [calcVersion,setCalcVersion]=useState(0);
+  const [selectedSheet,setSelectedSheet]=useState(0);
   const boardSketch=useMemo(()=>buildCutPlan(parts,stock,Number(thickness),Number(kerf),Number(margin),allowRotate,method),[parts,stock,kerf,margin,allowRotate,method,calcVersion]);
+  const activeSheet=boardSketch.sheetPlans[Math.min(selectedSheet,Math.max(0,boardSketch.sheetPlans.length-1))]??{w:boardSketch.w,h:boardSketch.h,placed:[]};
 
   return <main style={{ minHeight: "100vh", background: "#f3f6fb", color: "#17243a", fontFamily: "Arial, sans-serif" }}>
     <header style={{ background: "#101f3d", color: "white", padding: "18px clamp(18px,4vw,54px)", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
