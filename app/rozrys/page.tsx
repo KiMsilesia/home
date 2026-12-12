@@ -168,7 +168,7 @@ export default function RozrysPage() {
             <svg viewBox={`0 0 ${activeSheet.w} ${activeSheet.h}`} role="img" aria-label="Poglądowy arkusz płyty z formatkami" style={{width:"100%",maxWidth:1100,height:"auto",maxHeight:900,filter:"drop-shadow(0 7px 9px #152b451f)"}}>
               <defs>
                 <linearGradient id="kim-board" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stopColor="#e7d8bb"/><stop offset="55%" stopColor="#d8c29b"/><stop offset="100%" stopColor="#c6aa79"/></linearGradient>
-                <pattern id="kim-grain" width="180" height="100" patternUnits="userSpaceOnUse"><path d="M0 20 C50 4 110 35 180 14 M0 62 C55 45 120 78 180 55" fill="none" stroke="#96764d" strokeOpacity=".17" strokeWidth="3"/></pattern>
+                <pattern id="kim-grain" width="100" height="180" patternUnits="userSpaceOnUse"><path d="M20 0 C4 50 35 110 14 180 M62 0 C45 55 78 120 55 180" fill="none" stroke="#96764d" strokeOpacity=".17" strokeWidth="3"/></pattern>
               </defs>
               <rect width={activeSheet.w} height={activeSheet.h} rx="8" fill="url(#kim-board)"/><rect width={activeSheet.w} height={activeSheet.h} rx="8" fill="url(#kim-grain)"/>
               <rect x="2" y="2" width={activeSheet.w-4} height={activeSheet.h-4} rx="7" fill="none" stroke="#8e7654" strokeWidth="5"/>
@@ -196,7 +196,8 @@ export default function RozrysPage() {
         {boardSketch.sheetPlans.map((sheet,si)=><article className="print-sheet" key={si}>
           <div className="print-heading"><div><strong>KiM ROZRYS • KARTA PRODUKCYJNA</strong><div>Arkusz {si+1} z {boardSketch.sheets} • Materiał {thickness} mm • Rozkrój {method==="economic"?"ekonomiczny":method==="horizontal"?"poziomy":"pionowy"}</div></div><strong>{sheet.w} × {sheet.h} mm</strong></div>
           <svg className="print-board" viewBox={`0 0 ${sheet.w} ${sheet.h}`} role="img" aria-label={`Rozkrój arkusza ${si+1}`}>
-            <rect width={sheet.w} height={sheet.h} fill="#f3ead8" stroke="#67583f" strokeWidth="5"/>
+            <defs><pattern id={`print-grain-${si}`} width="100" height="180" patternUnits="userSpaceOnUse"><path d="M20 0 C4 50 35 110 14 180 M62 0 C45 55 78 120 55 180" fill="none" stroke="#96764d" strokeOpacity=".22" strokeWidth="3"/></pattern></defs>
+            <rect width={sheet.w} height={sheet.h} fill="#f3ead8" stroke="#67583f" strokeWidth="5"/><rect width={sheet.w} height={sheet.h} fill={`url(#print-grain-${si})`}/>
             {sheet.placed.map((p,i)=><g key={i}>
               <rect x={p.x} y={p.y} width={p.a} height={p.b} fill={i%2===0?"#fff":"#edf2f7"} stroke="#263b55" strokeWidth="5"/>
               {p.edgeA>0&&<path d={p.edgeA===1?`M${p.x+4} ${p.y+5} H${p.x+p.a-4}`:`M${p.x+4} ${p.y+5} H${p.x+p.a-4} M${p.x+4} ${p.y+p.b-5} H${p.x+p.a-4}`} stroke="#c58b22" strokeWidth="12" fill="none"/>}
