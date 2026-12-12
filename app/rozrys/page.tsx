@@ -229,11 +229,15 @@ export default function RozrysPage() {
           .print-sheet:last-child{page-break-after:auto;break-after:auto}
           .print-heading{flex:0 0 auto;display:flex;justify-content:space-between;align-items:flex-start;border-bottom:1px solid #9aa8b8;padding-bottom:2mm;font-size:11px}
           .print-heading div div{font-size:8px;margin-top:1mm;color:#526780}
-          .print-board{display:block;box-sizing:border-box;flex:1 1 auto;width:100%;height:0;min-height:0;max-height:232mm;object-fit:contain;margin:2mm auto}
-          .print-footer{flex:0 0 auto;display:flex;justify-content:space-between;border-top:1px solid #cbd5e1;padding:1.5mm 0;font-size:8px}
-          .print-parts{flex:0 0 auto;border-collapse:collapse;width:100%;font-size:7px;margin-top:1mm}
-          .print-parts th,.print-parts td{border:1px solid #b8c2ce;padding:.7mm 1.5mm;text-align:center}
-          .print-parts th{background:#eef2f6}
+          .print-board{display:block;box-sizing:border-box;flex:1 1 0;width:100%;height:auto;min-height:0;max-height:258mm;object-fit:contain;margin:1mm auto}
+          .print-footer{flex:0 0 auto;display:flex;justify-content:space-between;border-top:1px solid #cbd5e1;padding:.7mm 0;font-size:6px;line-height:1}
+          .print-parts{flex:0 0 auto;border-collapse:collapse;table-layout:fixed;width:100%;font-size:5px;line-height:1;margin-top:.4mm}
+          .print-parts th,.print-parts td{border:1px solid #c4ccd6;padding:.18mm .5mm;text-align:center;height:2.1mm}
+          .print-parts th{background:#eef2f6;font-weight:600}
+          .print-parts th:nth-child(1){width:7%}
+          .print-parts th:nth-child(2){width:35%}
+          .print-parts th:nth-child(3),.print-parts th:nth-child(4){width:22%}
+          .print-parts th:nth-child(5){width:14%}
         }
       `}</style>
       <div style={{ marginTop: 18, border: "1px dashed #9fb3ce", background: "#edf3fb", borderRadius: 13, padding: 17, display: "flex", gap: 12, alignItems: "flex-start" }}>
