@@ -32,7 +32,7 @@ function parseRows(raw: string): Part[] {
 }
 type PlacedPart = { id:number; a:number; b:number; x:number; y:number; edgeA:number; edgeB:number; rotated:boolean };
 type StockSheet = { id:number; w:number; h:number; thickness:number; qty:number };
-type CutPlan = { w:number; h:number; placed:PlacedPart[]; overflow:number; sheets:number; allPlaced:number; mode:string };
+type CutPlan = { w:number; h:number; placed:PlacedPart[]; sheetPlans:{w:number;h:number;placed:PlacedPart[]}[]; overflow:number; sheets:number; allPlaced:number; mode:string };
 
 function buildCutPlan(parts:Part[], stock:StockSheet[], thickness:number, kerf:number, margin:number, allowRotate:boolean, method:string):CutPlan {
   const available=stock.filter(s=>s.thickness===thickness).flatMap(s=>Array.from({length:Math.max(0,Math.floor(s.qty))},()=>({w:s.w,h:s.h}))).filter(s=>s.w>0&&s.h>0);
@@ -56,7 +56,7 @@ function buildCutPlan(parts:Part[], stock:StockSheet[], thickness:number, kerf:n
   };
   const h=()=>run("horizontal"),v=()=>run("vertical");let result=method==="horizontal"?h():method==="vertical"?v():null;
   if(!result){const x=h(),y=v();result=(y.overflow<x.overflow||(y.overflow===x.overflow&&(y.sheets.length<x.sheets.length||(y.sheets.length===x.sheets.length&&y.depth<x.depth))))?y:x;}
-  const first=result.sheets[0];return {w:first?.w??fallback.w,h:first?.h??fallback.h,placed:first?.placed??[],overflow:result.overflow,sheets:result.sheets.length,allPlaced:result.placed,mode:method};
+  const first=result.sheets[0];const sheetPlans=result.sheets.map(s=>({w:s.w,h:s.h,placed:s.placed}));return {w:first?.w??fallback.w,h:first?.h??fallback.h,placed:first?.placed??[],sheetPlans,overflow:result.overflow,sheets:result.sheets.length,allPlaced:result.placed,mode:method};
 }
 
 
@@ -78,7 +78,7 @@ export default function RozrysPage() {
   const area = parts.reduce((s,p) => s + p.a*p.b*p.qty/1e6, 0);
   const edging = parts.reduce((s,p) => s + (p.a*p.edgeA+p.b*p.edgeB)*p.qty/1000, 0);
   const [allowRotate,setAllowRotate]=useState(false);
-  const [calcVersion,setCalcVersion]=useState(0);
+  const [calcVersion,setCalcVersion]=useState(0);\n  const [selectedSheet,setSelectedSheet]=useState(0);\n  const activeSheet=boardSketch.sheetPlans[Math.min(selectedSheet,Math.max(0,boardSketch.sheetPlans.length-1))]??{w:activeSheet.w,h:activeSheet.h,placed:[]};
   const boardSketch=useMemo(()=>buildCutPlan(parts,stock,Number(thickness),Number(kerf),Number(margin),allowRotate,method),[parts,stock,kerf,margin,allowRotate,method,calcVersion]);
 
   return <main style={{ minHeight: "100vh", background: "#f3f6fb", color: "#17243a", fontFamily: "Arial, sans-serif" }}>
@@ -157,20 +157,20 @@ export default function RozrysPage() {
       </section>
       <section style={{ marginTop: 18, background: "white", border: "1px solid #e0e7f0", borderRadius: 15, padding: 20 }}>
         <div style={{ display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,flexWrap:"wrap" }}>
-          <div><div style={{color:"#6680a5",fontSize:11,fontWeight:800,letterSpacing:".1em"}}>WIDOK GRAFICZNY</div><h2 style={{margin:"4px 0 0",fontSize:19}}>Arkusz płyty – podgląd formatek</h2></div>
+          <div><div style={{color:"#6680a5",fontSize:11,fontWeight:800,letterSpacing:".1em"}}>WIDOK GRAFICZNY</div><h2 style={{margin:"4px 0 0",fontSize:19}}>Wynik optymalizacji – podgląd arkuszy</h2></div>
           <div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap"}}><span style={{background:"#e6f4eb",color:"#256341",padding:"7px 11px",borderRadius:20,fontSize:12,fontWeight:700}}>WYNIK PRZELICZENIA</span><button onClick={()=>setCalcVersion(v=>v+1)} style={{background:"#1d4f91",color:"#fff",border:0,borderRadius:8,padding:"9px 14px",fontWeight:700,cursor:"pointer"}}>⟳ Przelicz ponownie</button></div>
         </div>
         <p style={{color:"#718098",fontSize:13,lineHeight:1.5}}>Formatki są pokazane w proporcjach wymiarowych. Złote krawędzie oznaczają obrzeża A, niebieskie – obrzeża B. Układ jest obliczany w wybranym wariancie pasowym. Złote krawędzie oznaczają obrzeża A, niebieskie – obrzeża B. Obrót: {allowRotate?"dozwolony":"zablokowany"}.</p>
-        <div style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) minmax(190px,.32fr)",gap:16,alignItems:"start"}}>
+        <div style={{display:"flex",gap:7,flexWrap:"wrap",margin:"12px 0 14px"}}>{boardSketch.sheetPlans.map((s,i)=><button key={i} onClick={()=>setSelectedSheet(i)} style={{border:selectedSheet===i?"2px solid #1d4f91":"1px solid #d6deea",background:selectedSheet===i?"#e8f0fb":"#fff",color:"#18365f",borderRadius:8,padding:"8px 12px",fontWeight:700,cursor:"pointer"}}>Arkusz {i+1} <span style={{fontWeight:400,color:"#62718a"}}>• {s.w}×{s.h} • {s.placed.length} form.</span></button>)}</div>\n        <div style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) minmax(190px,.32fr)",gap:16,alignItems:"start"}}>
           <div style={{background:"#edf1f6",borderRadius:12,padding:12,display:"flex",justifyContent:"center",overflow:"hidden"}}>
-            <svg viewBox={`0 0 ${boardSketch.w} ${boardSketch.h}`} role="img" aria-label="Poglądowy arkusz płyty z formatkami" style={{width:"100%",maxWidth:520,height:"auto",maxHeight:720,filter:"drop-shadow(0 7px 9px #152b451f)"}}>
+            <svg viewBox={`0 0 ${activeSheet.w} ${activeSheet.h}`} role="img" aria-label="Poglądowy arkusz płyty z formatkami" style={{width:"100%",maxWidth:520,height:"auto",maxHeight:720,filter:"drop-shadow(0 7px 9px #152b451f)"}}>
               <defs>
                 <linearGradient id="kim-board" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stopColor="#e7d8bb"/><stop offset="55%" stopColor="#d8c29b"/><stop offset="100%" stopColor="#c6aa79"/></linearGradient>
                 <pattern id="kim-grain" width="180" height="100" patternUnits="userSpaceOnUse"><path d="M0 20 C50 4 110 35 180 14 M0 62 C55 45 120 78 180 55" fill="none" stroke="#96764d" strokeOpacity=".17" strokeWidth="3"/></pattern>
               </defs>
-              <rect width={boardSketch.w} height={boardSketch.h} rx="8" fill="url(#kim-board)"/><rect width={boardSketch.w} height={boardSketch.h} rx="8" fill="url(#kim-grain)"/>
-              <rect x="2" y="2" width={boardSketch.w-4} height={boardSketch.h-4} rx="7" fill="none" stroke="#8e7654" strokeWidth="5"/>
-              {boardSketch.placed.map((p,i)=><g key={i}>
+              <rect width={activeSheet.w} height={activeSheet.h} rx="8" fill="url(#kim-board)"/><rect width={activeSheet.w} height={activeSheet.h} rx="8" fill="url(#kim-grain)"/>
+              <rect x="2" y="2" width={activeSheet.w-4} height={activeSheet.h-4} rx="7" fill="none" stroke="#8e7654" strokeWidth="5"/>
+              {activeSheet.placed.map((p,i)=><g key={i}>
                 <rect x={p.x} y={p.y} width={p.a} height={p.b} fill={i%2===0?"#f5f8fc":"#e7eef7"} fillOpacity=".9" stroke={p.rotated?"#8b5fbf":"#425d7d"} strokeWidth="4"/>
                 {p.edgeA===1 && <path d={`M${p.x+4} ${p.y+5} H${p.x+p.a-4}`} stroke="#d39a32" strokeWidth="9"/>}
                 {p.edgeA===2 && <path d={`M${p.x+4} ${p.y+5} H${p.x+p.a-4} M${p.x+4} ${p.y+p.b-5} H${p.x+p.a-4}`} stroke="#d39a32" strokeWidth="9"/>}
@@ -178,11 +178,11 @@ export default function RozrysPage() {
                 {p.edgeB===2 && <path d={`M${p.x+5} ${p.y+4} V${p.y+p.b-4} M${p.x+p.a-5} ${p.y+4} V${p.y+p.b-4}`} stroke="#347bb8" strokeWidth="9"/>}
                 {p.a>160 && p.b>90 && <text x={p.x+p.a/2} y={p.y+p.b/2} textAnchor="middle" dominantBaseline="middle" fontSize={Math.min(44,Math.max(18,Math.min(p.a,p.b)*.18))} fontWeight="700" fill="#243b58">{p.a}×{p.b}{p.rotated?" ↻":""}</text>}
               </g>)}
-              <text x={boardSketch.w/2} y={boardSketch.h-22} textAnchor="middle" fontSize="30" fill="#5c4a31" fontWeight="700">{boardSketch.w} × {boardSketch.h} mm</text>
+              <text x={activeSheet.w/2} y={activeSheet.h-22} textAnchor="middle" fontSize="30" fill="#5c4a31" fontWeight="700">{activeSheet.w} × {activeSheet.h} mm</text>
             </svg>
           </div>
           <div style={{display:"grid",gap:10}}>
-            <div style={{background:"#f3f6fa",borderRadius:10,padding:13}}><div style={{color:"#718098",fontSize:11,textTransform:"uppercase",fontWeight:700}}>Formatki na pierwszym arkuszu</div><div style={{color:"#18365f",fontSize:25,fontWeight:800,marginTop:4}}>{boardSketch.placed.length} szt.</div></div>
+            <div style={{background:"#f3f6fa",borderRadius:10,padding:13}}><div style={{color:"#718098",fontSize:11,textTransform:"uppercase",fontWeight:700}}>Formatki na wybranym arkuszu</div><div style={{color:"#18365f",fontSize:25,fontWeight:800,marginTop:4}}>{activeSheet.placed.length} szt.</div><div style={{fontSize:11,color:"#718098",marginTop:3}}>Arkusz {Math.min(selectedSheet+1,boardSketch.sheetPlans.length)} z {boardSketch.sheets}</div></div>
             <div style={{background:"#f3f6fa",borderRadius:10,padding:13}}><div style={{color:"#718098",fontSize:11,textTransform:"uppercase",fontWeight:700}}>Użyte arkusze</div><div style={{color:"#18365f",fontSize:25,fontWeight:800,marginTop:4}}>{boardSketch.sheets}</div></div><div style={{background:"#f3f6fa",borderRadius:10,padding:13}}><div style={{color:"#718098",fontSize:11,textTransform:"uppercase",fontWeight:700}}>Wszystkie rozmieszczone</div><div style={{color:"#18365f",fontSize:25,fontWeight:800,marginTop:4}}>{boardSketch.allPlaced} szt.</div></div><div style={{background:"#f3f6fa",borderRadius:10,padding:13}}><div style={{color:"#718098",fontSize:11,textTransform:"uppercase",fontWeight:700}}>Poza wymiarem arkusza</div><div style={{color:boardSketch.overflow?"#b45309":"#18365f",fontSize:25,fontWeight:800,marginTop:4}}>{boardSketch.overflow} szt.</div></div>
             <div style={{fontSize:12,color:"#657891",lineHeight:1.5}}><strong>Legenda obrzeży</strong><div style={{marginTop:8,display:"flex",alignItems:"center",gap:8}}><span style={{width:25,height:5,background:"#d39a32",display:"inline-block"}}/> Obrzeże A</div><div style={{marginTop:7,display:"flex",alignItems:"center",gap:8}}><span style={{width:25,height:5,background:"#347bb8",display:"inline-block"}}/> Obrzeże B</div></div>
             {boardSketch.overflow>0 && <div style={{background:"#fff4df",color:"#8a5a17",borderRadius:9,padding:11,fontSize:12,lineHeight:1.45}}>Część formatek nie mieści się na arkuszu nawet po sprawdzeniu dostępnego obrotu. Sprawdź wymiary lub podział elementu.</div>}
