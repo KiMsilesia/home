@@ -99,7 +99,7 @@ export default function RozrysPage() {
         <div><div style={{ color: "#6680a5", fontSize: 12, fontWeight: 800, letterSpacing: ".12em" }}>ZLECENIE ROZKROJU</div><h1 style={{ fontSize: 25, margin: "6px 0 0", color: "#142442" }}>Optymalizacja rozkroju</h1></div>
         <div style={{ fontSize: 13, color: "#75839a" }}>Jeden kolor / jeden dekor / jedna grubość w jednym rozkroju</div>
       </div>
-      <section style={{ display: "grid", gridTemplateColumns: "minmax(0,1.35fr) minmax(290px,.85fr)", gap: 18, alignItems: "start" }}>
+      <section style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr)", gap: 18, alignItems: "start" }}>
         <div style={{ background:"white",border:"1px solid #e0e7f0",borderRadius:15,padding:18,boxShadow:"0 5px 20px #1c35540a",minWidth:0 }}>
           <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,flexWrap:"wrap",marginBottom:10}}>
             <div><h2 style={{margin:0,fontSize:17}}>1. Lista formatek — arkusz edytowalny</h2><div style={{fontSize:12,color:"#718098",marginTop:4}}>Wklej dane bezpośrednio do komórek. Kolejność: A | obrzeże A | B | obrzeże B | ilość.</div></div>
@@ -125,7 +125,7 @@ export default function RozrysPage() {
           </div>
           <div style={{fontSize:11,color:"#8a98aa",marginTop:7}}>Wskazówka: kliknij dowolną komórkę tabeli i wklej zakres z Excela. Wklejony zakres zastąpi aktualną listę formatek.</div>
         </div>
-        <div style={{ display: "grid", gap: 18 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(280px,1fr))", gap: 18 }}>
           <div style={{ background: "white", border: "1px solid #e0e7f0", borderRadius: 15, padding: 20 }}>
             <h2 style={{ margin: "0 0 16px", fontSize: 17 }}>2. Parametry materiału</h2>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
@@ -163,9 +163,9 @@ export default function RozrysPage() {
           <div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap"}}><span style={{background:"#e6f4eb",color:"#256341",padding:"7px 11px",borderRadius:20,fontSize:12,fontWeight:700}}>WYNIK PRZELICZENIA</span><button onClick={()=>setCalcVersion(v=>v+1)} style={{background:"#1d4f91",color:"#fff",border:0,borderRadius:8,padding:"9px 14px",fontWeight:700,cursor:"pointer"}}>⟳ Przelicz ponownie</button></div>
         </div>
         <p style={{color:"#718098",fontSize:13,lineHeight:1.5}}>Formatki są pokazane w proporcjach wymiarowych. Złote krawędzie oznaczają obrzeża A, niebieskie – obrzeża B. Układ jest obliczany w wybranym wariancie pasowym. Złote krawędzie oznaczają obrzeża A, niebieskie – obrzeża B. Obrót: {allowRotate?"dozwolony":"zablokowany"}.</p>
-        <div style={{display:"flex",gap:7,flexWrap:"wrap",margin:"12px 0 14px"}}>{boardSketch.sheetPlans.map((s,i)=><button key={i} onClick={()=>setSelectedSheet(i)} style={{border:selectedSheet===i?"2px solid #1d4f91":"1px solid #d6deea",background:selectedSheet===i?"#e8f0fb":"#fff",color:"#18365f",borderRadius:8,padding:"8px 12px",fontWeight:700,cursor:"pointer"}}>Arkusz {i+1} <span style={{fontWeight:400,color:"#62718a"}}>• {s.w}×{s.h} • {s.placed.length} form.</span></button>)}</div>\n        <div style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) minmax(190px,.32fr)",gap:16,alignItems:"start"}}>
+        <div style={{display:"flex",gap:7,flexWrap:"wrap",margin:"12px 0 14px"}}>{boardSketch.sheetPlans.map((s,i)=><button key={i} onClick={()=>setSelectedSheet(i)} style={{border:selectedSheet===i?"2px solid #1d4f91":"1px solid #d6deea",background:selectedSheet===i?"#e8f0fb":"#fff",color:"#18365f",borderRadius:8,padding:"8px 12px",fontWeight:700,cursor:"pointer"}}>Arkusz {i+1} <span style={{fontWeight:400,color:"#62718a"}}>• {s.w}×{s.h} • {s.placed.length} form.</span></button>)}</div>\n        <div style={{display:"grid",gridTemplateColumns:"minmax(0,1fr)",gap:16,alignItems:"start"}}>
           <div style={{background:"#edf1f6",borderRadius:12,padding:12,display:"flex",justifyContent:"center",overflow:"hidden"}}>
-            <svg viewBox={`0 0 ${activeSheet.w} ${activeSheet.h}`} role="img" aria-label="Poglądowy arkusz płyty z formatkami" style={{width:"100%",maxWidth:520,height:"auto",maxHeight:720,filter:"drop-shadow(0 7px 9px #152b451f)"}}>
+            <svg viewBox={`0 0 ${activeSheet.w} ${activeSheet.h}`} role="img" aria-label="Poglądowy arkusz płyty z formatkami" style={{width:"100%",maxWidth:1100,height:"auto",maxHeight:900,filter:"drop-shadow(0 7px 9px #152b451f)"}}>
               <defs>
                 <linearGradient id="kim-board" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stopColor="#e7d8bb"/><stop offset="55%" stopColor="#d8c29b"/><stop offset="100%" stopColor="#c6aa79"/></linearGradient>
                 <pattern id="kim-grain" width="180" height="100" patternUnits="userSpaceOnUse"><path d="M0 20 C50 4 110 35 180 14 M0 62 C55 45 120 78 180 55" fill="none" stroke="#96764d" strokeOpacity=".17" strokeWidth="3"/></pattern>
@@ -183,7 +183,7 @@ export default function RozrysPage() {
               <text x={activeSheet.w/2} y={activeSheet.h-22} textAnchor="middle" fontSize="30" fill="#5c4a31" fontWeight="700">{activeSheet.w} × {activeSheet.h} mm</text>
             </svg>
           </div>
-          <div style={{display:"grid",gap:10}}>
+          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(170px,1fr))",gap:10}}>
             <div style={{background:"#f3f6fa",borderRadius:10,padding:13}}><div style={{color:"#718098",fontSize:11,textTransform:"uppercase",fontWeight:700}}>Formatki na wybranym arkuszu</div><div style={{color:"#18365f",fontSize:25,fontWeight:800,marginTop:4}}>{activeSheet.placed.length} szt.</div><div style={{fontSize:11,color:"#718098",marginTop:3}}>Arkusz {Math.min(selectedSheet+1,boardSketch.sheetPlans.length)} z {boardSketch.sheets}</div></div>
             <div style={{background:"#f3f6fa",borderRadius:10,padding:13}}><div style={{color:"#718098",fontSize:11,textTransform:"uppercase",fontWeight:700}}>Użyte arkusze</div><div style={{color:"#18365f",fontSize:25,fontWeight:800,marginTop:4}}>{boardSketch.sheets}</div></div><div style={{background:"#f3f6fa",borderRadius:10,padding:13}}><div style={{color:"#718098",fontSize:11,textTransform:"uppercase",fontWeight:700}}>Wszystkie rozmieszczone</div><div style={{color:"#18365f",fontSize:25,fontWeight:800,marginTop:4}}>{boardSketch.allPlaced} szt.</div></div><div style={{background:"#f3f6fa",borderRadius:10,padding:13}}><div style={{color:"#718098",fontSize:11,textTransform:"uppercase",fontWeight:700}}>Poza wymiarem arkusza</div><div style={{color:boardSketch.overflow?"#b45309":"#18365f",fontSize:25,fontWeight:800,marginTop:4}}>{boardSketch.overflow} szt.</div></div>
             <div style={{fontSize:12,color:"#657891",lineHeight:1.5}}><strong>Legenda obrzeży</strong><div style={{marginTop:8,display:"flex",alignItems:"center",gap:8}}><span style={{width:25,height:5,background:"#d39a32",display:"inline-block"}}/> Obrzeże A</div><div style={{marginTop:7,display:"flex",alignItems:"center",gap:8}}><span style={{width:25,height:5,background:"#347bb8",display:"inline-block"}}/> Obrzeże B</div></div>
@@ -191,6 +191,44 @@ export default function RozrysPage() {
           </div>
         </div>
       </section>
+
+      <section className="print-layout" aria-label="Karty produkcyjne do druku">
+        {boardSketch.sheetPlans.map((sheet,si)=><article className="print-sheet" key={si}>
+          <div className="print-heading"><div><strong>KiM ROZRYS • KARTA PRODUKCYJNA</strong><div>Arkusz {si+1} z {boardSketch.sheets} • Materiał {thickness} mm • Rozkrój {method==="economic"?"ekonomiczny":method==="horizontal"?"poziomy":"pionowy"}</div></div><strong>{sheet.w} × {sheet.h} mm</strong></div>
+          <svg className="print-board" viewBox={`0 0 ${sheet.w} ${sheet.h}`} role="img" aria-label={`Rozkrój arkusza ${si+1}`}>
+            <rect width={sheet.w} height={sheet.h} fill="#f3ead8" stroke="#67583f" strokeWidth="5"/>
+            {sheet.placed.map((p,i)=><g key={i}>
+              <rect x={p.x} y={p.y} width={p.a} height={p.b} fill={i%2===0?"#fff":"#edf2f7"} stroke="#263b55" strokeWidth="5"/>
+              {p.edgeA>0&&<path d={p.edgeA===1?`M${p.x+4} ${p.y+5} H${p.x+p.a-4}`:`M${p.x+4} ${p.y+5} H${p.x+p.a-4} M${p.x+4} ${p.y+p.b-5} H${p.x+p.a-4}`} stroke="#c58b22" strokeWidth="12" fill="none"/>}
+              {p.edgeB>0&&<path d={p.edgeB===1?`M${p.x+5} ${p.y+4} V${p.y+p.b-4}`:`M${p.x+5} ${p.y+4} V${p.y+p.b-4} M${p.x+p.a-5} ${p.y+4} V${p.y+p.b-4}`} stroke="#2875ad" strokeWidth="12" fill="none"/>}
+              <text x={p.x+p.a/2} y={p.y+p.b/2} textAnchor="middle" dominantBaseline="middle" fontSize={Math.max(28,Math.min(90,Math.min(p.a,p.b)*.17))} fill="#172b45" fontWeight="700">{p.a} × {p.b}{p.rotated?" ↻":""}</text>
+            </g>)}
+          </svg>
+          <div className="print-footer"><span>Formatki: {sheet.placed.length} szt. • Obrzeże A: złote • Obrzeże B: niebieskie • ↻ obrót 90°</span><span>KiM Silesia</span></div>
+          <table className="print-parts"><thead><tr><th>Lp.</th><th>Wymiar (mm)</th><th>Obrzeże A</th><th>Obrzeże B</th><th>Obrót</th></tr></thead><tbody>
+            {sheet.placed.map((p,i)=><tr key={i}><td>{i+1}</td><td>{p.a} × {p.b}</td><td>{p.edgeA}</td><td>{p.edgeB}</td><td>{p.rotated?"Tak":"Nie"}</td></tr>)}
+          </tbody></table>
+        </article>)}
+      </section>
+      <style jsx global>{`
+        .print-layout{display:none}
+        @media print{
+          @page{size:A4 landscape;margin:8mm}
+          body{background:#fff!important}
+          body *{visibility:hidden!important}
+          .print-layout,.print-layout *{visibility:visible!important}
+          .print-layout{display:block!important;position:absolute;left:0;top:0;width:100%}
+          .print-sheet{height:190mm;page-break-after:always;break-after:page;display:flex;flex-direction:column;overflow:hidden;color:#17243a;font:10px Arial,sans-serif}
+          .print-sheet:last-child{page-break-after:auto;break-after:auto}
+          .print-heading{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:1px solid #9aa8b8;padding-bottom:4mm;font-size:12px}
+          .print-heading div div{font-size:9px;margin-top:2mm;color:#526780}
+          .print-board{display:block;width:100%;height:112mm;object-fit:contain;margin:3mm auto}
+          .print-footer{display:flex;justify-content:space-between;border-top:1px solid #cbd5e1;padding:2mm 0;font-size:9px}
+          .print-parts{border-collapse:collapse;width:100%;font-size:8px;margin-top:2mm}
+          .print-parts th,.print-parts td{border:1px solid #b8c2ce;padding:1.2mm 2mm;text-align:center}
+          .print-parts th{background:#eef2f6}
+        }
+      `}</style>
       <div style={{ marginTop: 18, border: "1px dashed #9fb3ce", background: "#edf3fb", borderRadius: 13, padding: 17, display: "flex", gap: 12, alignItems: "flex-start" }}>
         <div style={{ background: "#dce9f8", color: "#28558d", borderRadius: 8, padding: 8, fontWeight: 900 }}>II</div><div><strong style={{ color: "#18365f" }}>Następny etap: właściwy plan cięcia</strong><p style={{ margin: "5px 0 0", color: "#657891", fontSize: 13, lineHeight: 1.55 }}>Generator pasowy działa w wersji roboczej: porównuje układ poziomy, pionowy lub oba w wariancie ekonomicznym, uwzględnia rzaz, margines i opcjonalny obrót 90°. To heurystyczny plan do weryfikacji przed produkcją; kolejne etapy to pełna symulacja kolejności cięć, resztki i karta PDF.</p></div>
       </div>
