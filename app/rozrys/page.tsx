@@ -30,6 +30,52 @@ function parseRows(raw: string): Part[] {
     return { id: i + 1, a, edgeA, b, edgeB, qty };
   }).filter((p): p is Part => p !== null);
 }
+type PlacedPart = { id:number; a:number; b:number; x:number; y:number; edgeA:number; edgeB:number; rotated:boolean };
+type CutPlan = { w:number; h:number; placed:PlacedPart[]; overflow:number; sheets:number; allPlaced:number; mode:string };
+
+function buildCutPlan(parts:Part[], w:number, h:number, kerf:number, margin:number, allowRotate:boolean, method:string):CutPlan {
+  const safeW=Math.max(1,w), safeH=Math.max(1,h), m=Math.max(0,margin), k=Math.max(0,kerf);
+  const usableW=safeW-2*m, usableH=safeH-2*m;
+  const run=(axis:"horizontal"|"vertical")=>{
+    const items=parts.flatMap(p=>Array.from({length:p.qty},()=>({...p})));
+    items.sort((p,q)=>axis==="horizontal" ? (q.b-p.b || q.a-p.a) : (q.a-p.a || q.b-p.b));
+    const sheets:{placed:PlacedPart[]; x:number; y:number; band:number; maxDepth:number}[]=[];
+    const fresh=()=>({placed:[] as PlacedPart[],x:m,y:m,band:0,maxDepth:0});
+    sheets.push(fresh());
+    let overflow=0;
+    for(const p of items){
+      const orientations=[{a:p.a,b:p.b,edgeA:p.edgeA,edgeB:p.edgeB,rotated:false},...(allowRotate?[{a:p.b,b:p.a,edgeA:p.edgeB,edgeB:p.edgeA,rotated:true}]:[])];
+      let chosen:{sheet:number;x:number;y:number;band:number;orientation:typeof orientations[number];nextBand:boolean}|null=null;
+      for(let si=0;si<sheets.length && !chosen;si++){
+        const s=sheets[si];
+        for(const o of orientations){
+          const fit=axis==="horizontal"
+            ? ((s.x+o.a<=safeW-m && s.y+o.b<=safeH-m) ? {x:s.x,y:s.y,band:Math.max(s.band,o.b),nextBand:false} : (m+o.a<=safeW-m && s.y+s.band+(s.band?k:0)+o.b<=safeH-m) ? {x:m,y:s.y+s.band+(s.band?k:0),band:o.b,nextBand:true} : null)
+            : ((s.y+o.b<=safeH-m && s.x+o.a<=safeW-m) ? {x:s.x,y:s.y,band:Math.max(s.band,o.a),nextBand:false} : (m+o.b<=safeH-m && s.x+s.band+(s.band?k:0)+o.a<=safeW-m) ? {x:s.x+s.band+(s.band?k:0),y:m,band:o.a,nextBand:true} : null);
+          if(fit){chosen={sheet:si,...fit,orientation:o};break;}
+        }
+      }
+      if(!chosen){
+        const o=orientations.find(o=>o.a<=usableW && o.b<=usableH);
+        if(!o){overflow++;continue;}
+        sheets.push(fresh());
+        chosen={sheet:sheets.length-1,x:m,y:m,band:axis==="horizontal"?o.b:o.a,orientation:o,nextBand:false};
+      }
+      const s=sheets[chosen.sheet];
+      if(chosen.nextBand){if(axis==="horizontal"){s.y=chosen.y;s.x=m;}else{s.x=chosen.x;s.y=m;}}
+      s.band=chosen.band;
+      s.placed.push({id:p.id,a:chosen.orientation.a,b:chosen.orientation.b,x:chosen.x,y:chosen.y,edgeA:chosen.orientation.edgeA,edgeB:chosen.orientation.edgeB,rotated:chosen.orientation.rotated});
+      if(axis==="horizontal"){s.x=chosen.x+chosen.orientation.a+k;s.maxDepth=Math.max(s.maxDepth,chosen.y+chosen.orientation.b);}
+      else{s.y=chosen.y+chosen.orientation.b+k;s.maxDepth=Math.max(s.maxDepth,chosen.x+chosen.orientation.a);}
+    }
+    return {sheets,overflow,placed:sheets.reduce((n,s)=>n+s.placed.length,0),depth:sheets.reduce((n,s)=>n+s.maxDepth,0)};
+  };
+  const horizontal=()=>run("horizontal"), vertical=()=>run("vertical");
+  let result=method==="horizontal"?horizontal():method==="vertical"?vertical():null;
+  if(!result){const a=horizontal(),b=vertical();result=(b.sheets.length<a.sheets.length||(b.sheets.length===a.sheets.length&&b.depth<a.depth))?b:a;}
+  return {w:safeW,h:safeH,placed:result.sheets[0]?.placed??[],overflow:result.overflow,sheets:result.sheets.length,allPlaced:result.placed,mode:method};
+}
+
 
 const field: React.CSSProperties = { background: "#fff", border: "1px solid #d6deea", borderRadius: 9, padding: "10px 12px", color: "#17243a", width: "100%", fontSize: 15 };
 const label: React.CSSProperties = { display: "block", color: "#62718a", fontSize: 12, fontWeight: 700, marginBottom: 6, letterSpacing: ".04em", textTransform: "uppercase" };
@@ -48,24 +94,11 @@ export default function RozrysPage() {
   const area = parts.reduce((s,p) => s + p.a*p.b*p.qty/1e6, 0);
   const edging = parts.reduce((s,p) => s + (p.a*p.edgeA+p.b*p.edgeB)*p.qty/1000, 0);
   const parsed = useMemo(() => parseRows(raw), [raw]);
-  // Szkic orientacyjny: układ półkowy bez obrotu; nie zastępuje generatora cięć gilotynowych.
-  const boardSketch = useMemo(() => {
-    const w = Math.max(1, Number(boardW) || 1), h = Math.max(1, Number(boardH) || 1);
-    const m = Math.max(0, Number(margin) || 0), k = Math.max(0, Number(kerf) || 0);
-    const usableW = Math.max(0, w - 2*m), usableH = Math.max(0, h - 2*m);
-    let x=m, y=m, rowH=0, overflow=0;
-    const placed: { id:number; a:number; b:number; x:number; y:number; edgeA:number; edgeB:number }[]=[];
-    for (const p of parts) for (let n=0;n<p.qty;n++) {
-      if (p.a>usableW || p.b>usableH) { overflow++; continue; }
-      if (x+p.a>w-m) { x=m; y+=rowH+k; rowH=0; }
-      if (y+p.b>h-m) { overflow++; continue; }
-      placed.push({id:p.id,a:p.a,b:p.b,x,y,edgeA:p.edgeA,edgeB:p.edgeB});
-      x+=p.a+k; rowH=Math.max(rowH,p.b);
-    }
-    return {w,h,placed,overflow};
-  }, [parts,boardW,boardH,margin,kerf]);
+  const [allowRotate,setAllowRotate]=useState(false);
+  const [calcVersion,setCalcVersion]=useState(0);
+  const boardSketch=useMemo(()=>buildCutPlan(parts,Number(boardW),Number(boardH),Number(kerf),Number(margin),allowRotate,method),[parts,boardW,boardH,kerf,margin,allowRotate,method,calcVersion]);
 
-  function importRows() {
+    function importRows() {
     const rows = parseRows(raw);
     setParts(rows);
     setNotice(rows.length ? `Rozpoznano ${rows.length} pozycji i ${rows.reduce((s,p)=>s+p.qty,0)} elementów. Niepoprawne lub puste wiersze pominięto.` : "Nie rozpoznano danych. Sprawdź kolejność kolumn: A | obrzeże A | B | obrzeże B | ilość.");
@@ -107,16 +140,20 @@ export default function RozrysPage() {
           <div style={{ background: "#122544", borderRadius: 15, padding: 20, color: "white" }}>
             <h2 style={{ margin: "0 0 14px", fontSize: 17 }}>3. Sposób rozkroju</h2>
             {[["horizontal","Poziomy","Pasy odkładane po szerokości płyty"],["vertical","Pionowy","Pasy odkładane po długości płyty"],["economic","Ekonomiczny","Dobór kierunku pod mniejsze zużycie"]].map(([v,t,d])=><button key={v} onClick={()=>setMethod(v)} style={{ width: "100%", textAlign: "left", display: "block", padding: 12, marginBottom: 8, borderRadius: 9, border: method===v?"1px solid #80b4f4":"1px solid #405575", background: method===v?"#254875":"#192e4d", color: "white", cursor: "pointer" }}><span style={{ display: "flex", justifyContent: "space-between", fontWeight: 700 }}>{t}<span>{method===v?"●":"○"}</span></span><span style={{ display: "block", color: "#b4c4db", fontSize: 12, marginTop: 4 }}>{d}</span></button>)}
-            <div style={{ color: "#9eb2ce", fontSize: 12, marginTop: 10 }}>Wszystkie warianty docelowo pracują w trybie cięcia pasami (gilotynowo).</div>
+            <label style={{display:"flex",gap:10,alignItems:"flex-start",marginTop:14,padding:"12px",borderRadius:9,background:"#1b3558",cursor:"pointer",color:"#e5edf8",fontSize:13,lineHeight:1.45}}>
+              <input type="checkbox" checked={allowRotate} onChange={e=>setAllowRotate(e.target.checked)} style={{marginTop:2,width:17,height:17,accentColor:"#79acee"}}/>
+              <span><strong>Płyta bez kierunku wzoru – zezwól na obracanie formatek</strong><br/><span style={{color:"#aebfd6"}}>Po zaznaczeniu program sprawdza również obrót 90° i przenosi oznaczenia obrzeży na właściwe krawędzie.</span></span>
+            </label>
+            <div style={{ color: "#9eb2ce", fontSize: 12, marginTop: 10 }}>Warianty układają elementy w pasach. Wynik pokazuje liczbę potrzebnych arkuszy.</div>
           </div>
         </div>
       </section>
       <section style={{ marginTop: 18, background: "white", border: "1px solid #e0e7f0", borderRadius: 15, padding: 20 }}>
         <div style={{ display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,flexWrap:"wrap" }}>
           <div><div style={{color:"#6680a5",fontSize:11,fontWeight:800,letterSpacing:".1em"}}>WIDOK GRAFICZNY</div><h2 style={{margin:"4px 0 0",fontSize:19}}>Arkusz płyty – podgląd formatek</h2></div>
-          <span style={{background:"#fff4df",color:"#93621b",padding:"7px 11px",borderRadius:20,fontSize:12,fontWeight:700}}>SZKIC ORIENTACYJNY</span>
+          <div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap"}}><span style={{background:"#e6f4eb",color:"#256341",padding:"7px 11px",borderRadius:20,fontSize:12,fontWeight:700}}>WYNIK PRZELICZENIA</span><button onClick={()=>setCalcVersion(v=>v+1)} style={{background:"#1d4f91",color:"#fff",border:0,borderRadius:8,padding:"9px 14px",fontWeight:700,cursor:"pointer"}}>⟳ Przelicz ponownie</button></div>
         </div>
-        <p style={{color:"#718098",fontSize:13,lineHeight:1.5}}>Formatki są pokazane w proporcjach wymiarowych. Złote krawędzie oznaczają obrzeża A, niebieskie – obrzeża B. To podgląd rozmieszczenia, nie zoptymalizowany ani zatwierdzony plan cięcia.</p>
+        <p style={{color:"#718098",fontSize:13,lineHeight:1.5}}>Formatki są pokazane w proporcjach wymiarowych. Złote krawędzie oznaczają obrzeża A, niebieskie – obrzeża B. Układ jest obliczany w wybranym wariancie pasowym. Złote krawędzie oznaczają obrzeża A, niebieskie – obrzeża B. Obrót: {allowRotate?"dozwolony":"zablokowany"}.</p>
         <div style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) minmax(190px,.32fr)",gap:16,alignItems:"start"}}>
           <div style={{background:"#edf1f6",borderRadius:12,padding:12,display:"flex",justifyContent:"center",overflow:"hidden"}}>
             <svg viewBox={`0 0 ${boardSketch.w} ${boardSketch.h}`} role="img" aria-label="Poglądowy arkusz płyty z formatkami" style={{width:"100%",maxWidth:520,height:"auto",maxHeight:720,filter:"drop-shadow(0 7px 9px #152b451f)"}}>
@@ -127,21 +164,21 @@ export default function RozrysPage() {
               <rect width={boardSketch.w} height={boardSketch.h} rx="8" fill="url(#kim-board)"/><rect width={boardSketch.w} height={boardSketch.h} rx="8" fill="url(#kim-grain)"/>
               <rect x="2" y="2" width={boardSketch.w-4} height={boardSketch.h-4} rx="7" fill="none" stroke="#8e7654" strokeWidth="5"/>
               {boardSketch.placed.map((p,i)=><g key={i}>
-                <rect x={p.x} y={p.y} width={p.a} height={p.b} fill={i%2===0?"#f5f8fc":"#e7eef7"} fillOpacity=".9" stroke="#425d7d" strokeWidth="4"/>
+                <rect x={p.x} y={p.y} width={p.a} height={p.b} fill={i%2===0?"#f5f8fc":"#e7eef7"} fillOpacity=".9" stroke={p.rotated?"#8b5fbf":"#425d7d"} strokeWidth="4"/>
                 {p.edgeA===1 && <path d={`M${p.x+4} ${p.y+5} H${p.x+p.a-4}`} stroke="#d39a32" strokeWidth="9"/>}
                 {p.edgeA===2 && <path d={`M${p.x+4} ${p.y+5} H${p.x+p.a-4} M${p.x+4} ${p.y+p.b-5} H${p.x+p.a-4}`} stroke="#d39a32" strokeWidth="9"/>}
                 {p.edgeB===1 && <path d={`M${p.x+5} ${p.y+4} V${p.y+p.b-4}`} stroke="#347bb8" strokeWidth="9"/>}
                 {p.edgeB===2 && <path d={`M${p.x+5} ${p.y+4} V${p.y+p.b-4} M${p.x+p.a-5} ${p.y+4} V${p.y+p.b-4}`} stroke="#347bb8" strokeWidth="9"/>}
-                {p.a>160 && p.b>90 && <text x={p.x+p.a/2} y={p.y+p.b/2} textAnchor="middle" dominantBaseline="middle" fontSize={Math.min(44,Math.max(18,Math.min(p.a,p.b)*.18))} fontWeight="700" fill="#243b58">{p.a}×{p.b}</text>}
+                {p.a>160 && p.b>90 && <text x={p.x+p.a/2} y={p.y+p.b/2} textAnchor="middle" dominantBaseline="middle" fontSize={Math.min(44,Math.max(18,Math.min(p.a,p.b)*.18))} fontWeight="700" fill="#243b58">{p.a}×{p.b}{p.rotated?" ↻":""}</text>}
               </g>)}
               <text x={boardSketch.w/2} y={boardSketch.h-22} textAnchor="middle" fontSize="30" fill="#5c4a31" fontWeight="700">{boardSketch.w} × {boardSketch.h} mm</text>
             </svg>
           </div>
           <div style={{display:"grid",gap:10}}>
-            <div style={{background:"#f3f6fa",borderRadius:10,padding:13}}><div style={{color:"#718098",fontSize:11,textTransform:"uppercase",fontWeight:700}}>Formatki na szkicu</div><div style={{color:"#18365f",fontSize:25,fontWeight:800,marginTop:4}}>{boardSketch.placed.length} szt.</div></div>
-            <div style={{background:"#f3f6fa",borderRadius:10,padding:13}}><div style={{color:"#718098",fontSize:11,textTransform:"uppercase",fontWeight:700}}>Poza obrysem szkicu</div><div style={{color:boardSketch.overflow?"#b45309":"#18365f",fontSize:25,fontWeight:800,marginTop:4}}>{boardSketch.overflow} szt.</div></div>
+            <div style={{background:"#f3f6fa",borderRadius:10,padding:13}}><div style={{color:"#718098",fontSize:11,textTransform:"uppercase",fontWeight:700}}>Formatki na pierwszym arkuszu</div><div style={{color:"#18365f",fontSize:25,fontWeight:800,marginTop:4}}>{boardSketch.placed.length} szt.</div></div>
+            <div style={{background:"#f3f6fa",borderRadius:10,padding:13}}><div style={{color:"#718098",fontSize:11,textTransform:"uppercase",fontWeight:700}}>Potrzebne arkusze</div><div style={{color:"#18365f",fontSize:25,fontWeight:800,marginTop:4}}>{boardSketch.sheets}</div></div><div style={{background:"#f3f6fa",borderRadius:10,padding:13}}><div style={{color:"#718098",fontSize:11,textTransform:"uppercase",fontWeight:700}}>Wszystkie rozmieszczone</div><div style={{color:"#18365f",fontSize:25,fontWeight:800,marginTop:4}}>{boardSketch.allPlaced} szt.</div></div><div style={{background:"#f3f6fa",borderRadius:10,padding:13}}><div style={{color:"#718098",fontSize:11,textTransform:"uppercase",fontWeight:700}}>Poza wymiarem arkusza</div><div style={{color:boardSketch.overflow?"#b45309":"#18365f",fontSize:25,fontWeight:800,marginTop:4}}>{boardSketch.overflow} szt.</div></div>
             <div style={{fontSize:12,color:"#657891",lineHeight:1.5}}><strong>Legenda obrzeży</strong><div style={{marginTop:8,display:"flex",alignItems:"center",gap:8}}><span style={{width:25,height:5,background:"#d39a32",display:"inline-block"}}/> Obrzeże A</div><div style={{marginTop:7,display:"flex",alignItems:"center",gap:8}}><span style={{width:25,height:5,background:"#347bb8",display:"inline-block"}}/> Obrzeże B</div></div>
-            {boardSketch.overflow>0 && <div style={{background:"#fff4df",color:"#8a5a17",borderRadius:9,padding:11,fontSize:12,lineHeight:1.45}}>Część formatek nie mieści się na tym szkicu. To nie jest jeszcze obliczenie liczby potrzebnych płyt.</div>}
+            {boardSketch.overflow>0 && <div style={{background:"#fff4df",color:"#8a5a17",borderRadius:9,padding:11,fontSize:12,lineHeight:1.45}}>Część formatek nie mieści się na arkuszu nawet po sprawdzeniu dostępnego obrotu. Sprawdź wymiary lub podział elementu.</div>}
           </div>
         </div>
       </section>
@@ -153,7 +190,7 @@ export default function RozrysPage() {
         </div>
       </section>
       <div style={{ marginTop: 18, border: "1px dashed #9fb3ce", background: "#edf3fb", borderRadius: 13, padding: 17, display: "flex", gap: 12, alignItems: "flex-start" }}>
-        <div style={{ background: "#dce9f8", color: "#28558d", borderRadius: 8, padding: 8, fontWeight: 900 }}>II</div><div><strong style={{ color: "#18365f" }}>Następny etap: właściwy plan cięcia</strong><p style={{ margin: "5px 0 0", color: "#657891", fontSize: 13, lineHeight: 1.55 }}>Ten ekran sprawdza import i parametry. Kolejno dodamy generator fizycznie wykonalnych pasów, podgląd rozkroju płyty, wykorzystanie ścinków oraz kartę produkcyjną PDF. Nie pokazujemy jeszcze fikcyjnego wyniku rozkroju.</p></div>
+        <div style={{ background: "#dce9f8", color: "#28558d", borderRadius: 8, padding: 8, fontWeight: 900 }}>II</div><div><strong style={{ color: "#18365f" }}>Następny etap: właściwy plan cięcia</strong><p style={{ margin: "5px 0 0", color: "#657891", fontSize: 13, lineHeight: 1.55 }}>Generator pasowy działa w wersji roboczej: porównuje układ poziomy, pionowy lub oba w wariancie ekonomicznym, uwzględnia rzaz, margines i opcjonalny obrót 90°. To heurystyczny plan do weryfikacji przed produkcją; kolejne etapy to pełna symulacja kolejności cięć, resztki i karta PDF.</p></div>
       </div>
       <footer style={{ textAlign: "center", color: "#98a5b7", fontSize: 11, padding: 24 }}>KiM ROZRYS • MODUŁ ROZKROJU • WERSJA ROBOCZA</footer>
     </div>
