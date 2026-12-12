@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 
-type Part = { id: number; a: number; edgeA: number; b: number; edgeB: number; qty: number };
+type Part = { id: number; a: number; edgeA: number; b: number; edgeB: number; qty: number; description: string; notes: string };
 
 const sample = `284 | 2 | 400 | 2 | 1 | x | 0,11 | m2 | 1,368 | mb
 306 | 2 | 45 | 2 | 1 | x | 0,01 | m2 | 0,702 | mb
@@ -21,13 +21,13 @@ const sample = `284 | 2 | 400 | 2 | 1 | x | 0,11 | m2 | 1,368 | mb
 
 function parseRows(raw: string): Part[] {
   return raw.split(/\r?\n/).map((line, i) => {
-    const cells = line.trim().split(/[|\t;]/).map(v => v.trim()).filter(Boolean);
+    const cells = line.trim().split(/[|\t;]/).map(v => v.trim());
     if (cells.length < 5) return null;
     const nums = cells.slice(0, 5).map(v => Number(v.replace(",", ".")));
     if (nums.some(n => !Number.isFinite(n))) return null;
     const [a, edgeA, b, edgeB, qty] = nums;
     if (a <= 0 || b <= 0 || qty <= 0 || ![0,1,2].includes(edgeA) || ![0,1,2].includes(edgeB)) return null;
-    return { id: i + 1, a, edgeA, b, edgeB, qty };
+    return { id: i + 1, a, edgeA, b, edgeB, qty, description: cells[5] ?? "", notes: cells[6] ?? "" };
   }).filter((p): p is Part => p !== null);
 }
 type PlacedPart = { id:number; a:number; b:number; x:number; y:number; edgeA:number; edgeB:number; rotated:boolean };
@@ -102,20 +102,21 @@ export default function RozrysPage() {
       <section style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr)", gap: 18, alignItems: "start" }}>
         <div style={{ background:"white",border:"1px solid #e0e7f0",borderRadius:15,padding:18,boxShadow:"0 5px 20px #1c35540a",minWidth:0 }}>
           <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,flexWrap:"wrap",marginBottom:10}}>
-            <div><h2 style={{margin:0,fontSize:17}}>1. Lista formatek — arkusz edytowalny</h2><div style={{fontSize:12,color:"#718098",marginTop:4}}>Wklej dane bezpośrednio do komórek. Kolejność: A | obrzeże A | B | obrzeże B | ilość.</div></div>
+            <div><h2 style={{margin:0,fontSize:17}}>1. Lista formatek — arkusz edytowalny</h2><div style={{fontSize:12,color:"#718098",marginTop:4}}>Wklej dane bezpośrednio do komórek. Kolejność: A | obrzeże A | B | obrzeże B | ilość | opis | uwagi.</div></div>
             <div style={{display:"flex",gap:7,flexWrap:"wrap"}}>
-              <button onClick={()=>setParts(rows=>[...rows,{id:Math.max(0,...rows.map(p=>p.id))+1,a:600,edgeA:0,b:400,edgeB:0,qty:1}])} style={{background:"#1d4f91",color:"#fff",border:0,borderRadius:8,padding:"9px 12px",fontWeight:700,cursor:"pointer"}}>＋ Dodaj wiersz</button>
+              <button onClick={()=>setParts(rows=>[...rows,{id:Math.max(0,...rows.map(p=>p.id))+1,a:600,edgeA:0,b:400,edgeB:0,qty:1,description:"",notes:""}])} style={{background:"#1d4f91",color:"#fff",border:0,borderRadius:8,padding:"9px 12px",fontWeight:700,cursor:"pointer"}}>＋ Dodaj wiersz</button>
               <button onClick={()=>setParts([])} style={{background:"#fff",color:"#637895",border:"1px solid #d6deea",borderRadius:8,padding:"9px 12px",fontWeight:700,cursor:"pointer"}}>Wyczyść listę</button>
             </div>
           </div>
           <div onPaste={e=>{const txt=e.clipboardData.getData("text");if(!txt)return;const rows=parseRows(txt);if(rows.length){e.preventDefault();setParts(rows.map((p,i)=>({...p,id:i+1})));setNotice("Wklejono "+rows.length+" pozycji i "+rows.reduce((n,p)=>n+p.qty,0)+" sztuk bezpośrednio do tabeli.");}else{e.preventDefault();setNotice("Nie rozpoznano danych. Wklej co najmniej 5 kolumn: A, obrzeże A, B, obrzeże B, ilość.");}}} style={{overflowX:"auto",border:"1px solid #dce4ef",borderRadius:10}}>
-            <table style={{width:"100%",borderCollapse:"separate",borderSpacing:0,fontSize:13,minWidth:570}}>
-              <thead><tr style={{background:"#eef3f9",color:"#526780",textAlign:"left"}}>{["Lp.","A (mm)","Obrzeże A","B (mm)","Obrzeże B","Ilość",""].map(h=><th key={h} style={{padding:"10px 7px",fontSize:11,textTransform:"uppercase",whiteSpace:"nowrap",borderBottom:"1px solid #dce4ef"}}>{h}</th>)}</tr></thead>
+            <table style={{width:"100%",borderCollapse:"separate",borderSpacing:0,fontSize:13,minWidth:900,tableLayout:"fixed"}}>
+              <thead><tr style={{background:"#eef3f9",color:"#526780",textAlign:"left"}}>{[["Lp.","42px"],["A (mm)","90px"],["Obr. A","54px"],["B (mm)","90px"],["Obr. B","54px"],["Ilość","68px"],["Opis","auto"],["Uwagi","auto"],["","38px"]].map(([h,w])=><th key={h} style={{width:w,padding:"10px 5px",fontSize:11,textTransform:"uppercase",whiteSpace:"nowrap",borderBottom:"1px solid #dce4ef"}}>{h}</th>)}</tr></thead>
               <tbody>{parts.map((p,i)=><tr key={p.id} style={{background:i%2?"#fbfcfe":"#fff"}}>
                 <td style={{padding:"4px 7px",color:"#8190a4",borderBottom:"1px solid #edf1f6"}}>{i+1}</td>
                 {(["a","edgeA","b","edgeB","qty"] as const).map(k=><td key={k} style={{padding:"4px 3px",borderBottom:"1px solid #edf1f6"}}>
-                  <input aria-label={k+" wiersz "+(i+1)} type="number" min="0" value={p[k]} onChange={e=>setParts(rows=>rows.map(x=>x.id===p.id?{...x,[k]:Math.max(0,Number(e.target.value)||0)}:x))} onFocus={e=>e.currentTarget.select()} style={{width:"100%",minWidth: k==="edgeA"||k==="edgeB"?68:75,boxSizing:"border-box",border:"1px solid #e0e7f0",borderRadius:6,padding:"8px 6px",fontSize:14,color:"#17243a",background:"#fff"}}/>
+                  <input aria-label={k+" wiersz "+(i+1)} type="number" min="0" value={p[k]} onChange={e=>setParts(rows=>rows.map(x=>x.id===p.id?{...x,[k]:Math.max(0,Number(e.target.value)||0)}:x))} onFocus={e=>e.currentTarget.select()} style={{width:"100%",minWidth: k==="edgeA"||k==="edgeB"?38:65,maxWidth:k==="edgeA"||k==="edgeB"?46:undefined,boxSizing:"border-box",border:"1px solid #e0e7f0",borderRadius:6,padding:"7px 4px",fontSize:14,color:"#17243a",background:"#fff",textAlign:k==="edgeA"||k==="edgeB"?"center":"left"}}/>
                 </td>)}
+                {(["description","notes"] as const).map(k=><td key={k} style={{padding:"4px 3px",borderBottom:"1px solid #edf1f6"}}><input aria-label={(k==="description"?"Opis":"Uwagi")+" wiersz "+(i+1)} type="text" value={p[k]} onChange={e=>setParts(rows=>rows.map(x=>x.id===p.id?{...x,[k]:e.target.value}:x))} style={{width:"100%",minWidth:110,boxSizing:"border-box",border:"1px solid #e0e7f0",borderRadius:6,padding:"8px 7px",fontSize:13,color:"#17243a",background:"#fff"}}/></td>)}
                 <td style={{padding:"4px 6px",borderBottom:"1px solid #edf1f6"}}><button aria-label={"Usuń wiersz "+(i+1)} onClick={()=>setParts(rows=>rows.filter(x=>x.id!==p.id))} style={{border:0,background:"transparent",color:"#a45a5a",fontSize:18,cursor:"pointer"}}>×</button></td>
               </tr>)}</tbody>
             </table>
