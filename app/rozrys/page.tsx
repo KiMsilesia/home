@@ -34,6 +34,49 @@ type PlacedPart = { id:number; a:number; b:number; x:number; y:number; edgeA:num
 type StockSheet = { id:number; w:number; h:number; thickness:number; qty:number };
 type CutPlan = { w:number; h:number; placed:PlacedPart[]; sheetPlans:{w:number;h:number;placed:PlacedPart[]}[]; overflow:number; sheets:number; allPlaced:number; mode:string };
 
+type DimensionCallout = { x:number; y:number; w:number; h:number; anchorX:number; anchorY:number; text:string };
+function buildDimensionCallouts(placed:PlacedPart[], boardW:number, boardH:number): (DimensionCallout|null)[] {
+  const labels:(DimensionCallout|null)[]=placed.map(()=>null);
+  const occupied: {x:number;y:number;w:number;h:number}[]=[];
+  placed.forEach((p,i)=>{
+    const pw=p.rotated?p.a:p.b, ph=p.rotated?p.b:p.a;
+    if(pw>=180 && ph>=180) return;
+    const text=`${p.a} × ${p.b}${p.rotated?" ↻":""}`;
+    const w=Math.max(150,text.length*18+24), h=48, gap=12;
+    const cx=p.x+pw/2, cy=p.y+ph/2;
+    const raw=[
+      {x:p.x-w-gap,y:cy-h/2},{x:p.x+pw+gap,y:cy-h/2},
+      {x:cx-w/2,y:p.y-h-gap},{x:cx-w/2,y:p.y+ph+gap},
+      {x:p.x-w-gap,y:p.y-h-gap},{x:p.x+pw+gap,y:p.y-h-gap},
+      {x:p.x-w-gap,y:p.y+ph+gap},{x:p.x+pw+gap,y:p.y+ph+gap}
+    ];
+    const candidates=raw.map(c=>({x:Math.max(0,Math.min(Math.max(0,boardW-w),c.x)),y:Math.max(0,Math.min(Math.max(0,boardH-h),c.y))}));
+    let best:{x:number;y:number;score:number}|null=null;
+    for(const c of candidates){
+      const labelRect={...c,w,h};
+      if(occupied.some(o=>c.x<o.x+o.w+5&&c.x+w+5>o.x&&c.y<o.y+o.h+5&&c.y+h+5>o.y)) continue;
+      let overlap=0;
+      placed.forEach((q,j)=>{
+        if(j===i)return;
+        const qw=q.rotated?q.a:q.b,qh=q.rotated?q.b:q.a;
+        const ix=Math.max(0,Math.min(c.x+w,q.x+qw)-Math.max(c.x,q.x));
+        const iy=Math.max(0,Math.min(c.y+h,q.y+qh)-Math.max(c.y,q.y));
+        overlap+=ix*iy;
+      });
+      const distance=Math.hypot(c.x+w/2-cx,c.y+h/2-cy);
+      const score=overlap*100+distance;
+      if(!best||score<best.score)best={...c,score};
+    }
+    if(!best){
+      const c=candidates[0]??{x:0,y:0};
+      best={...c,score:0};
+    }
+    const result={x:best.x,y:best.y,w,h,anchorX:cx,anchorY:cy,text};
+    labels[i]=result; occupied.push({x:result.x,y:result.y,w,h});
+  });
+  return labels;
+}
+
 function buildCutPlan(parts:Part[], stock:StockSheet[], thickness:number, kerf:number, margin:number, allowRotate:boolean, method:string):CutPlan {
   const available=stock.filter(s=>s.thickness===thickness).flatMap(s=>Array.from({length:Math.max(0,Math.floor(s.qty))},()=>({w:s.w,h:s.h}))).filter(s=>s.w>0&&s.h>0);
   const fallback=stock[0]??{w:2070,h:2800};
@@ -86,6 +129,7 @@ export default function RozrysPage() {
   const rotationAllowedForPlan=allowRotate && method==="economic";
   const boardSketch=useMemo(()=>buildCutPlan(parts,stock,Number(thickness),Number(kerf),Number(margin),rotationAllowedForPlan,method),[parts,stock,kerf,margin,rotationAllowedForPlan,method,calcVersion]);
   const activeSheet=boardSketch.sheetPlans[Math.min(selectedSheet,Math.max(0,boardSketch.sheetPlans.length-1))]??{w:boardSketch.w,h:boardSketch.h,placed:[]};
+  const activeCallouts=useMemo(()=>buildDimensionCallouts(activeSheet.placed,activeSheet.w,activeSheet.h),[activeSheet]);
 
   return <main style={{ minHeight: "100vh", background: "#f3f6fb", color: "#17243a", fontFamily: "Arial, sans-serif" }}>
     <header style={{ background: "#101f3d", color: "white", padding: "18px clamp(18px,4vw,54px)", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
@@ -185,7 +229,7 @@ export default function RozrysPage() {
                 {p.edgeA===2 && <path d={p.rotated?`M${p.x+4} ${p.y+5} H${p.x+p.a-4} M${p.x+4} ${p.y+p.b-5} H${p.x+p.a-4}`:`M${p.x+5} ${p.y+4} V${p.y+p.a-4} M${p.x+p.b-5} ${p.y+4} V${p.y+p.a-4}`} stroke="#d39a32" strokeWidth="9"/>}
                 {p.edgeB===1 && <path d={p.rotated?`M${p.x+5} ${p.y+4} V${p.y+p.b-4}`:`M${p.x+4} ${p.y+5} H${p.x+p.b-4}`} stroke="#347bb8" strokeWidth="9"/>}
                 {p.edgeB===2 && <path d={p.rotated?`M${p.x+5} ${p.y+4} V${p.y+p.b-4} M${p.x+p.a-5} ${p.y+4} V${p.y+p.b-4}`:`M${p.x+4} ${p.y+5} H${p.x+p.b-4} M${p.x+4} ${p.y+p.a-5} H${p.x+p.b-4}`} stroke="#347bb8" strokeWidth="9"/>}
-                {p.a>160 && p.b>90 && <text x={p.x+(p.rotated?p.a:p.b)/2} y={p.y+(p.rotated?p.b:p.a)/2} textAnchor="middle" dominantBaseline="middle" fontSize={Math.min(44,Math.max(18,Math.min(p.a,p.b)*.18))} fontWeight="700" fill="#243b58">{p.rotated?`${p.a}×${p.b}`:`${p.a}×${p.b}`}{p.rotated?" ↻":""}</text>}
+                {!activeCallouts[i] && <text x={p.x+(p.rotated?p.a:p.b)/2} y={p.y+(p.rotated?p.b:p.a)/2} textAnchor="middle" dominantBaseline="middle" fontSize={Math.min(44,Math.max(18,Math.min(p.a,p.b)*.18))} fontWeight="700" fill="#243b58">{p.a} × {p.b}{p.rotated?" ↻":""}</text>}{activeCallouts[i] && <g><path d={`M${activeCallouts[i]!.x+activeCallouts[i]!.w/2} ${activeCallouts[i]!.y+activeCallouts[i]!.h/2} L${activeCallouts[i]!.anchorX} ${activeCallouts[i]!.anchorY}`} stroke="#243b58" strokeWidth="5" fill="none"/><rect x={activeCallouts[i]!.x} y={activeCallouts[i]!.y} width={activeCallouts[i]!.w} height={activeCallouts[i]!.h} rx="9" fill="#fff" stroke="#244d7c" strokeWidth="4"/><text x={activeCallouts[i]!.x+activeCallouts[i]!.w/2} y={activeCallouts[i]!.y+activeCallouts[i]!.h/2} textAnchor="middle" dominantBaseline="middle" fontSize="30" fontWeight="800" fill="#172b45">{activeCallouts[i]!.text}</text></g>}
               </g>)}
               <text x={activeSheet.w/2} y={activeSheet.h-22} textAnchor="middle" fontSize="30" fill="#5c4a31" fontWeight="700">{activeSheet.w} × {activeSheet.h} mm</text>
             </svg>
@@ -209,7 +253,7 @@ export default function RozrysPage() {
               <rect x={p.x} y={p.y} width={p.rotated?p.a:p.b} height={p.rotated?p.b:p.a} fill={i%2===0?"#fff":"#edf2f7"} stroke="#263b55" strokeWidth="5"/>
               {p.edgeA>0&&<path d={p.rotated?(p.edgeA===1?`M${p.x+4} ${p.y+5} H${p.x+p.a-4}`:`M${p.x+4} ${p.y+5} H${p.x+p.a-4} M${p.x+4} ${p.y+p.b-5} H${p.x+p.a-4}`):(p.edgeA===1?`M${p.x+5} ${p.y+4} V${p.y+p.a-4}`:`M${p.x+5} ${p.y+4} V${p.y+p.a-4} M${p.x+p.b-5} ${p.y+4} V${p.y+p.a-4}`)} stroke="#c58b22" strokeWidth="12" fill="none"/>}
               {p.edgeB>0&&<path d={p.rotated?(p.edgeB===1?`M${p.x+5} ${p.y+4} V${p.y+p.b-4}`:`M${p.x+5} ${p.y+4} V${p.y+p.b-4} M${p.x+p.a-5} ${p.y+4} V${p.y+p.b-4}`):(p.edgeB===1?`M${p.x+4} ${p.y+5} H${p.x+p.b-4}`:`M${p.x+4} ${p.y+5} H${p.x+p.b-4} M${p.x+4} ${p.y+p.a-5} H${p.x+p.b-4}`)} stroke="#2875ad" strokeWidth="12" fill="none"/>}
-              <text x={p.x+(p.rotated?p.a:p.b)/2} y={p.y+(p.rotated?p.b:p.a)/2} textAnchor="middle" dominantBaseline="middle" fontSize={Math.max(28,Math.min(90,Math.min(p.a,p.b)*.17))} fill="#172b45" fontWeight="700">{p.a} × {p.b}{p.rotated?" ↻":""}</text>
+              {!buildDimensionCallouts(sheet.placed,sheet.w,sheet.h)[i] && <text x={p.x+(p.rotated?p.a:p.b)/2} y={p.y+(p.rotated?p.b:p.a)/2} textAnchor="middle" dominantBaseline="middle" fontSize={Math.max(28,Math.min(90,Math.min(p.a,p.b)*.17))} fill="#172b45" fontWeight="700">{p.a} × {p.b}{p.rotated?" ↻":""}</text>}{buildDimensionCallouts(sheet.placed,sheet.w,sheet.h)[i] && <g><path d={`M${buildDimensionCallouts(sheet.placed,sheet.w,sheet.h)[i]!.x+buildDimensionCallouts(sheet.placed,sheet.w,sheet.h)[i]!.w/2} ${buildDimensionCallouts(sheet.placed,sheet.w,sheet.h)[i]!.y+buildDimensionCallouts(sheet.placed,sheet.w,sheet.h)[i]!.h/2} L${buildDimensionCallouts(sheet.placed,sheet.w,sheet.h)[i]!.anchorX} ${buildDimensionCallouts(sheet.placed,sheet.w,sheet.h)[i]!.anchorY}`} stroke="#243b58" strokeWidth="5" fill="none"/><rect x={buildDimensionCallouts(sheet.placed,sheet.w,sheet.h)[i]!.x} y={buildDimensionCallouts(sheet.placed,sheet.w,sheet.h)[i]!.y} width={buildDimensionCallouts(sheet.placed,sheet.w,sheet.h)[i]!.w} height={buildDimensionCallouts(sheet.placed,sheet.w,sheet.h)[i]!.h} rx="9" fill="#fff" stroke="#244d7c" strokeWidth="4"/><text x={buildDimensionCallouts(sheet.placed,sheet.w,sheet.h)[i]!.x+buildDimensionCallouts(sheet.placed,sheet.w,sheet.h)[i]!.w/2} y={buildDimensionCallouts(sheet.placed,sheet.w,sheet.h)[i]!.y+buildDimensionCallouts(sheet.placed,sheet.w,sheet.h)[i]!.h/2} textAnchor="middle" dominantBaseline="middle" fontSize="30" fontWeight="800" fill="#172b45">{buildDimensionCallouts(sheet.placed,sheet.w,sheet.h)[i]!.text}</text></g>}
             </g>)}
           </svg>
           <div className="print-footer"><span>Formatki: {sheet.placed.length} szt. • Obrzeże A: złote • Obrzeże B: niebieskie • ↻ obrót 90°</span><span>KiM Silesia</span></div>
