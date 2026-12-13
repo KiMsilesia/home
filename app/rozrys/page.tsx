@@ -301,7 +301,6 @@ export default function RozrysPage() {
           @page{size:A4 portrait;margin:0}
           html,body{width:210mm!important;height:auto!important;margin:0!important;padding:0!important;background:#fff!important;overflow:visible!important}
           main{min-height:0!important;height:auto!important;margin:0!important;padding:0!important;background:#fff!important}
-          main > :not(.print-layout):not(style){display:none!important}
           body *{visibility:hidden!important}
           .print-layout,.print-layout *{visibility:visible!important}
           .print-layout{display:block!important;position:static!important;top:auto!important;left:auto!important;width:210mm!important;height:auto!important;margin:0!important;padding:0!important;z-index:auto!important}
