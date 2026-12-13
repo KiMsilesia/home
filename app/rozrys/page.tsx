@@ -258,7 +258,7 @@ export default function RozrysPage() {
         <p style={{color:"#718098",fontSize:13,lineHeight:1.5}}>Formatki są pokazane w proporcjach wymiarowych: A (długość) biegnie pionowo zgodnie ze słojami, B (szerokość) poziomo. Złote krawędzie oznaczają obrzeża A (wzdłuż boków długości A), niebieskie – obrzeża B. Obrót: {rotationAllowedForPlan?"dozwolony w optymalizacji ekonomicznej":"zablokowany"}.</p>
         <div style={{display:"flex",alignItems:"center",gap:9,flexWrap:"wrap",margin:"12px 0 14px",padding:"11px 12px",background:"#f3f6fa",borderRadius:10}}><strong style={{fontSize:12,color:"#526780",marginRight:3}}>Kolor formatki:</strong>{decorColors.map(d=><button key={d.name} type="button" title={d.name} aria-label={"Wybierz kolor "+d.name} onClick={()=>setPartColor(d.color)} style={{display:"flex",alignItems:"center",gap:6,border:partColor===d.color?"2px solid #1d4f91":"1px solid #cbd5e1",background:"#fff",borderRadius:7,padding:"5px 8px",cursor:"pointer",fontSize:11,fontWeight:700,color:"#34465f"}}><span style={{width:19,height:19,borderRadius:5,background:d.color,border:"1px solid #9aa5b1",display:"inline-block"}}/>{d.name}</button>)}<span style={{fontSize:11,color:"#8290a3"}}>Kolor poglądowy — nie określa rzeczywistego dekoru.</span></div><div style={{display:"flex",gap:7,flexWrap:"wrap",margin:"12px 0 14px"}}>{boardSketch.sheetPlans.map((s,i)=><button key={i} onClick={()=>setSelectedSheet(i)} style={{border:selectedSheet===i?"2px solid #1d4f91":"1px solid #d6deea",background:selectedSheet===i?"#e8f0fb":"#fff",color:"#18365f",borderRadius:8,padding:"8px 12px",fontWeight:700,cursor:"pointer"}}>Arkusz {i+1} <span style={{fontWeight:400,color:"#62718a"}}>• {s.w}×{s.h} • {s.placed.length} form.</span></button>)}</div>\n        <div style={{display:"grid",gridTemplateColumns:"minmax(0,1fr)",gap:16,alignItems:"start"}}>
           <div style={{background:"#edf1f6",borderRadius:12,padding:12,display:"flex",justifyContent:"center",overflow:"hidden"}}>
-            <svg viewBox={`-300 0 ${activeSheet.w+300} ${activeSheet.h}`} role="img" aria-label="Poglądowy arkusz płyty z formatkami i wymiarami sekcji cięcia" style={{width:"100%",maxWidth:1100,height:"auto",maxHeight:900,filter:"drop-shadow(0 7px 9px #152b451f)"}}>
+            <svg viewBox={`-300 -300 ${activeSheet.w+300} ${activeSheet.h+300}`} role="img" aria-label="Poglądowy arkusz płyty z formatkami i wymiarami sekcji cięcia" style={{width:"100%",maxWidth:1100,height:"auto",maxHeight:900,filter:"drop-shadow(0 7px 9px #152b451f)"}}>
               <defs>
                 <marker id="kim-dim-arrow" markerWidth="7" markerHeight="7" refX="3.5" refY="3.5" orient="auto-start-reverse"><path d="M0 0 L7 3.5 L0 7" fill="none" stroke="#173b66" strokeWidth="1.2"/></marker>
                 <linearGradient id="kim-board" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stopColor="#e7d8bb"/><stop offset="55%" stopColor="#d8c29b"/><stop offset="100%" stopColor="#c6aa79"/></linearGradient>
@@ -276,16 +276,19 @@ export default function RozrysPage() {
                 {!activeCallouts[i] && <text x={p.x+(p.rotated?p.a:p.b)/2} y={p.y+(p.rotated?p.b:p.a)/2} transform={`rotate(${(p.rotated?p.b:p.a)>(p.rotated?p.a:p.b)?-90:0} ${p.x+(p.rotated?p.a:p.b)/2} ${p.y+(p.rotated?p.b:p.a)/2})`} textAnchor="middle" dominantBaseline="middle" fontSize={Math.min(34,Math.max(18,Math.min(p.a,p.b)*.18))} fontWeight="700" fill="#243b58">{p.a} × {p.b}{p.rotated?" ↻":""}</text>}{activeCallouts[i] && <g><path d={`M${activeCallouts[i]!.x+activeCallouts[i]!.w/2} ${activeCallouts[i]!.y+activeCallouts[i]!.h/2} L${activeCallouts[i]!.anchorX} ${activeCallouts[i]!.anchorY}`} stroke="#243b58" strokeWidth="5" fill="none"/><rect x={activeCallouts[i]!.x} y={activeCallouts[i]!.y} width={activeCallouts[i]!.w} height={activeCallouts[i]!.h} rx="9" fill="#fff" stroke="#244d7c" strokeWidth="4"/><text x={activeCallouts[i]!.x+activeCallouts[i]!.w/2} y={activeCallouts[i]!.y+activeCallouts[i]!.h/2} textAnchor="middle" dominantBaseline="middle" fontSize="30" fontWeight="800" fill="#172b45">{activeCallouts[i]!.text}</text></g>}
               </g>)}
               {activeSectionDimensions.map((d,i)=>{
-                const vertical=boardSketch.axis==="horizontal";
-                const x1=vertical?-70:-70, x2=vertical?-70:-70;
-                const y1=vertical?d.start:d.start, y2=vertical?d.end:d.end;
-                const longText=vertical?d.longest:d.longest;
-                const sectionText=d.section;
+                const mid=(d.start+d.end)/2;
                 return <g key={`section-dim-${i}`} pointerEvents="none">
-                  <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#173b66" strokeWidth="4" markerStart="url(#kim-dim-arrow)" markerEnd="url(#kim-dim-arrow)"/>
-                  <text x="-88" y={(y1+y2)/2} transform={`rotate(-90 -88 ${(y1+y2)/2})`} textAnchor="middle" fontSize="27" fontWeight="800" fill="#173b66" stroke="#fff" strokeWidth="6" paintOrder="stroke">Najdłuższa: {longText} mm</text>
-                  <line x1="-185" y1={y1} x2="-185" y2={y2} stroke="#347bb8" strokeWidth="4" markerStart="url(#kim-dim-arrow)" markerEnd="url(#kim-dim-arrow)"/>
-                  <text x="-202" y={(y1+y2)/2} transform={`rotate(-90 -202 ${(y1+y2)/2})`} textAnchor="middle" fontSize="24" fontWeight="800" fill="#245f91" stroke="#fff" strokeWidth="6" paintOrder="stroke">Sekcja: {sectionText} mm</text>
+                  {boardSketch.axis==="horizontal" ? <>
+                    <line x1="-70" y1={d.start} x2="-70" y2={d.end} stroke="#173b66" strokeWidth="4" markerStart="url(#kim-dim-arrow)" markerEnd="url(#kim-dim-arrow)"/>
+                    <text x="-88" y={mid} transform={`rotate(-90 -88 ${mid})`} textAnchor="middle" fontSize="27" fontWeight="800" fill="#173b66" stroke="#fff" strokeWidth="6" paintOrder="stroke">Najdłuższa: {d.longest} mm</text>
+                    <line x1="-185" y1={d.start} x2="-185" y2={d.end} stroke="#347bb8" strokeWidth="4" markerStart="url(#kim-dim-arrow)" markerEnd="url(#kim-dim-arrow)"/>
+                    <text x="-202" y={mid} transform={`rotate(-90 -202 ${mid})`} textAnchor="middle" fontSize="24" fontWeight="800" fill="#245f91" stroke="#fff" strokeWidth="6" paintOrder="stroke">Sekcja: {d.section} mm</text>
+                  </> : <>
+                    <line x1={d.start} y1="-70" x2={d.end} y2="-70" stroke="#173b66" strokeWidth="4" markerStart="url(#kim-dim-arrow)" markerEnd="url(#kim-dim-arrow)"/>
+                    <text x={mid} y="-88" textAnchor="middle" fontSize="27" fontWeight="800" fill="#173b66" stroke="#fff" strokeWidth="6" paintOrder="stroke">Najdłuższa: {d.longest} mm</text>
+                    <line x1={d.start} y1="-185" x2={d.end} y2="-185" stroke="#347bb8" strokeWidth="4" markerStart="url(#kim-dim-arrow)" markerEnd="url(#kim-dim-arrow)"/>
+                    <text x={mid} y="-202" textAnchor="middle" fontSize="24" fontWeight="800" fill="#245f91" stroke="#fff" strokeWidth="6" paintOrder="stroke">Sekcja: {d.section} mm</text>
+                  </>}
                 </g>;
               })}
               {getRowDimensionTargets(activeSheet.placed).map((d,i)=><g key={`row-dim-${i}`} pointerEvents="none">
@@ -309,16 +312,23 @@ export default function RozrysPage() {
       <section className="print-layout" aria-label="Karty produkcyjne do druku">
         {boardSketch.sheetPlans.map((sheet,si)=><article className={`print-sheet${sheet.w / sheet.h < 0.58 ? " print-sheet--narrow" : ""}`} key={si}>
           <div className="print-heading"><div className="print-brand"><img src="/home/assets/logo-kim-silesia-bialy.png" alt="KiM Silesia" /><div className="print-brand-title"><strong>KiM ROZRYS</strong><span>KARTA PRODUKCYJNA • ROZKRÓJ PŁYT</span><small>Arkusz {si+1} z {boardSketch.sheets} • Materiał {thickness} mm • Rozkrój {method==="economic"?"ekonomiczny":method==="horizontal"?"poziomy":"pionowy"}</small></div></div><strong className="print-sheet-size">{Math.max(sheet.w,sheet.h)} × {Math.min(sheet.w,sheet.h)} mm</strong></div>
-          <svg className="print-board" viewBox={`-300 0 ${sheet.w+300} ${sheet.h}`} role="img" aria-label={`Rozkrój arkusza ${si+1}`}>
+          <svg className="print-board" viewBox={`-300 -300 ${sheet.w+300} ${sheet.h+300}`} role="img" aria-label={`Rozkrój arkusza ${si+1}`}>
             <defs><marker id={`print-dim-arrow-${si}`} markerWidth="12" markerHeight="12" refX="6" refY="6" orient="auto-start-reverse"><path d="M0 0 L12 6 L0 12" fill="none" stroke="#173b66" strokeWidth="1.5"/></marker><pattern id={`print-grain-${si}`} width="100" height="180" patternUnits="userSpaceOnUse"><path d="M20 0 C4 50 35 110 14 180 M62 0 C45 55 78 120 55 180" fill="none" stroke="#96764d" strokeOpacity=".22" strokeWidth="3"/></pattern></defs>
             <rect width={sheet.w} height={sheet.h} fill="#f3ead8" stroke="#67583f" strokeWidth="5"/><rect width={sheet.w} height={sheet.h} fill={`url(#print-grain-${si})`}/>
             {getSectionDimensions(sheet.placed,boardSketch.axis,sheet.w,sheet.h,Number(margin)||0).map((d,i)=>{
               const mid=(d.start+d.end)/2;
-              return <g key={`print-section-dim-${i}}>
-                <line x1="-65" y1={d.start} x2="-65" y2={d.end} stroke="#173b66" strokeWidth="7" markerStart="url(#print-dim-arrow-${si})" markerEnd="url(#print-dim-arrow-${si})"/>
-                <text x="-82" y={mid} transform={`rotate(-90 -82 ${mid})`} textAnchor="middle" fontSize="34" fontWeight="800" fill="#173b66" stroke="#fff" strokeWidth="9" paintOrder="stroke">Najdłuższa: {d.longest} mm</text>
-                <line x1="-190" y1={d.start} x2="-190" y2={d.end} stroke="#2875ad" strokeWidth="7" markerStart="url(#print-dim-arrow-${si})" markerEnd="url(#print-dim-arrow-${si})"/>
-                <text x="-207" y={mid} transform={`rotate(-90 -207 ${mid})`} textAnchor="middle" fontSize="31" fontWeight="800" fill="#245f91" stroke="#fff" strokeWidth="9" paintOrder="stroke">Sekcja: {d.section} mm</text>
+              return <g key={`print-section-dim-${i}`}>
+                {boardSketch.axis==="horizontal" ? <>
+                  <line x1="-65" y1={d.start} x2="-65" y2={d.end} stroke="#173b66" strokeWidth="7" markerStart={`url(#print-dim-arrow-${si})`} markerEnd={`url(#print-dim-arrow-${si})`}/>
+                  <text x="-82" y={mid} transform={`rotate(-90 -82 ${mid})`} textAnchor="middle" fontSize="34" fontWeight="800" fill="#173b66" stroke="#fff" strokeWidth="9" paintOrder="stroke">Najdłuższa: {d.longest} mm</text>
+                  <line x1="-190" y1={d.start} x2="-190" y2={d.end} stroke="#2875ad" strokeWidth="7" markerStart={`url(#print-dim-arrow-${si})`} markerEnd={`url(#print-dim-arrow-${si})`}/>
+                  <text x="-207" y={mid} transform={`rotate(-90 -207 ${mid})`} textAnchor="middle" fontSize="31" fontWeight="800" fill="#245f91" stroke="#fff" strokeWidth="9" paintOrder="stroke">Sekcja: {d.section} mm</text>
+                </> : <>
+                  <line x1={d.start} y1="-65" x2={d.end} y2="-65" stroke="#173b66" strokeWidth="7" markerStart={`url(#print-dim-arrow-${si})`} markerEnd={`url(#print-dim-arrow-${si})`}/>
+                  <text x={mid} y="-82" textAnchor="middle" fontSize="34" fontWeight="800" fill="#173b66" stroke="#fff" strokeWidth="9" paintOrder="stroke">Najdłuższa: {d.longest} mm</text>
+                  <line x1={d.start} y1="-190" x2={d.end} y2="-190" stroke="#2875ad" strokeWidth="7" markerStart={`url(#print-dim-arrow-${si})`} markerEnd={`url(#print-dim-arrow-${si})`}/>
+                  <text x={mid} y="-207" textAnchor="middle" fontSize="31" fontWeight="800" fill="#245f91" stroke="#fff" strokeWidth="9" paintOrder="stroke">Sekcja: {d.section} mm</text>
+                </>}
               </g>;
             })}
             {sheet.placed.map((p,i)=><g key={i}>
