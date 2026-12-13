@@ -136,6 +136,7 @@ const logoSrc = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAZAAAAAtCAYAAACAn
 const label: React.CSSProperties = { display: "block", color: "#62718a", fontSize: 12, fontWeight: 700, marginBottom: 6, letterSpacing: ".04em", textTransform: "uppercase" };
 
 export default function RozrysPage() {
+  const [materialName, setMaterialName] = useState("");
   const [parts, setParts] = useState<Part[]>(parseRows(sample));
   const [boardW, setBoardW] = useState("2070");
   const [boardH, setBoardH] = useState("2800");
@@ -186,6 +187,11 @@ export default function RozrysPage() {
         <div><div style={{ color: "#6680a5", fontSize: 12, fontWeight: 800, letterSpacing: ".12em" }}>ZLECENIE ROZKROJU</div><h1 style={{ fontSize: 25, margin: "6px 0 0", color: "#142442" }}>Optymalizacja rozkroju</h1></div>
         <div style={{ fontSize: 13, color: "#75839a" }}>Jeden kolor / jeden dekor / jedna grubość w jednym rozkroju</div>
       </div>
+      <section style={{background:"#fff",border:"1px solid #d5dfeb",borderRadius:13,padding:"14px 18px",boxShadow:"0 3px 14px #1c355408"}}>
+        <label style={{display:"block",fontSize:12,fontWeight:800,color:"#526780",letterSpacing:".05em",textTransform:"uppercase",marginBottom:7}}>Materiał / dekor — nazwa do karty produkcyjnej</label>
+        <input value={materialName} onChange={e=>setMaterialName(e.target.value)} placeholder="Wpisz nazwę materiału, np. Dąb Halifax naturalny / Egger H1180 ST37" style={{width:"100%",boxSizing:"border-box",border:"1px solid #b9c9dc",borderRadius:8,padding:"11px 12px",fontSize:15,color:"#18365f",fontWeight:600,outlineColor:"#1d4f91"}}/>
+        <div style={{fontSize:11,color:"#718098",marginTop:5}}>Nazwa zostanie wydrukowana na każdej karcie arkusza. Jeśli pole pozostanie puste, na wydruku pojawi się „Nie podano”.</div>
+      </section>
       <section style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr)", gap: 18, alignItems: "start" }}>
         <div style={{ background:"white",border:"1px solid #e0e7f0",borderRadius:15,padding:18,boxShadow:"0 5px 20px #1c35540a",minWidth:0 }}>
           <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,flexWrap:"wrap",marginBottom:10}}>
@@ -334,7 +340,7 @@ export default function RozrysPage() {
 
       <section className="print-layout" aria-label="Karty produkcyjne do druku">
         {boardSketch.sheetPlans.map((sheet,si)=><article className={`print-sheet${sheet.w / sheet.h < 0.58 ? " print-sheet--narrow" : ""}`} key={si}>
-          <div className="print-heading"><div className="print-brand"><div className="print-brand-logo"><img src={logoSrc} alt="KiM Silesia"/></div><div className="print-brand-title"><strong>KiM ROZRYS</strong><span>KARTA PRODUKCYJNA • ROZKRÓJ PŁYT</span><small>Arkusz {si+1} z {boardSketch.sheets} • Materiał {thickness} mm • Rozkrój {method==="economic"?"ekonomiczny":method==="horizontal"?"poziomy":"pionowy"}</small></div></div><strong className="print-sheet-size">{Math.max(sheet.w,sheet.h)} × {Math.min(sheet.w,sheet.h)} mm</strong></div>
+          <div className="print-heading"><div className="print-brand"><div className="print-brand-logo"><img src={logoSrc} alt="KiM Silesia"/></div><div className="print-brand-title"><strong>KiM ROZRYS</strong><span>KARTA PRODUKCYJNA • ROZKRÓJ PŁYT</span><small className="print-material-name">Materiał / dekor: {materialName.trim() || "Nie podano"}</small><small>Arkusz {si+1} z {boardSketch.sheets} • Grubość płyty {thickness} mm • Rozkrój {method==="economic"?"ekonomiczny":method==="horizontal"?"poziomy":"pionowy"}</small></div></div><strong className="print-sheet-size">{Math.max(sheet.w,sheet.h)} × {Math.min(sheet.w,sheet.h)} mm</strong></div>
           <svg className="print-board" viewBox={boardSketch.axis==="vertical" ? `0 -230 ${sheet.w} ${sheet.h+230}` : `-230 -55 ${sheet.w+230} ${sheet.h+55}`} preserveAspectRatio="xMidYMid meet" role="img" aria-label={`Rozkrój arkusza ${si+1}`}>
             <defs><marker id={`print-dim-arrow-${si}`} markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto-start-reverse"><path d="M0 0 L6 3 L0 6" fill="none" stroke="#173b66" strokeWidth=".8"/></marker></defs>
             <rect width={sheet.w} height={sheet.h} fill="#f3f5f7" stroke="#aab4c0" strokeWidth="5"/>
@@ -365,7 +371,7 @@ export default function RozrysPage() {
               <text x={p.x+(p.rotated?p.a:p.b)/2} y={p.y+(p.rotated?p.b:p.a)/2} textAnchor="middle" dominantBaseline="middle" fontSize={Math.min(46,Math.max(20,Math.min(p.a,p.b)*.62))} fill="#172b45" stroke="#fff" strokeWidth="9" paintOrder="stroke" fontWeight="900">{i+1}</text>
             </g>)}
           </svg>
-          <div className="print-footer"><span>Formatki: {sheet.placed.length} szt. • Obrzeże A: złote • Obrzeże B: niebieskie • ↻ obrót 90°</span><span>KiM Silesia</span></div>
+          <div className="print-footer"><span><strong>Całe zlecenie:</strong> {total} formatek ({boardSketch.allPlaced} rozmieszczonych) • <strong>Wymagane arkusze:</strong> {boardSketch.sheets} • <strong>Na tym arkuszu:</strong> {sheet.placed.length} szt.</span><span>Obrzeże A: złote • Obrzeże B: niebieskie • ↻ obrót 90° • KiM Silesia</span></div>
           <table className="print-parts"><thead><tr><th>Nr</th><th>A (mm)</th><th>Obrzeże A</th><th>B (mm)</th><th>Obrzeże B</th><th>Notatka / rozpoczęcie cięcia</th></tr></thead><tbody>
             {sheet.placed.map((p,i)=><tr key={i}><td className="print-part-no">{i+1}</td><td>{p.a}</td><td className="print-edge-symbol">{p.edgeA===1?"|":p.edgeA===2?"||":""}</td><td>{p.b}</td><td className="print-edge-symbol">{p.edgeB===1?"|":p.edgeB===2?"||":""}</td><td className="print-note">{parts.find(part=>part.id===p.id)?.notes || ""}</td></tr>)}
           </tbody></table>
