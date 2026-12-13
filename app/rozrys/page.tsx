@@ -300,9 +300,11 @@ export default function RozrysPage() {
         @media print{
           @page{size:A4 portrait;margin:0}
           html,body{width:210mm!important;height:auto!important;margin:0!important;padding:0!important;background:#fff!important;overflow:visible!important}
+          main{min-height:0!important;height:auto!important;margin:0!important;padding:0!important;background:#fff!important}
+          main > :not(.print-layout):not(style){display:none!important}
           body *{visibility:hidden!important}
           .print-layout,.print-layout *{visibility:visible!important}
-          .print-layout{display:block!important;position:absolute!important;top:0!important;left:0!important;width:210mm!important;margin:0!important;padding:0!important;z-index:99999!important}
+          .print-layout{display:block!important;position:static!important;top:auto!important;left:auto!important;width:210mm!important;height:auto!important;margin:0!important;padding:0!important;z-index:auto!important}
           .print-layout .print-sheet{position:relative!important}
           .print-sheet{box-sizing:border-box;width:210mm;height:297mm;padding:7mm;page-break-after:always;break-after:page;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:0;overflow:hidden;color:#17243a;font:9px Arial,sans-serif}
           .print-heading{grid-area:heading}
