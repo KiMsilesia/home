@@ -163,7 +163,7 @@ export default function RozrysPage() {
   const [calcVersion,setCalcVersion]=useState(0);
   const [selectedSheet,setSelectedSheet]=useState(0);
   const [selectedPartId,setSelectedPartId]=useState<number|null>(null);
-  const [partColor,setPartColor]=useState("#e8dfd0");
+  const [partColor,setPartColor]=useState("#ffffff");
   const decorColors=[{name:"Cashmere",color:"#d8cbb8"},{name:"Biel",color:"#f3f2ed"},{name:"Szary",color:"#aeb4bb"},{name:"Grafit",color:"#555b63"},{name:"Czarny",color:"#292b2e"},{name:"Dąb jasny",color:"#c9a878"},{name:"Orzech",color:"#80583f"},{name:"Szałwia",color:"#9da58b"}];
   const focusPart=(id:number)=>{setSelectedPartId(id);const sheetIndex=boardSketch.sheetPlans.findIndex(s=>s.placed.some(p=>p.id===id));if(sheetIndex>=0)setSelectedSheet(sheetIndex);};
   const rotationAllowedForPlan=allowRotate && method==="economic";
@@ -177,7 +177,7 @@ export default function RozrysPage() {
   return <main style={{ minHeight: "100vh", background: "#f3f6fb", color: "#17243a", fontFamily: "Arial, sans-serif" }}>
     <header style={{ background: "#101f3d", color: "white", padding: "18px clamp(18px,4vw,54px)", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
       <div style={{display:"flex",alignItems:"center",gap:22,minWidth:0}}>
-        <img src="/home/assets/logo-kim-silesia-bialy.png" alt="KiM Silesia" style={{width:176,height:"auto",maxWidth:"34vw",display:"block",flexShrink:0,filter:"brightness(0) invert(1)"}} />
+        <div aria-label="KiM Silesia" style={{width:176,maxWidth:"34vw",flexShrink:0,color:"#fff",fontSize:31,fontWeight:900,letterSpacing:"-.07em",lineHeight:1}}>KiM<span style={{fontSize:12,letterSpacing:".2em",marginLeft:7,fontWeight:700}}>SILESIA</span></div>
         <div style={{borderLeft:"1px solid #496184",paddingLeft:20,minWidth:0}}>
           <div style={{fontSize:11,letterSpacing:".2em",color:"#9db4d8",fontWeight:700}}>NARZĘDZIA PRODUKCYJNE</div>
           <div style={{fontSize:26,fontWeight:800,marginTop:4,whiteSpace:"nowrap"}}>KiM ROZRYS <span style={{color:"#76a9ed"}}>/</span> Rozkrój płyt</div>
@@ -261,14 +261,13 @@ export default function RozrysPage() {
             <svg viewBox={`-300 -300 ${activeSheet.w+300} ${activeSheet.h+300}`} role="img" aria-label="Poglądowy arkusz płyty z formatkami i wymiarami sekcji cięcia" style={{width:"100%",maxWidth:1100,height:"auto",maxHeight:900,filter:"drop-shadow(0 7px 9px #152b451f)"}}>
               <defs>
                 <marker id="kim-dim-arrow" markerWidth="3.5" markerHeight="3.5" refX="1.75" refY="1.75" orient="auto-start-reverse"><path d="M0 0 L3.5 1.75 L0 3.5" fill="none" stroke="#173b66" strokeWidth=".7"/></marker>
-                <linearGradient id="kim-board" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stopColor="#e7d8bb"/><stop offset="55%" stopColor="#d8c29b"/><stop offset="100%" stopColor="#c6aa79"/></linearGradient>
-                <pattern id="kim-grain" width="100" height="180" patternUnits="userSpaceOnUse"><path d="M20 0 C4 50 35 110 14 180 M62 0 C45 55 78 120 55 180" fill="none" stroke="#96764d" strokeOpacity=".17" strokeWidth="3"/></pattern>
+                
               </defs>
-              <rect width={activeSheet.w} height={activeSheet.h} rx="8" fill="url(#kim-board)"/><rect width={activeSheet.w} height={activeSheet.h} rx="8" fill="url(#kim-grain)"/>
+              <rect width={activeSheet.w} height={activeSheet.h} rx="8" fill="#f3f5f7"/>
               <rect x="2" y="2" width={activeSheet.w-4} height={activeSheet.h-4} rx="7" fill="none" stroke="#8e7654" strokeWidth="5"/>
               {activeSheet.placed.map((p,i)=><g key={i}>
                 {selectedPartId===p.id && <rect x={p.x-9} y={p.y-9} width={(p.rotated?p.a:p.b)+18} height={(p.rotated?p.b:p.a)+18} rx="8" fill="none" stroke="#f59e0b" strokeWidth="16" strokeDasharray="28 12" />}
-                <rect x={p.x} y={p.y} width={p.rotated?p.a:p.b} height={p.rotated?p.b:p.a} fill={selectedPartId===p.id?"#fff0a8":partColor} fillOpacity=".96" stroke={selectedPartId===p.id?"#e07800":p.rotated?"#8b5fbf":"#425d7d"} strokeWidth={selectedPartId===p.id?12:4}/>
+                <rect x={p.x} y={p.y} width={p.rotated?p.a:p.b} height={p.rotated?p.b:p.a} fill={selectedPartId===p.id?"#fff0a8":"#ffffff"} fillOpacity="1" stroke={selectedPartId===p.id?"#e07800":p.rotated?"#8b5fbf":"#425d7d"} strokeWidth={selectedPartId===p.id?12:4}/>
                 {p.edgeA===1 && <path d={p.rotated?`M${p.x+4} ${p.y+5} H${p.x+p.a-4}`:`M${p.x+5} ${p.y+4} V${p.y+p.a-4}`} stroke="#d39a32" strokeWidth="9"/>}
                 {p.edgeA===2 && <path d={p.rotated?`M${p.x+4} ${p.y+5} H${p.x+p.a-4} M${p.x+4} ${p.y+p.b-5} H${p.x+p.a-4}`:`M${p.x+5} ${p.y+4} V${p.y+p.a-4} M${p.x+p.b-5} ${p.y+4} V${p.y+p.a-4}`} stroke="#d39a32" strokeWidth="9"/>}
                 {p.edgeB===1 && <path d={p.rotated?`M${p.x+5} ${p.y+4} V${p.y+p.b-4}`:`M${p.x+4} ${p.y+5} H${p.x+p.b-4}`} stroke="#347bb8" strokeWidth="9"/>}
@@ -277,11 +276,15 @@ export default function RozrysPage() {
               </g>)}
               {activeSectionDimensions.map((d,i)=>{
                 const pw=d.p.rotated?d.p.a:d.p.b, ph=d.p.rotated?d.p.b:d.p.a;
-                const cx=d.p.x+pw/2, cy=d.p.y+ph/2;
+                const x1=d.p.x, x2=d.p.x+pw, y1=d.p.y, y2=d.p.y+ph;
                 return <g key={`section-dim-${i}`} pointerEvents="none">
-                  {boardSketch.axis==="horizontal"
-                    ? <text x="-88" y={cy} transform={`rotate(-90 -88 ${cy})`} textAnchor="middle" fontSize="17" fontWeight="700" fill="#173b66" stroke="#fff" strokeWidth="3" paintOrder="stroke">Najdłuższa: {d.longest} mm</text>
-                    : <text x={cx} y="-88" textAnchor="middle" fontSize="17" fontWeight="700" fill="#173b66" stroke="#fff" strokeWidth="3" paintOrder="stroke">Najdłuższa: {d.longest} mm</text>}
+                  {boardSketch.axis==="horizontal" ? <>
+                    <line x1={x1} y1={y1-28} x2={x2} y2={y1-28} stroke="#173b66" strokeWidth="2" markerStart="url(#kim-dim-arrow)" markerEnd="url(#kim-dim-arrow)"/>
+                    <text x={(x1+x2)/2} y={y1-38} textAnchor="middle" fontSize="17" fontWeight="700" fill="#173b66" stroke="#fff" strokeWidth="3" paintOrder="stroke">Najdłuższa: {d.longest} mm</text>
+                  </> : <>
+                    <line x1={x1-28} y1={y1} x2={x1-28} y2={y2} stroke="#173b66" strokeWidth="2" markerStart="url(#kim-dim-arrow)" markerEnd="url(#kim-dim-arrow)"/>
+                    <text x={x1-38} y={(y1+y2)/2} transform={`rotate(-90 ${x1-38} ${(y1+y2)/2})`} textAnchor="middle" fontSize="17" fontWeight="700" fill="#173b66" stroke="#fff" strokeWidth="3" paintOrder="stroke">Najdłuższa: {d.longest} mm</text>
+                  </>}
                 </g>;
               })}
               {Number(margin)>0 && <text x={boardSketch.axis==="horizontal"?-205:activeSheet.w/2} y={boardSketch.axis==="horizontal"?140:-205} transform={boardSketch.axis==="horizontal"?"rotate(-90 -205 140)":undefined} textAnchor="middle" fontSize="13" fontWeight="700" fill="#245f91" stroke="#fff" strokeWidth="3" paintOrder="stroke">Margines od krawędzi: {margin} mm</text>}
@@ -305,17 +308,21 @@ export default function RozrysPage() {
 
       <section className="print-layout" aria-label="Karty produkcyjne do druku">
         {boardSketch.sheetPlans.map((sheet,si)=><article className={`print-sheet${sheet.w / sheet.h < 0.58 ? " print-sheet--narrow" : ""}`} key={si}>
-          <div className="print-heading"><div className="print-brand"><img src="/home/assets/logo-kim-silesia-bialy.png" alt="KiM Silesia" /><div className="print-brand-title"><strong>KiM ROZRYS</strong><span>KARTA PRODUKCYJNA • ROZKRÓJ PŁYT</span><small>Arkusz {si+1} z {boardSketch.sheets} • Materiał {thickness} mm • Rozkrój {method==="economic"?"ekonomiczny":method==="horizontal"?"poziomy":"pionowy"}</small></div></div><strong className="print-sheet-size">{Math.max(sheet.w,sheet.h)} × {Math.min(sheet.w,sheet.h)} mm</strong></div>
+          <div className="print-heading"><div className="print-brand"><div className="print-brand-logo">KiM <span>SILESIA</span></div><div className="print-brand-title"><strong>KiM ROZRYS</strong><span>KARTA PRODUKCYJNA • ROZKRÓJ PŁYT</span><small>Arkusz {si+1} z {boardSketch.sheets} • Materiał {thickness} mm • Rozkrój {method==="economic"?"ekonomiczny":method==="horizontal"?"poziomy":"pionowy"}</small></div></div><strong className="print-sheet-size">{Math.max(sheet.w,sheet.h)} × {Math.min(sheet.w,sheet.h)} mm</strong></div>
           <svg className="print-board" viewBox={boardSketch.axis==="vertical" ? `0 -230 ${sheet.w} ${sheet.h+230}` : `-230 0 ${sheet.w+230} ${sheet.h}`} preserveAspectRatio="xMidYMid meet" role="img" aria-label={`Rozkrój arkusza ${si+1}`}>
-            <defs><marker id={`print-dim-arrow-${si}`} markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto-start-reverse"><path d="M0 0 L6 3 L0 6" fill="none" stroke="#173b66" strokeWidth=".8"/></marker><pattern id={`print-grain-${si}`} width="100" height="180" patternUnits="userSpaceOnUse"><path d="M20 0 C4 50 35 110 14 180 M62 0 C45 55 78 120 55 180" fill="none" stroke="#96764d" strokeOpacity=".22" strokeWidth="3"/></pattern></defs>
-            <rect width={sheet.w} height={sheet.h} fill="#f3ead8" stroke="#67583f" strokeWidth="5"/><rect width={sheet.w} height={sheet.h} fill={`url(#print-grain-${si})`}/>
+            <defs><marker id={`print-dim-arrow-${si}`} markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto-start-reverse"><path d="M0 0 L6 3 L0 6" fill="none" stroke="#173b66" strokeWidth=".8"/></marker></defs>
+            <rect width={sheet.w} height={sheet.h} fill="#f3f5f7" stroke="#aab4c0" strokeWidth="5"/>
             {getSectionDimensions(sheet.placed,boardSketch.axis).map((d,i)=>{
               const pw=d.p.rotated?d.p.a:d.p.b, ph=d.p.rotated?d.p.b:d.p.a;
-              const cx=d.p.x+pw/2, cy=d.p.y+ph/2;
+              const x1=d.p.x, x2=d.p.x+pw, y1=d.p.y, y2=d.p.y+ph;
               return <g key={`print-group-dim-${i}`}>
-                {boardSketch.axis==="horizontal"
-                  ? <text x="-82" y={cy} transform={`rotate(-90 -82 ${cy})`} textAnchor="middle" fontSize="21" fontWeight="700" fill="#173b66" stroke="#fff" strokeWidth="4" paintOrder="stroke">Najdłuższa: {d.longest} mm</text>
-                  : <text x={cx} y="-82" textAnchor="middle" fontSize="21" fontWeight="700" fill="#173b66" stroke="#fff" strokeWidth="4" paintOrder="stroke">Najdłuższa: {d.longest} mm</text>}
+                {boardSketch.axis==="horizontal" ? <>
+                  <line x1={x1} y1={y1-30} x2={x2} y2={y1-30} stroke="#173b66" strokeWidth="2" markerStart={`url(#print-dim-arrow-${si})`} markerEnd={`url(#print-dim-arrow-${si})`}/>
+                  <text x={(x1+x2)/2} y={y1-43} textAnchor="middle" fontSize="21" fontWeight="700" fill="#173b66" stroke="#fff" strokeWidth="4" paintOrder="stroke">Najdłuższa: {d.longest} mm</text>
+                </> : <>
+                  <line x1={x1-30} y1={y1} x2={x1-30} y2={y2} stroke="#173b66" strokeWidth="2" markerStart={`url(#print-dim-arrow-${si})`} markerEnd={`url(#print-dim-arrow-${si})`}/>
+                  <text x={x1-43} y={(y1+y2)/2} transform={`rotate(-90 ${x1-43} ${(y1+y2)/2})`} textAnchor="middle" fontSize="21" fontWeight="700" fill="#173b66" stroke="#fff" strokeWidth="4" paintOrder="stroke">Najdłuższa: {d.longest} mm</text>
+                </>}
               </g>;
             })}
             {Number(margin)>0 && <text x={boardSketch.axis==="horizontal"?-207:sheet.w/2} y={boardSketch.axis==="horizontal"?140:-207} transform={boardSketch.axis==="horizontal"?"rotate(-90 -207 140)":undefined} textAnchor="middle" fontSize="17" fontWeight="700" fill="#245f91" stroke="#fff" strokeWidth="4" paintOrder="stroke">Margines od krawędzi: {margin} mm</text>}
@@ -357,7 +364,7 @@ export default function RozrysPage() {
           .print-sheet:last-child{page-break-after:auto;break-after:auto}
           .print-heading{min-height:0;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #9aa8b8;padding:1mm 0 1.5mm;font-size:8px;line-height:1.1}
           .print-brand{display:flex;align-items:center;gap:3mm;min-width:0}
-          .print-brand img{display:block;width:30mm;height:8mm;object-fit:contain;object-position:left center;filter:brightness(0) invert(1)}
+          .print-brand-logo{display:flex;align-items:baseline;gap:2mm;width:30mm;color:#173b66;font-size:18px;font-weight:900;letter-spacing:-.08em;white-space:nowrap}.print-brand-logo span{font-size:7px;letter-spacing:.18em;font-weight:800}
           .print-brand-title{display:flex;flex-direction:column;gap:.5mm;color:#17243a}
           .print-brand-title strong{font-size:13px;letter-spacing:.08em;font-weight:800}
           .print-brand-title span{font-size:7px;letter-spacing:.08em;font-weight:700;color:#526780}
