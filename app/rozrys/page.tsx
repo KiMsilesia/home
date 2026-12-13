@@ -97,13 +97,21 @@ function getSectionDimensions(placed:PlacedPart[], axis:"horizontal"|"vertical")
   });
 }
 
-function buildCutPlan(parts:Part[], stock:StockSheet[], thickness:number, kerf:number, margin:number, allowRotate:boolean, method:string):CutPlan {
+function buildCutPlan(parts:Part[], stock:StockSheet[], thickness:number, kerf:number, margin:number, allowRotate:boolean, method:string, sortMode:string):CutPlan {
   const available=stock.filter(s=>s.thickness===thickness).flatMap(s=>Array.from({length:Math.max(0,Math.floor(s.qty))},()=>({w:s.w,h:s.h}))).filter(s=>s.w>0&&s.h>0);
   const fallback=stock[0]??{w:2070,h:2800};
   const run=(axis:"horizontal"|"vertical")=>{
     const sheets:{w:number;h:number;placed:PlacedPart[];x:number;y:number;band:number;depth:number}[]=[];
     const items=parts.flatMap(p=>Array.from({length:Math.max(0,p.qty)},()=>({...p})));
-    items.sort((p,q)=>axis==="horizontal"?(q.a-p.a||q.b-p.b):(q.b-p.b||q.a-p.a));
+    const originalOrder = new Map(items.map((p,i)=>[p.id+"-"+i,i]));
+    items.sort((p,q)=>{
+      if(sortMode==="area") return q.a*q.b-p.a*p.b || Math.max(q.a,q.b)-Math.max(p.a,p.b) || q.a-p.a;
+      if(sortMode==="a") return q.a-p.a || q.b-p.b;
+      if(sortMode==="b") return q.b-p.b || q.a-p.a;
+      if(sortMode==="longest") return Math.max(q.a,q.b)-Math.max(p.a,p.b) || q.a*q.b-p.a*p.b;
+      if(sortMode==="axis") return axis==="horizontal"?(q.a-p.a||q.b-p.b):(q.b-p.b||q.a-p.a);
+      return (originalOrder.get(p.id+"-"+items.indexOf(p))??0)-(originalOrder.get(q.id+"-"+items.indexOf(q))??0);
+    });
     let nextStock=0,overflow=0;
     const openSheet=()=>{if(nextStock>=available.length)return -1;const z=available[nextStock++];sheets.push({w:z.w,h:z.h,placed:[],x:Math.max(0,margin),y:Math.max(0,margin),band:0,depth:0});return sheets.length-1;};
     for(const p of items){
@@ -136,6 +144,7 @@ export default function RozrysPage() {
   const [kerf, setKerf] = useState("3.2");
   const [margin, setMargin] = useState("10");
   const [method, setMethod] = useState("economic");
+  const [sortMode, setSortMode] = useState("area");
   const [stock,setStock] = useState<StockSheet[]>([{id:1,w:2070,h:2800,thickness:18,qty:1}]);
   const [nextStockId,setNextStockId] = useState(2);
   const [notice, setNotice] = useState("Kliknij pierwszą komórkę i wklej zakres z Excela (Ctrl + V). Możesz też edytować każdą komórkę ręcznie.");
@@ -148,7 +157,7 @@ export default function RozrysPage() {
   const [selectedPartId,setSelectedPartId]=useState<number|null>(null);
   const focusPart=(id:number)=>{setSelectedPartId(id);const sheetIndex=boardSketch.sheetPlans.findIndex(s=>s.placed.some(p=>p.id===id));if(sheetIndex>=0)setSelectedSheet(sheetIndex);};
   const rotationAllowedForPlan=allowRotate && method==="economic";
-  const boardSketch=useMemo(()=>buildCutPlan(parts,stock,Number(thickness),Number(kerf),Number(margin),rotationAllowedForPlan,method),[parts,stock,kerf,margin,rotationAllowedForPlan,method,calcVersion]);
+  const boardSketch=useMemo(()=>buildCutPlan(parts,stock,Number(thickness),Number(kerf),Number(margin),rotationAllowedForPlan,method,sortMode),[parts,stock,kerf,margin,rotationAllowedForPlan,method,sortMode,calcVersion]);
   const activeSheet=boardSketch.sheetPlans[Math.min(selectedSheet,Math.max(0,boardSketch.sheetPlans.length-1))]??{w:boardSketch.w,h:boardSketch.h,placed:[]};
   const activeCallouts=useMemo(()=>buildDimensionCallouts(activeSheet.placed,activeSheet.w,activeSheet.h),[activeSheet]);
   const activeSectionDimensions=useMemo(()=>getSectionDimensions(activeSheet.placed,boardSketch.axis),[activeSheet,boardSketch.axis,margin]);
@@ -223,6 +232,20 @@ export default function RozrysPage() {
           <div style={{ background: "#122544", borderRadius: 15, padding: 20, color: "white" }}>
             <h2 style={{ margin: "0 0 14px", fontSize: 17 }}>4. Sposób rozkroju</h2>
             {[["horizontal","Poziomy","Pasy odkładane po szerokości płyty"],["vertical","Pionowy","Pasy odkładane po długości płyty"],["economic","Ekonomiczny","Dobór kierunku pod mniejsze zużycie"]].map(([v,t,d])=><button key={v} onClick={()=>setMethod(v)} style={{ width: "100%", textAlign: "left", display: "block", padding: 12, marginBottom: 8, borderRadius: 9, border: method===v?"1px solid #80b4f4":"1px solid #405575", background: method===v?"#254875":"#192e4d", color: "white", cursor: "pointer" }}><span style={{ display: "flex", justifyContent: "space-between", fontWeight: 700 }}>{t}<span>{method===v?"●":"○"}</span></span><span style={{ display: "block", color: "#b4c4db", fontSize: 12, marginTop: 4 }}>{d}</span></button>)}
+            <div style={{borderTop:"1px solid #405575",marginTop:16,paddingTop:14}}>
+              <h3 style={{fontSize:14,margin:"0 0 5px",color:"#fff"}}>5. Kolejność sortowania formatek</h3>
+              <p style={{fontSize:12,color:"#b4c4db",margin:"0 0 10px",lineHeight:1.45}}>Wybierz, które elementy mają być rozmieszczane jako pierwsze. Zmiana natychmiast przelicza cały rozkrój.</p>
+              {[
+                ["area","Największa powierzchnia","Duże elementy najpierw"],
+                ["longest","Najdłuższy bok","Największy wymiar A lub B"],
+                ["a","Długość A","Najdłuższe formatki A najpierw"],
+                ["b","Szerokość B","Najszersze formatki B najpierw"],
+                ["axis","Według kierunku pasów","Dotychczasowe sortowanie zależne od układu"],
+                ["input","Kolejność z listy","Tak jak wprowadzono w tabeli"]
+              ].map(([v,t,d])=><button key={v} onClick={()=>setSortMode(v)} style={{width:"100%",textAlign:"left",display:"block",padding:"9px 11px",marginBottom:6,borderRadius:8,border:sortMode===v?"1px solid #80b4f4":"1px solid #405575",background:sortMode===v?"#254875":"#192e4d",color:"white",cursor:"pointer"}}>
+                <span style={{display:"flex",justifyContent:"space-between",fontWeight:700,fontSize:13}}>{t}<span>{sortMode===v?"●":"○"}</span></span><span style={{display:"block",color:"#b4c4db",fontSize:11,marginTop:3}}>{d}</span>
+              </button>)}
+            </div>
             <label style={{display:"flex",gap:10,alignItems:"flex-start",marginTop:14,padding:"12px",borderRadius:9,background:"#1b3558",cursor:"pointer",color:"#e5edf8",fontSize:13,lineHeight:1.45}}>
               <input type="checkbox" checked={allowRotate} onChange={e=>setAllowRotate(e.target.checked)} style={{marginTop:2,width:17,height:17,accentColor:"#79acee"}}/>
               <span><strong>Płyta bez kierunku wzoru – zezwól na obracanie formatek</strong><br/><span style={{color:"#aebfd6"}}>Obrót 90° jest wykorzystywany wyłącznie w wariancie Ekonomicznym. W wariantach Poziomy i Pionowy długość A pozostaje pionowo, zgodnie ze słojami.</span></span>
