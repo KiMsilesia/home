@@ -351,7 +351,7 @@ export default function RozrysPage() {
           .print-sheet:last-child{page-break-after:auto;break-after:auto}
           .print-heading{min-height:0;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #9aa8b8;padding:1mm 0 1.5mm;font-size:8px;line-height:1.1}
           .print-brand{display:flex;align-items:center;gap:3mm;min-width:0}
-          .print-brand-logo{display:flex;align-items:center;justify-content:center;width:34mm;height:12mm;padding:1.5mm;box-sizing:border-box;background:#101f3d;border-radius:1mm}.print-brand-logo img{display:block;width:100%;height:auto;max-height:100%;object-fit:contain}
+          .print-brand-logo{display:flex;align-items:center;justify-content:flex-start;width:34mm;height:12mm;padding:0;box-sizing:border-box;background:transparent;border-radius:0}.print-brand-logo img{display:block;width:100%;height:auto;max-height:100%;object-fit:contain;filter:brightness(0) saturate(100%)}
           .print-brand-title{display:flex;flex-direction:column;gap:.5mm;color:#17243a}
           .print-brand-title strong{font-size:13px;letter-spacing:.08em;font-weight:800}
           .print-brand-title span{font-size:7px;letter-spacing:.08em;font-weight:700;color:#526780}
