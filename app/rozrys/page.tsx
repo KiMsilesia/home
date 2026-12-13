@@ -200,20 +200,19 @@ export default function RozrysPage() {
       @media print{.print-toolbar{display:none!important}html,body{width:210mm!important;margin:0!important;padding:0!important}.print-sheet{margin:0!important}}
     `;
     popup.document.open();
-    popup.document.write('<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KiM Rozrys — karty produkcyjne</title><style>'+printCss+'</style></head><body><div class="print-toolbar"><span>KiM Rozrys — '+source.children.length+' kart produkcyjnych. Wszystkie arkusze są poniżej, każdy na osobnej stronie.</span><button type="button" onclick="window.print()">Drukuj / Zapisz cały PDF</button></div>'+source.innerHTML+'</body></html>');
+    popup.document.write('<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KiM Rozrys — karty produkcyjne</title><style>'+printCss+'</style></head><body><div class="print-toolbar"><span>KiM Rozrys — '+source.children.length+' kart produkcyjnych. Wszystkie arkusze są poniżej, każdy na osobnej stronie.</span><button id="kim-print-all" type="button">Drukuj / Zapisz cały PDF</button></div>'+source.innerHTML+'</body></html>');
     popup.document.close();
-    let printStarted=false;
-    const printWhenReady=async()=>{
-      if(printStarted)return;
-      printStarted=true;
-      const images=Array.from(popup.document.images);
-      await Promise.all(images.map(img=>img.complete?Promise.resolve():new Promise(resolve=>{img.onload=resolve;img.onerror=resolve;})));
-      if(popup.document.fonts?.ready) await popup.document.fonts.ready;
-      popup.focus();
-      setTimeout(()=>popup.print(),400);
-    };
-    popup.addEventListener("load",()=>{void printWhenReady();},{once:true});
-    if(popup.document.readyState==="complete") void printWhenReady();
+    // Firefox może blokować inline onclick w dokumencie about:blank.
+    // Podpinamy zdarzenie z okna aplikacji po utworzeniu całego dokumentu.
+    const printButton=popup.document.getElementById("kim-print-all");
+    if(printButton){
+      printButton.addEventListener("click",()=>{
+        popup.focus();
+        popup.print();
+      });
+    }else{
+      window.alert("Nie udało się przygotować przycisku drukowania. Zamknij okno i spróbuj ponownie.");
+    }
   };
 
   return <main style={{ minHeight: "100vh", background: "#f3f6fb", color: "#17243a", fontFamily: "Arial, sans-serif" }}>
