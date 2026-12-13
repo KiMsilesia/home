@@ -58,25 +58,45 @@ function buildDimensionCallouts(placed:PlacedPart[], boardW:number, boardH:numbe
       const labelRect={...c,w,h};
       if(occupied.some(o=>c.x<o.x+o.w+5&&c.x+w+5>o.x&&c.y<o.y+o.h+5&&c.y+h+5>o.y)) continue;
       let overlap=0;
+      let hitsPart=false;
       placed.forEach((q,j)=>{
         if(j===i)return;
         const qw=q.rotated?q.a:q.b,qh=q.rotated?q.b:q.a;
         const ix=Math.max(0,Math.min(c.x+w,q.x+qw)-Math.max(c.x,q.x));
         const iy=Math.max(0,Math.min(c.y+h,q.y+qh)-Math.max(c.y,q.y));
+        if(ix>0&&iy>0)hitsPart=true;
         overlap+=ix*iy;
       });
+      // Etykieta musi mieć całkowicie wolne pole: nie może wejść na inną formatkę
+      // ani na wcześniejszą etykietę. W razie braku miejsca wymiar zostaje na detalu.
+      if(hitsPart || overlap>0) continue;
       const distance=Math.hypot(c.x+w/2-cx,c.y+h/2-cy);
-      const score=overlap*100+distance;
-      if(!best||score<best.score)best={...c,score};
+      if(!best||distance<best.score)best={...c,score:distance};
     }
-    if(!best){
-      const c=candidates[0]??{x:0,y:0};
-      best={...c,score:0};
-    }
+    if(!best) return;
     const result={x:best.x,y:best.y,w,h,anchorX:cx,anchorY:cy,text};
     labels[i]=result; occupied.push({x:result.x,y:result.y,w,h});
   });
   return labels;
+}
+
+
+function getRowDimensionTargets(placed:PlacedPart[]) {
+  const rows = new Map<number, {p:PlacedPart; area:number}>();
+  placed.forEach(p=>{
+    const rowKey=Math.round(p.y/5)*5;
+    const area=(p.rotated?p.a*p.b:p.a*p.b);
+    const current=rows.get(rowKey);
+    if(!current||area>current.area) rows.set(rowKey,{p,area});
+  });
+  return [...rows.values()].map(({p})=>({
+    p,
+    x:p.x,y:p.y,
+    w:p.rotated?p.a:p.b,
+    h:p.rotated?p.b:p.a,
+    horizontalLabel: p.rotated ? `A: ${p.a} mm` : `B: ${p.b} mm`,
+    verticalLabel: p.rotated ? `B: ${p.b} mm` : `A: ${p.a} mm`
+  })).filter(d=>d.w>=240&&d.h>=240);
 }
 
 function buildCutPlan(parts:Part[], stock:StockSheet[], thickness:number, kerf:number, margin:number, allowRotate:boolean, method:string):CutPlan {
@@ -221,6 +241,7 @@ export default function RozrysPage() {
           <div style={{background:"#edf1f6",borderRadius:12,padding:12,display:"flex",justifyContent:"center",overflow:"hidden"}}>
             <svg viewBox={`0 0 ${activeSheet.w} ${activeSheet.h}`} role="img" aria-label="Poglądowy arkusz płyty z formatkami" style={{width:"100%",maxWidth:1100,height:"auto",maxHeight:900,filter:"drop-shadow(0 7px 9px #152b451f)"}}>
               <defs>
+                <marker id="kim-dim-arrow" markerWidth="7" markerHeight="7" refX="3.5" refY="3.5" orient="auto-start-reverse"><path d="M0 0 L7 3.5 L0 7" fill="none" stroke="#173b66" strokeWidth="1.2"/></marker>
                 <linearGradient id="kim-board" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stopColor="#e7d8bb"/><stop offset="55%" stopColor="#d8c29b"/><stop offset="100%" stopColor="#c6aa79"/></linearGradient>
                 <pattern id="kim-grain" width="100" height="180" patternUnits="userSpaceOnUse"><path d="M20 0 C4 50 35 110 14 180 M62 0 C45 55 78 120 55 180" fill="none" stroke="#96764d" strokeOpacity=".17" strokeWidth="3"/></pattern>
               </defs>
@@ -234,6 +255,12 @@ export default function RozrysPage() {
                 {p.edgeB===1 && <path d={p.rotated?`M${p.x+5} ${p.y+4} V${p.y+p.b-4}`:`M${p.x+4} ${p.y+5} H${p.x+p.b-4}`} stroke="#347bb8" strokeWidth="9"/>}
                 {p.edgeB===2 && <path d={p.rotated?`M${p.x+5} ${p.y+4} V${p.y+p.b-4} M${p.x+p.a-5} ${p.y+4} V${p.y+p.b-4}`:`M${p.x+4} ${p.y+5} H${p.x+p.b-4} M${p.x+4} ${p.y+p.a-5} H${p.x+p.b-4}`} stroke="#347bb8" strokeWidth="9"/>}
                 {!activeCallouts[i] && <text x={p.x+(p.rotated?p.a:p.b)/2} y={p.y+(p.rotated?p.b:p.a)/2} transform={`rotate(${(p.rotated?p.b:p.a)>(p.rotated?p.a:p.b)?-90:0} ${p.x+(p.rotated?p.a:p.b)/2} ${p.y+(p.rotated?p.b:p.a)/2})`} textAnchor="middle" dominantBaseline="middle" fontSize={Math.min(34,Math.max(18,Math.min(p.a,p.b)*.18))} fontWeight="700" fill="#243b58">{p.a} × {p.b}{p.rotated?" ↻":""}</text>}{activeCallouts[i] && <g><path d={`M${activeCallouts[i]!.x+activeCallouts[i]!.w/2} ${activeCallouts[i]!.y+activeCallouts[i]!.h/2} L${activeCallouts[i]!.anchorX} ${activeCallouts[i]!.anchorY}`} stroke="#243b58" strokeWidth="5" fill="none"/><rect x={activeCallouts[i]!.x} y={activeCallouts[i]!.y} width={activeCallouts[i]!.w} height={activeCallouts[i]!.h} rx="9" fill="#fff" stroke="#244d7c" strokeWidth="4"/><text x={activeCallouts[i]!.x+activeCallouts[i]!.w/2} y={activeCallouts[i]!.y+activeCallouts[i]!.h/2} textAnchor="middle" dominantBaseline="middle" fontSize="30" fontWeight="800" fill="#172b45">{activeCallouts[i]!.text}</text></g>}
+              </g>)}
+              {getRowDimensionTargets(activeSheet.placed).map((d,i)=><g key={`row-dim-${i}`} pointerEvents="none">
+                <line x1={d.x+18} y1={d.y+d.h-22} x2={d.x+d.w-18} y2={d.y+d.h-22} stroke="#173b66" strokeWidth="3" markerStart="url(#kim-dim-arrow)" markerEnd="url(#kim-dim-arrow)"/>
+                <text x={d.x+d.w/2} y={d.y+d.h-29} textAnchor="middle" fontSize={Math.min(25,Math.max(15,d.w*.055))} fontWeight="800" fill="#173b66" stroke="#fff" strokeWidth="5" paintOrder="stroke">{d.horizontalLabel}</text>
+                <line x1={d.x+d.w-22} y1={d.y+18} x2={d.x+d.w-22} y2={d.y+d.h-18} stroke="#173b66" strokeWidth="3" markerStart="url(#kim-dim-arrow)" markerEnd="url(#kim-dim-arrow)"/>
+                <text x={d.x+d.w-30} y={d.y+d.h/2} textAnchor="middle" fontSize={Math.min(25,Math.max(15,d.h*.055))} fontWeight="800" fill="#173b66" stroke="#fff" strokeWidth="5" paintOrder="stroke" transform={`rotate(-90 ${d.x+d.w-30} ${d.y+d.h/2})`}>{d.verticalLabel}</text>
               </g>)}
               <text x={activeSheet.w/2} y={activeSheet.h-22} textAnchor="middle" fontSize="30" fill="#5c4a31" fontWeight="700">{activeSheet.w} × {activeSheet.h} mm</text>
             </svg>
