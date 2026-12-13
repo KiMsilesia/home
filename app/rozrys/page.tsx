@@ -284,12 +284,12 @@ export default function RozrysPage() {
               <rect x={p.x} y={p.y} width={p.rotated?p.a:p.b} height={p.rotated?p.b:p.a} fill={partColor} stroke="#263b55" strokeWidth="5"/>
               {p.edgeA>0&&<path d={p.rotated?(p.edgeA===1?`M${p.x+4} ${p.y+5} H${p.x+p.a-4}`:`M${p.x+4} ${p.y+5} H${p.x+p.a-4} M${p.x+4} ${p.y+p.b-5} H${p.x+p.a-4}`):(p.edgeA===1?`M${p.x+5} ${p.y+4} V${p.y+p.a-4}`:`M${p.x+5} ${p.y+4} V${p.y+p.a-4} M${p.x+p.b-5} ${p.y+4} V${p.y+p.a-4}`)} stroke="#c58b22" strokeWidth="12" fill="none"/>}
               {p.edgeB>0&&<path d={p.rotated?(p.edgeB===1?`M${p.x+5} ${p.y+4} V${p.y+p.b-4}`:`M${p.x+5} ${p.y+4} V${p.y+p.b-4} M${p.x+p.a-5} ${p.y+4} V${p.y+p.b-4}`):(p.edgeB===1?`M${p.x+4} ${p.y+5} H${p.x+p.b-4}`:`M${p.x+4} ${p.y+5} H${p.x+p.b-4} M${p.x+4} ${p.y+p.a-5} H${p.x+p.b-4}`)} stroke="#2875ad" strokeWidth="12" fill="none"/>}
-              {!buildDimensionCallouts(sheet.placed,sheet.w,sheet.h)[i] && <text x={p.x+(p.rotated?p.a:p.b)/2} y={p.y+(p.rotated?p.b:p.a)/2} transform={`rotate(${(p.rotated?p.b:p.a)>(p.rotated?p.a:p.b)?-90:0} ${p.x+(p.rotated?p.a:p.b)/2} ${p.y+(p.rotated?p.b:p.a)/2})`} textAnchor="middle" dominantBaseline="middle" fontSize={Math.min(38,Math.max(22,Math.min(p.a,p.b)*.17))} fill="#172b45" fontWeight="700">{p.a} × {p.b}{p.rotated?" ↻":""}</text>}{buildDimensionCallouts(sheet.placed,sheet.w,sheet.h)[i] && <g><path d={`M${buildDimensionCallouts(sheet.placed,sheet.w,sheet.h)[i]!.x+buildDimensionCallouts(sheet.placed,sheet.w,sheet.h)[i]!.w/2} ${buildDimensionCallouts(sheet.placed,sheet.w,sheet.h)[i]!.y+buildDimensionCallouts(sheet.placed,sheet.w,sheet.h)[i]!.h/2} L${buildDimensionCallouts(sheet.placed,sheet.w,sheet.h)[i]!.anchorX} ${buildDimensionCallouts(sheet.placed,sheet.w,sheet.h)[i]!.anchorY}`} stroke="#243b58" strokeWidth="5" fill="none"/><rect x={buildDimensionCallouts(sheet.placed,sheet.w,sheet.h)[i]!.x} y={buildDimensionCallouts(sheet.placed,sheet.w,sheet.h)[i]!.y} width={buildDimensionCallouts(sheet.placed,sheet.w,sheet.h)[i]!.w} height={buildDimensionCallouts(sheet.placed,sheet.w,sheet.h)[i]!.h} rx="9" fill="#fff" stroke="#244d7c" strokeWidth="4"/><text x={buildDimensionCallouts(sheet.placed,sheet.w,sheet.h)[i]!.x+buildDimensionCallouts(sheet.placed,sheet.w,sheet.h)[i]!.w/2} y={buildDimensionCallouts(sheet.placed,sheet.w,sheet.h)[i]!.y+buildDimensionCallouts(sheet.placed,sheet.w,sheet.h)[i]!.h/2} textAnchor="middle" dominantBaseline="middle" fontSize="30" fontWeight="800" fill="#172b45">{buildDimensionCallouts(sheet.placed,sheet.w,sheet.h)[i]!.text}</text></g>}
+              <text x={p.x+(p.rotated?p.a:p.b)/2} y={p.y+(p.rotated?p.b:p.a)/2} textAnchor="middle" dominantBaseline="middle" fontSize={Math.min(46,Math.max(20,Math.min(p.a,p.b)*.62))} fill="#172b45" stroke="#fff" strokeWidth="9" paintOrder="stroke" fontWeight="900">{i+1}</text>
             </g>)}
           </svg>
           <div className="print-footer"><span>Formatki: {sheet.placed.length} szt. • Obrzeże A: złote • Obrzeże B: niebieskie • ↻ obrót 90°</span><span>KiM Silesia</span></div>
-          <table className="print-parts"><thead><tr><th>Lp.</th><th>Wymiar (mm)</th><th>Obrzeże A</th><th>Obrzeże B</th><th>Obrót</th></tr></thead><tbody>
-            {sheet.placed.map((p,i)=><tr key={i}><td>{i+1}</td><td>{p.a} × {p.b}</td><td>{p.edgeA}</td><td>{p.edgeB}</td><td>{p.rotated?"Tak":"Nie"}</td></tr>)}
+          <table className="print-parts"><thead><tr><th>Nr</th><th>A (mm)</th><th>Obrzeże A</th><th>B (mm)</th><th>Obrzeże B</th><th>Obrót</th></tr></thead><tbody>
+            {sheet.placed.map((p,i)=><tr key={i}><td className="print-part-no">{i+1}</td><td>{p.a}</td><td className="print-edge-symbol">{p.edgeA===1?"|":p.edgeA===2?"||":"—"}</td><td>{p.b}</td><td className="print-edge-symbol">{p.edgeB===1?"|":p.edgeB===2?"||":"—"}</td><td>{p.rotated?"90°":"—"}</td></tr>)}
           </tbody></table>
         </article>)}
       </section>
@@ -300,7 +300,7 @@ export default function RozrysPage() {
           html,body{width:210mm!important;height:auto!important;margin:0!important;padding:0!important;background:#fff!important}
           body *{visibility:hidden!important}
           .print-layout,.print-layout *{visibility:visible!important}
-          .print-layout{display:block!important;position:fixed!important;left:0!important;top:0!important;width:210mm!important;margin:0!important;padding:0!important}
+          .print-layout{display:block!important;position:static!important;left:auto!important;top:auto!important;width:210mm!important;margin:0!important;padding:0!important}
           .print-sheet{box-sizing:border-box;width:210mm;height:297mm;padding:7mm;page-break-after:always;break-after:page;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:0;overflow:hidden;color:#17243a;font:9px Arial,sans-serif}
           .print-sheet:last-child{page-break-after:auto;break-after:auto}
           .print-heading{min-height:0;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #9aa8b8;padding:1mm 0 1.5mm;font-size:8px;line-height:1.1}
@@ -313,13 +313,16 @@ export default function RozrysPage() {
           .print-sheet-size{font-size:9px;white-space:nowrap}
           .print-board{display:block;box-sizing:border-box;width:100%;height:100%;min-width:0;min-height:0;max-width:none;max-height:none;object-fit:contain;margin:0 auto}
           .print-footer{display:flex;justify-content:space-between;border-top:.5px solid #cbd5e1;padding:.7mm 0;font-size:6px;line-height:1.1}
-          .print-parts{border-collapse:collapse;table-layout:fixed;width:100%;font-size:7px;line-height:1.1;margin-top:.5mm}
-          .print-parts th,.print-parts td{border:.6px solid #aeb9c7;padding:.45mm .5mm;text-align:center;height:2.5mm}
-          .print-parts th{background:#eef2f6;font-weight:700;font-size:7px}
-          .print-parts th:nth-child(1){width:8%}
-          .print-parts th:nth-child(2){width:30%}
-          .print-parts th:nth-child(3),.print-parts th:nth-child(4){width:22%}
-          .print-parts th:nth-child(5){width:18%}
+          .print-parts{border-collapse:collapse;table-layout:fixed;width:100%;font-size:8px;line-height:1.15;margin-top:1mm}
+          .print-parts th,.print-parts td{border:.7px solid #aeb9c7;padding:.7mm 1mm;text-align:center;height:3.2mm}
+          .print-parts th{background:#eef2f6;font-weight:700;font-size:7.5px;color:#344b68}
+          .print-parts tbody tr:nth-child(even){background:#f7f9fc}
+          .print-parts th:nth-child(1){width:9%}
+          .print-parts th:nth-child(2),.print-parts th:nth-child(4){width:20%}
+          .print-parts th:nth-child(3),.print-parts th:nth-child(5){width:19%}
+          .print-parts th:nth-child(6){width:13%}
+          .print-part-no{font-weight:800;color:#173b66}
+          .print-edge-symbol{font-family:Arial,sans-serif;font-size:12px;font-weight:900;letter-spacing:1px;color:#173b66}
         }
       `}</style>
       <div style={{ marginTop: 18, border: "1px dashed #9fb3ce", background: "#edf3fb", borderRadius: 13, padding: 17, display: "flex", gap: 12, alignItems: "flex-start" }}>
