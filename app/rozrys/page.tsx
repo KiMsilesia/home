@@ -260,7 +260,7 @@ export default function RozrysPage() {
           <div style={{background:"#edf1f6",borderRadius:12,padding:12,display:"flex",justifyContent:"center",overflow:"hidden"}}>
             <svg viewBox={`-300 -300 ${activeSheet.w+300} ${activeSheet.h+300}`} role="img" aria-label="Poglądowy arkusz płyty z formatkami i wymiarami sekcji cięcia" style={{width:"100%",maxWidth:1100,height:"auto",maxHeight:900,filter:"drop-shadow(0 7px 9px #152b451f)"}}>
               <defs>
-                <marker id="kim-dim-arrow" markerWidth="7" markerHeight="7" refX="3.5" refY="3.5" orient="auto-start-reverse"><path d="M0 0 L7 3.5 L0 7" fill="none" stroke="#173b66" strokeWidth="1.2"/></marker>
+                <marker id="kim-dim-arrow" markerWidth="3.5" markerHeight="3.5" refX="1.75" refY="1.75" orient="auto-start-reverse"><path d="M0 0 L3.5 1.75 L0 3.5" fill="none" stroke="#173b66" strokeWidth=".7"/></marker>
                 <linearGradient id="kim-board" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stopColor="#e7d8bb"/><stop offset="55%" stopColor="#d8c29b"/><stop offset="100%" stopColor="#c6aa79"/></linearGradient>
                 <pattern id="kim-grain" width="100" height="180" patternUnits="userSpaceOnUse"><path d="M20 0 C4 50 35 110 14 180 M62 0 C45 55 78 120 55 180" fill="none" stroke="#96764d" strokeOpacity=".17" strokeWidth="3"/></pattern>
               </defs>
@@ -279,15 +279,15 @@ export default function RozrysPage() {
                 const mid=(d.start+d.end)/2;
                 return <g key={`section-dim-${i}`} pointerEvents="none">
                   {boardSketch.axis==="horizontal" ? <>
-                    <line x1="-70" y1={d.start} x2="-70" y2={d.end} stroke="#173b66" strokeWidth="4" markerStart="url(#kim-dim-arrow)" markerEnd="url(#kim-dim-arrow)"/>
-                    <text x="-88" y={mid} transform={`rotate(-90 -88 ${mid})`} textAnchor="middle" fontSize="27" fontWeight="800" fill="#173b66" stroke="#fff" strokeWidth="6" paintOrder="stroke">Najdłuższa: {d.longest} mm</text>
-                    <line x1="-185" y1={d.start} x2="-185" y2={d.end} stroke="#347bb8" strokeWidth="4" markerStart="url(#kim-dim-arrow)" markerEnd="url(#kim-dim-arrow)"/>
-                    <text x="-202" y={mid} transform={`rotate(-90 -202 ${mid})`} textAnchor="middle" fontSize="24" fontWeight="800" fill="#245f91" stroke="#fff" strokeWidth="6" paintOrder="stroke">Sekcja: {d.section} mm</text>
+                    <line x1="-70" y1={d.start} x2="-70" y2={d.end} stroke="#173b66" strokeWidth="1.5" markerStart="url(#kim-dim-arrow)" markerEnd="url(#kim-dim-arrow)"/>
+                    <text x="-88" y={mid} transform={`rotate(-90 -88 ${mid})`} textAnchor="middle" fontSize="17" fontWeight="700" fill="#173b66" stroke="#fff" strokeWidth="3" paintOrder="stroke">Najdłuższa: {d.longest} mm</text>
+                    <line x1="-185" y1={d.start} x2="-185" y2={d.end} stroke="#347bb8" strokeWidth="1.5" markerStart="url(#kim-dim-arrow)" markerEnd="url(#kim-dim-arrow)"/>
+                    <text x="-202" y={mid} transform={`rotate(-90 -202 ${mid})`} textAnchor="middle" fontSize="15" fontWeight="700" fill="#245f91" stroke="#fff" strokeWidth="3" paintOrder="stroke">Sekcja: {d.section} mm</text>
                   </> : <>
-                    <line x1={d.start} y1="-70" x2={d.end} y2="-70" stroke="#173b66" strokeWidth="4" markerStart="url(#kim-dim-arrow)" markerEnd="url(#kim-dim-arrow)"/>
-                    <text x={mid} y="-88" textAnchor="middle" fontSize="27" fontWeight="800" fill="#173b66" stroke="#fff" strokeWidth="6" paintOrder="stroke">Najdłuższa: {d.longest} mm</text>
-                    <line x1={d.start} y1="-185" x2={d.end} y2="-185" stroke="#347bb8" strokeWidth="4" markerStart="url(#kim-dim-arrow)" markerEnd="url(#kim-dim-arrow)"/>
-                    <text x={mid} y="-202" textAnchor="middle" fontSize="24" fontWeight="800" fill="#245f91" stroke="#fff" strokeWidth="6" paintOrder="stroke">Sekcja: {d.section} mm</text>
+                    <line x1={d.start} y1="-70" x2={d.end} y2="-70" stroke="#173b66" strokeWidth="1.5" markerStart="url(#kim-dim-arrow)" markerEnd="url(#kim-dim-arrow)"/>
+                    <text x={mid} y="-88" textAnchor="middle" fontSize="17" fontWeight="700" fill="#173b66" stroke="#fff" strokeWidth="3" paintOrder="stroke">Najdłuższa: {d.longest} mm</text>
+                    <line x1={d.start} y1="-185" x2={d.end} y2="-185" stroke="#347bb8" strokeWidth="1.5" markerStart="url(#kim-dim-arrow)" markerEnd="url(#kim-dim-arrow)"/>
+                    <text x={mid} y="-202" textAnchor="middle" fontSize="15" fontWeight="700" fill="#245f91" stroke="#fff" strokeWidth="3" paintOrder="stroke">Sekcja: {d.section} mm</text>
                   </>}
                 </g>;
               })}
@@ -313,21 +313,21 @@ export default function RozrysPage() {
         {boardSketch.sheetPlans.map((sheet,si)=><article className={`print-sheet${sheet.w / sheet.h < 0.58 ? " print-sheet--narrow" : ""}`} key={si}>
           <div className="print-heading"><div className="print-brand"><img src="/home/assets/logo-kim-silesia-bialy.png" alt="KiM Silesia" /><div className="print-brand-title"><strong>KiM ROZRYS</strong><span>KARTA PRODUKCYJNA • ROZKRÓJ PŁYT</span><small>Arkusz {si+1} z {boardSketch.sheets} • Materiał {thickness} mm • Rozkrój {method==="economic"?"ekonomiczny":method==="horizontal"?"poziomy":"pionowy"}</small></div></div><strong className="print-sheet-size">{Math.max(sheet.w,sheet.h)} × {Math.min(sheet.w,sheet.h)} mm</strong></div>
           <svg className="print-board" viewBox={`-300 -300 ${sheet.w+300} ${sheet.h+300}`} role="img" aria-label={`Rozkrój arkusza ${si+1}`}>
-            <defs><marker id={`print-dim-arrow-${si}`} markerWidth="12" markerHeight="12" refX="6" refY="6" orient="auto-start-reverse"><path d="M0 0 L12 6 L0 12" fill="none" stroke="#173b66" strokeWidth="1.5"/></marker><pattern id={`print-grain-${si}`} width="100" height="180" patternUnits="userSpaceOnUse"><path d="M20 0 C4 50 35 110 14 180 M62 0 C45 55 78 120 55 180" fill="none" stroke="#96764d" strokeOpacity=".22" strokeWidth="3"/></pattern></defs>
+            <defs><marker id={`print-dim-arrow-${si}`} markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto-start-reverse"><path d="M0 0 L6 3 L0 6" fill="none" stroke="#173b66" strokeWidth=".8"/></marker><pattern id={`print-grain-${si}`} width="100" height="180" patternUnits="userSpaceOnUse"><path d="M20 0 C4 50 35 110 14 180 M62 0 C45 55 78 120 55 180" fill="none" stroke="#96764d" strokeOpacity=".22" strokeWidth="3"/></pattern></defs>
             <rect width={sheet.w} height={sheet.h} fill="#f3ead8" stroke="#67583f" strokeWidth="5"/><rect width={sheet.w} height={sheet.h} fill={`url(#print-grain-${si})`}/>
             {getSectionDimensions(sheet.placed,boardSketch.axis,sheet.w,sheet.h,Number(margin)||0).map((d,i)=>{
               const mid=(d.start+d.end)/2;
               return <g key={`print-section-dim-${i}`}>
                 {boardSketch.axis==="horizontal" ? <>
-                  <line x1="-65" y1={d.start} x2="-65" y2={d.end} stroke="#173b66" strokeWidth="7" markerStart={`url(#print-dim-arrow-${si})`} markerEnd={`url(#print-dim-arrow-${si})`}/>
-                  <text x="-82" y={mid} transform={`rotate(-90 -82 ${mid})`} textAnchor="middle" fontSize="34" fontWeight="800" fill="#173b66" stroke="#fff" strokeWidth="9" paintOrder="stroke">Najdłuższa: {d.longest} mm</text>
-                  <line x1="-190" y1={d.start} x2="-190" y2={d.end} stroke="#2875ad" strokeWidth="7" markerStart={`url(#print-dim-arrow-${si})`} markerEnd={`url(#print-dim-arrow-${si})`}/>
-                  <text x="-207" y={mid} transform={`rotate(-90 -207 ${mid})`} textAnchor="middle" fontSize="31" fontWeight="800" fill="#245f91" stroke="#fff" strokeWidth="9" paintOrder="stroke">Sekcja: {d.section} mm</text>
+                  <line x1="-65" y1={d.start} x2="-65" y2={d.end} stroke="#173b66" strokeWidth="2.5" markerStart={`url(#print-dim-arrow-${si})`} markerEnd={`url(#print-dim-arrow-${si})`}/>
+                  <text x="-82" y={mid} transform={`rotate(-90 -82 ${mid})`} textAnchor="middle" fontSize="21" fontWeight="700" fill="#173b66" stroke="#fff" strokeWidth="4" paintOrder="stroke">Najdłuższa: {d.longest} mm</text>
+                  <line x1="-190" y1={d.start} x2="-190" y2={d.end} stroke="#2875ad" strokeWidth="2.5" markerStart={`url(#print-dim-arrow-${si})`} markerEnd={`url(#print-dim-arrow-${si})`}/>
+                  <text x="-207" y={mid} transform={`rotate(-90 -207 ${mid})`} textAnchor="middle" fontSize="19" fontWeight="700" fill="#245f91" stroke="#fff" strokeWidth="4" paintOrder="stroke">Sekcja: {d.section} mm</text>
                 </> : <>
-                  <line x1={d.start} y1="-65" x2={d.end} y2="-65" stroke="#173b66" strokeWidth="7" markerStart={`url(#print-dim-arrow-${si})`} markerEnd={`url(#print-dim-arrow-${si})`}/>
-                  <text x={mid} y="-82" textAnchor="middle" fontSize="34" fontWeight="800" fill="#173b66" stroke="#fff" strokeWidth="9" paintOrder="stroke">Najdłuższa: {d.longest} mm</text>
-                  <line x1={d.start} y1="-190" x2={d.end} y2="-190" stroke="#2875ad" strokeWidth="7" markerStart={`url(#print-dim-arrow-${si})`} markerEnd={`url(#print-dim-arrow-${si})`}/>
-                  <text x={mid} y="-207" textAnchor="middle" fontSize="31" fontWeight="800" fill="#245f91" stroke="#fff" strokeWidth="9" paintOrder="stroke">Sekcja: {d.section} mm</text>
+                  <line x1={d.start} y1="-65" x2={d.end} y2="-65" stroke="#173b66" strokeWidth="2.5" markerStart={`url(#print-dim-arrow-${si})`} markerEnd={`url(#print-dim-arrow-${si})`}/>
+                  <text x={mid} y="-82" textAnchor="middle" fontSize="21" fontWeight="700" fill="#173b66" stroke="#fff" strokeWidth="4" paintOrder="stroke">Najdłuższa: {d.longest} mm</text>
+                  <line x1={d.start} y1="-190" x2={d.end} y2="-190" stroke="#2875ad" strokeWidth="2.5" markerStart={`url(#print-dim-arrow-${si})`} markerEnd={`url(#print-dim-arrow-${si})`}/>
+                  <text x={mid} y="-207" textAnchor="middle" fontSize="19" fontWeight="700" fill="#245f91" stroke="#fff" strokeWidth="4" paintOrder="stroke">Sekcja: {d.section} mm</text>
                 </>}
               </g>;
             })}
