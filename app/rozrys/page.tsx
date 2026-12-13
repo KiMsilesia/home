@@ -276,7 +276,7 @@ export default function RozrysPage() {
 
       <section className="print-layout" aria-label="Karty produkcyjne do druku">
         {boardSketch.sheetPlans.map((sheet,si)=><article className={`print-sheet${sheet.w / sheet.h < 0.58 ? " print-sheet--narrow" : ""}`} key={si}>
-          <div className="print-heading"><div className="print-brand"><img src="/home/assets/logo-kim-silesia-bialy.png" alt="KiM Silesia" /><div className="print-brand-title"><strong>KiM ROZRYS</strong><span>KARTA PRODUKCYJNA • ROZKRÓJ PŁYT</span><small>Arkusz {si+1} z {boardSketch.sheets} • Materiał {thickness} mm • Rozkrój {method==="economic"?"ekonomiczny":method==="horizontal"?"poziomy":"pionowy"}</small></div></div><strong className="print-sheet-size">{sheet.w} × {sheet.h} mm</strong></div>
+          <div className="print-heading"><div className="print-brand"><img src="/home/assets/logo-kim-silesia-bialy.png" alt="KiM Silesia" /><div className="print-brand-title"><strong>KiM ROZRYS</strong><span>KARTA PRODUKCYJNA • ROZKRÓJ PŁYT</span><small>Arkusz {si+1} z {boardSketch.sheets} • Materiał {thickness} mm • Rozkrój {method==="economic"?"ekonomiczny":method==="horizontal"?"poziomy":"pionowy"}</small></div></div><strong className="print-sheet-size">{Math.max(sheet.w,sheet.h)} × {Math.min(sheet.w,sheet.h)} mm</strong></div>
           <svg className="print-board" viewBox={`0 0 ${sheet.w} ${sheet.h}`} role="img" aria-label={`Rozkrój arkusza ${si+1}`}>
             <defs><pattern id={`print-grain-${si}`} width="100" height="180" patternUnits="userSpaceOnUse"><path d="M20 0 C4 50 35 110 14 180 M62 0 C45 55 78 120 55 180" fill="none" stroke="#96764d" strokeOpacity=".22" strokeWidth="3"/></pattern></defs>
             <rect width={sheet.w} height={sheet.h} fill="#f3ead8" stroke="#67583f" strokeWidth="5"/><rect width={sheet.w} height={sheet.h} fill={`url(#print-grain-${si})`}/>
@@ -288,8 +288,8 @@ export default function RozrysPage() {
             </g>)}
           </svg>
           <div className="print-footer"><span>Formatki: {sheet.placed.length} szt. • Obrzeże A: złote • Obrzeże B: niebieskie • ↻ obrót 90°</span><span>KiM Silesia</span></div>
-          <table className="print-parts"><thead><tr><th>Nr</th><th>A (mm)</th><th>Obrzeże A</th><th>B (mm)</th><th>Obrzeże B</th><th>Obrót</th></tr></thead><tbody>
-            {sheet.placed.map((p,i)=><tr key={i}><td className="print-part-no">{i+1}</td><td>{p.a}</td><td className="print-edge-symbol">{p.edgeA===1?"|":p.edgeA===2?"||":"—"}</td><td>{p.b}</td><td className="print-edge-symbol">{p.edgeB===1?"|":p.edgeB===2?"||":"—"}</td><td>{p.rotated?"90°":"—"}</td></tr>)}
+          <table className="print-parts"><thead><tr><th>Nr</th><th>A (mm)</th><th>Obrzeże A</th><th>B (mm)</th><th>Obrzeże B</th><th>Notatka / rozpoczęcie cięcia</th></tr></thead><tbody>
+            {sheet.placed.map((p,i)=><tr key={i}><td className="print-part-no">{i+1}</td><td>{p.a}</td><td className="print-edge-symbol">{p.edgeA===1?"|":p.edgeA===2?"||":"—"}</td><td>{p.b}</td><td className="print-edge-symbol">{p.edgeB===1?"|":p.edgeB===2?"||":"—"}</td><td className="print-note">{parts.find(part=>part.id===p.id)?.notes || ""}</td></tr>)}
           </tbody></table>
         </article>)}
       </section>
@@ -328,11 +328,12 @@ export default function RozrysPage() {
           .print-parts th,.print-parts td{border:.7px solid #aeb9c7;padding:.7mm 1mm;text-align:center;height:3.2mm}
           .print-parts th{background:#eef2f6;font-weight:700;font-size:7.5px;color:#344b68}
           .print-parts tbody tr:nth-child(even){background:#f7f9fc}
-          .print-parts th:nth-child(1){width:9%}
-          .print-parts th:nth-child(2),.print-parts th:nth-child(4){width:20%}
-          .print-parts th:nth-child(3),.print-parts th:nth-child(5){width:19%}
-          .print-parts th:nth-child(6){width:13%}
+          .print-parts th:nth-child(1){width:7%}
+          .print-parts th:nth-child(2),.print-parts th:nth-child(4){width:13%}
+          .print-parts th:nth-child(3),.print-parts th:nth-child(5){width:14%}
+          .print-parts th:nth-child(6){width:39%}
           .print-part-no{font-weight:800;color:#173b66}
+          .print-note{text-align:left!important;padding-left:1.5mm!important;white-space:normal;overflow-wrap:anywhere;font-size:7px}
           .print-edge-symbol{font-family:Arial,sans-serif;font-size:12px;font-weight:900;letter-spacing:1px;color:#173b66}
         }
       `}</style>
