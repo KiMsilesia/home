@@ -158,7 +158,7 @@ export default function RozrysPage() {
   const printProductionCards=()=>{
     const source=document.querySelector(".print-layout");
     if(!source || !source.children.length){window.alert("Brak kart produkcyjnych do wydruku.");return;}
-    const popup=window.open("","_blank","noopener,noreferrer");
+    const popup=window.open("","_blank");
     if(!popup){window.alert("Przeglądarka zablokowała nowe okno. Zezwól na wyskakujące okna dla tej strony i spróbuj ponownie.");return;}
     const printCss=`
       @page{size:A4 portrait;margin:0}
@@ -196,10 +196,10 @@ export default function RozrysPage() {
       .print-sheet--narrow .print-edge-symbol{font-size:9px}
       @media screen{body{margin:12px auto;box-shadow:0 0 0 1px #ddd}.print-sheet{margin:0 auto 12px}}
     `;
+    popup.onload=()=>{popup.focus();popup.print();};
     popup.document.open();
     popup.document.write('<!doctype html><html lang="pl"><head><meta charset="utf-8"><title>KiM Rozrys — karty produkcyjne</title><style>'+printCss+'</style></head><body>'+source.innerHTML+'</body></html>');
     popup.document.close();
-    popup.onload=()=>{popup.focus();popup.print();};
   };
 
   return <main style={{ minHeight: "100vh", background: "#f3f6fb", color: "#17243a", fontFamily: "Arial, sans-serif" }}>
