@@ -99,20 +99,15 @@ function getRowDimensionTargets(placed:PlacedPart[]) {
   })).filter(d=>d.w>=240&&d.h>=240);
 }
 
-function getSectionDimensions(placed:PlacedPart[], axis:"horizontal"|"vertical", boardW:number, boardH:number, margin:number) {
+function getSectionDimensions(placed:PlacedPart[], axis:"horizontal"|"vertical") {
   const groups = new Map<number, PlacedPart[]>();
   placed.forEach(p => {
     const key = Math.round((axis === "horizontal" ? p.y : p.x) * 10) / 10;
     groups.set(key, [...(groups.get(key) ?? []), p]);
   });
-  const starts = [...groups.keys()].sort((a,b)=>a-b);
-  return starts.map((start,i) => {
-    const items = groups.get(start)!;
-    const longest = Math.max(...items.map(p => axis === "horizontal" ? (p.rotated ? p.b : p.a) : (p.rotated ? p.a : p.b)));
-    const nextStart = starts[i+1];
-    const end = nextStart ?? (axis === "horizontal" ? boardH-margin : boardW-margin);
-    return { start, end, longest, section: Math.max(0, end-start), axis };
-  });
+  return [...groups.values()].map(items => ({
+    longest: Math.max(...items.map(p => axis === "horizontal" ? (p.rotated ? p.b : p.a) : (p.rotated ? p.a : p.b)))
+  }));
 }
 
 function buildCutPlan(parts:Part[], stock:StockSheet[], thickness:number, kerf:number, margin:number, allowRotate:boolean, method:string):CutPlan {
@@ -170,7 +165,7 @@ export default function RozrysPage() {
   const boardSketch=useMemo(()=>buildCutPlan(parts,stock,Number(thickness),Number(kerf),Number(margin),rotationAllowedForPlan,method),[parts,stock,kerf,margin,rotationAllowedForPlan,method,calcVersion]);
   const activeSheet=boardSketch.sheetPlans[Math.min(selectedSheet,Math.max(0,boardSketch.sheetPlans.length-1))]??{w:boardSketch.w,h:boardSketch.h,placed:[]};
   const activeCallouts=useMemo(()=>buildDimensionCallouts(activeSheet.placed,activeSheet.w,activeSheet.h),[activeSheet]);
-  const activeSectionDimensions=useMemo(()=>getSectionDimensions(activeSheet.placed,boardSketch.axis,activeSheet.w,activeSheet.h,Number(margin)||0),[activeSheet,boardSketch.axis,margin]);
+  const activeSectionDimensions=useMemo(()=>getSectionDimensions(activeSheet.placed,boardSketch.axis),[activeSheet,boardSketch.axis,margin]);
 
 
 
@@ -276,21 +271,12 @@ export default function RozrysPage() {
                 {!activeCallouts[i] && <text x={p.x+(p.rotated?p.a:p.b)/2} y={p.y+(p.rotated?p.b:p.a)/2} transform={`rotate(${(p.rotated?p.b:p.a)>(p.rotated?p.a:p.b)?-90:0} ${p.x+(p.rotated?p.a:p.b)/2} ${p.y+(p.rotated?p.b:p.a)/2})`} textAnchor="middle" dominantBaseline="middle" fontSize={Math.min(34,Math.max(18,Math.min(p.a,p.b)*.18))} fontWeight="700" fill="#243b58">{p.a} × {p.b}{p.rotated?" ↻":""}</text>}{activeCallouts[i] && <g><path d={`M${activeCallouts[i]!.x+activeCallouts[i]!.w/2} ${activeCallouts[i]!.y+activeCallouts[i]!.h/2} L${activeCallouts[i]!.anchorX} ${activeCallouts[i]!.anchorY}`} stroke="#243b58" strokeWidth="5" fill="none"/><rect x={activeCallouts[i]!.x} y={activeCallouts[i]!.y} width={activeCallouts[i]!.w} height={activeCallouts[i]!.h} rx="9" fill="#fff" stroke="#244d7c" strokeWidth="4"/><text x={activeCallouts[i]!.x+activeCallouts[i]!.w/2} y={activeCallouts[i]!.y+activeCallouts[i]!.h/2} textAnchor="middle" dominantBaseline="middle" fontSize="30" fontWeight="800" fill="#172b45">{activeCallouts[i]!.text}</text></g>}
               </g>)}
               {activeSectionDimensions.map((d,i)=>{
-                const mid=(d.start+d.end)/2;
+                const mid=(activeSheet.placed.filter(p=>Math.round((boardSketch.axis==="horizontal"?p.y:p.x)*10)/10===Math.round((boardSketch.axis==="horizontal"?activeSheet.placed[0]?.y:activeSheet.placed[0]?.x)*10)/10)[0]?.y ?? 0);
                 return <g key={`section-dim-${i}`} pointerEvents="none">
-                  {boardSketch.axis==="horizontal" ? <>
-                    <line x1="-70" y1={d.start} x2="-70" y2={d.end} stroke="#173b66" strokeWidth="1.5" markerStart="url(#kim-dim-arrow)" markerEnd="url(#kim-dim-arrow)"/>
-                    <text x="-88" y={mid} transform={`rotate(-90 -88 ${mid})`} textAnchor="middle" fontSize="17" fontWeight="700" fill="#173b66" stroke="#fff" strokeWidth="3" paintOrder="stroke">Najdłuższa: {d.longest} mm</text>
-                    <line x1="-185" y1={d.start} x2="-185" y2={d.end} stroke="#347bb8" strokeWidth="1.5" markerStart="url(#kim-dim-arrow)" markerEnd="url(#kim-dim-arrow)"/>
-                    <text x="-202" y={mid} transform={`rotate(-90 -202 ${mid})`} textAnchor="middle" fontSize="15" fontWeight="700" fill="#245f91" stroke="#fff" strokeWidth="3" paintOrder="stroke">Sekcja: {d.section} mm</text>
-                  </> : <>
-                    <line x1={d.start} y1="-70" x2={d.end} y2="-70" stroke="#173b66" strokeWidth="1.5" markerStart="url(#kim-dim-arrow)" markerEnd="url(#kim-dim-arrow)"/>
-                    <text x={mid} y="-88" textAnchor="middle" fontSize="17" fontWeight="700" fill="#173b66" stroke="#fff" strokeWidth="3" paintOrder="stroke">Najdłuższa: {d.longest} mm</text>
-                    <line x1={d.start} y1="-185" x2={d.end} y2="-185" stroke="#347bb8" strokeWidth="1.5" markerStart="url(#kim-dim-arrow)" markerEnd="url(#kim-dim-arrow)"/>
-                    <text x={mid} y="-202" textAnchor="middle" fontSize="15" fontWeight="700" fill="#245f91" stroke="#fff" strokeWidth="3" paintOrder="stroke">Sekcja: {d.section} mm</text>
-                  </>}
+                  {boardSketch.axis==="horizontal" ? <text x="-88" y={activeSheet.placed.filter(p=>Math.round(p.y*10)/10===Math.round((activeSheet.placed.find(q=>Math.round(q.y*10)/10>=0)?.y??0)*10)/10)[i]?.y ?? 0} transform={`rotate(-90 -88 ${activeSheet.placed[i]?.y ?? 0})`} textAnchor="middle" fontSize="17" fontWeight="700" fill="#173b66" stroke="#fff" strokeWidth="3" paintOrder="stroke">Najdłuższa: {d.longest} mm</text> : <text x={(activeSheet.placed[i]?.x ?? 0)} y="-88" textAnchor="middle" fontSize="17" fontWeight="700" fill="#173b66" stroke="#fff" strokeWidth="3" paintOrder="stroke">Najdłuższa: {d.longest} mm</text>}
                 </g>;
               })}
+              {Number(margin)>0 && <text x={boardSketch.axis==="horizontal"?-205:12} y={boardSketch.axis==="horizontal"?-12:-205} transform={boardSketch.axis==="horizontal"?"rotate(-90 -205 -12)":undefined} textAnchor="middle" fontSize="13" fontWeight="700" fill="#245f91" stroke="#fff" strokeWidth="3" paintOrder="stroke">Margines od krawędzi: {margin} mm</text>}
               {getRowDimensionTargets(activeSheet.placed).map((d,i)=><g key={`row-dim-${i}`} pointerEvents="none">
                 <line x1={d.x+18} y1={d.y+d.h-22} x2={d.x+d.w-18} y2={d.y+d.h-22} stroke="#173b66" strokeWidth="3" markerStart="url(#kim-dim-arrow)" markerEnd="url(#kim-dim-arrow)"/>
                 <text x={d.x+d.w/2} y={d.y+d.h-29} textAnchor="middle" fontSize={Math.min(25,Math.max(15,d.w*.055))} fontWeight="800" fill="#173b66" stroke="#fff" strokeWidth="5" paintOrder="stroke">{d.horizontalLabel}</text>
@@ -315,22 +301,18 @@ export default function RozrysPage() {
           <svg className="print-board" viewBox={boardSketch.axis==="vertical" ? `0 -230 ${sheet.w} ${sheet.h+230}` : `-230 0 ${sheet.w+230} ${sheet.h}`} preserveAspectRatio="xMidYMid meet" role="img" aria-label={`Rozkrój arkusza ${si+1}`}>
             <defs><marker id={`print-dim-arrow-${si}`} markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto-start-reverse"><path d="M0 0 L6 3 L0 6" fill="none" stroke="#173b66" strokeWidth=".8"/></marker><pattern id={`print-grain-${si}`} width="100" height="180" patternUnits="userSpaceOnUse"><path d="M20 0 C4 50 35 110 14 180 M62 0 C45 55 78 120 55 180" fill="none" stroke="#96764d" strokeOpacity=".22" strokeWidth="3"/></pattern></defs>
             <rect width={sheet.w} height={sheet.h} fill="#f3ead8" stroke="#67583f" strokeWidth="5"/><rect width={sheet.w} height={sheet.h} fill={`url(#print-grain-${si})`}/>
-            {getSectionDimensions(sheet.placed,boardSketch.axis,sheet.w,sheet.h,Number(margin)||0).map((d,i)=>{
-              const mid=(d.start+d.end)/2;
-              return <g key={`print-section-dim-${i}`}>
-                {boardSketch.axis==="horizontal" ? <>
-                  <line x1="-65" y1={d.start} x2="-65" y2={d.end} stroke="#173b66" strokeWidth="2.5" markerStart={`url(#print-dim-arrow-${si})`} markerEnd={`url(#print-dim-arrow-${si})`}/>
-                  <text x="-82" y={mid} transform={`rotate(-90 -82 ${mid})`} textAnchor="middle" fontSize="21" fontWeight="700" fill="#173b66" stroke="#fff" strokeWidth="4" paintOrder="stroke">Najdłuższa: {d.longest} mm</text>
-                  <line x1="-190" y1={d.start} x2="-190" y2={d.end} stroke="#2875ad" strokeWidth="2.5" markerStart={`url(#print-dim-arrow-${si})`} markerEnd={`url(#print-dim-arrow-${si})`}/>
-                  <text x="-207" y={mid} transform={`rotate(-90 -207 ${mid})`} textAnchor="middle" fontSize="19" fontWeight="700" fill="#245f91" stroke="#fff" strokeWidth="4" paintOrder="stroke">Sekcja: {d.section} mm</text>
-                </> : <>
-                  <line x1={d.start} y1="-65" x2={d.end} y2="-65" stroke="#173b66" strokeWidth="2.5" markerStart={`url(#print-dim-arrow-${si})`} markerEnd={`url(#print-dim-arrow-${si})`}/>
-                  <text x={mid} y="-82" textAnchor="middle" fontSize="21" fontWeight="700" fill="#173b66" stroke="#fff" strokeWidth="4" paintOrder="stroke">Najdłuższa: {d.longest} mm</text>
-                  <line x1={d.start} y1="-190" x2={d.end} y2="-190" stroke="#2875ad" strokeWidth="2.5" markerStart={`url(#print-dim-arrow-${si})`} markerEnd={`url(#print-dim-arrow-${si})`}/>
-                  <text x={mid} y="-207" textAnchor="middle" fontSize="19" fontWeight="700" fill="#245f91" stroke="#fff" strokeWidth="4" paintOrder="stroke">Sekcja: {d.section} mm</text>
-                </>}
+            {getSectionDimensions(sheet.placed,boardSketch.axis).map((d,i)=>{
+              const groups = new Map<number, PlacedPart[]>();
+              sheet.placed.forEach(p=>{const key=Math.round((boardSketch.axis==="horizontal"?p.y:p.x)*10)/10;groups.set(key,[...(groups.get(key)??[]),p]);});
+              const items=[...groups.values()][i]??[];
+              const pos=items[0];
+              return <g key={`print-group-dim-${i}`}>
+                {boardSketch.axis==="horizontal"
+                  ? <text x="-82" y={(pos?.y??0)+20} transform={`rotate(-90 -82 ${(pos?.y??0)+20})`} textAnchor="middle" fontSize="21" fontWeight="700" fill="#173b66" stroke="#fff" strokeWidth="4" paintOrder="stroke">Najdłuższa: {d.longest} mm</text>
+                  : <text x={(pos?.x??0)+20} y="-82" textAnchor="middle" fontSize="21" fontWeight="700" fill="#173b66" stroke="#fff" strokeWidth="4" paintOrder="stroke">Najdłuższa: {d.longest} mm</text>}
               </g>;
             })}
+            {Number(margin)>0 && <text x={boardSketch.axis==="horizontal"?-207:12} y={boardSketch.axis==="horizontal"?-12:-207} transform={boardSketch.axis==="horizontal"?"rotate(-90 -207 -12)":undefined} textAnchor="middle" fontSize="17" fontWeight="700" fill="#245f91" stroke="#fff" strokeWidth="4" paintOrder="stroke">Margines od krawędzi: {margin} mm</text>}
             {sheet.placed.map((p,i)=><g key={i}>
               <rect x={p.x} y={p.y} width={p.rotated?p.a:p.b} height={p.rotated?p.b:p.a} fill={partColor} stroke="#263b55" strokeWidth="5"/>
               {p.edgeA>0&&<path d={p.rotated?(p.edgeA===1?`M${p.x+4} ${p.y+5} H${p.x+p.a-4}`:`M${p.x+4} ${p.y+5} H${p.x+p.a-4} M${p.x+4} ${p.y+p.b-5} H${p.x+p.a-4}`):(p.edgeA===1?`M${p.x+5} ${p.y+4} V${p.y+p.a-4}`:`M${p.x+5} ${p.y+4} V${p.y+p.a-4} M${p.x+p.b-5} ${p.y+4} V${p.y+p.a-4}`)} stroke="#c58b22" strokeWidth="12" fill="none"/>}
