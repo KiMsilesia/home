@@ -284,7 +284,7 @@ export default function RozrysPage() {
                     : <text x={cx} y="-88" textAnchor="middle" fontSize="17" fontWeight="700" fill="#173b66" stroke="#fff" strokeWidth="3" paintOrder="stroke">Najdłuższa: {d.longest} mm</text>}
                 </g>;
               })}
-              {Number(margin)>0 && <text x={boardSketch.axis==="horizontal"?-205:12} y={boardSketch.axis==="horizontal"?-12:-205} transform={boardSketch.axis==="horizontal"?"rotate(-90 -205 -12)":undefined} textAnchor="middle" fontSize="13" fontWeight="700" fill="#245f91" stroke="#fff" strokeWidth="3" paintOrder="stroke">Margines od krawędzi: {margin} mm</text>}
+              {Number(margin)>0 && <text x={boardSketch.axis==="horizontal"?-205:activeSheet.w/2} y={boardSketch.axis==="horizontal"?140:-205} transform={boardSketch.axis==="horizontal"?"rotate(-90 -205 140)":undefined} textAnchor="middle" fontSize="13" fontWeight="700" fill="#245f91" stroke="#fff" strokeWidth="3" paintOrder="stroke">Margines od krawędzi: {margin} mm</text>}
               {getRowDimensionTargets(activeSheet.placed).map((d,i)=><g key={`row-dim-${i}`} pointerEvents="none">
                 <line x1={d.x+18} y1={d.y+d.h-22} x2={d.x+d.w-18} y2={d.y+d.h-22} stroke="#173b66" strokeWidth="3" markerStart="url(#kim-dim-arrow)" markerEnd="url(#kim-dim-arrow)"/>
                 <text x={d.x+d.w/2} y={d.y+d.h-29} textAnchor="middle" fontSize={Math.min(25,Math.max(15,d.w*.055))} fontWeight="800" fill="#173b66" stroke="#fff" strokeWidth="5" paintOrder="stroke">{d.horizontalLabel}</text>
@@ -318,7 +318,7 @@ export default function RozrysPage() {
                   : <text x={cx} y="-82" textAnchor="middle" fontSize="21" fontWeight="700" fill="#173b66" stroke="#fff" strokeWidth="4" paintOrder="stroke">Najdłuższa: {d.longest} mm</text>}
               </g>;
             })}
-            {Number(margin)>0 && <text x={boardSketch.axis==="horizontal"?-207:12} y={boardSketch.axis==="horizontal"?-12:-207} transform={boardSketch.axis==="horizontal"?"rotate(-90 -207 -12)":undefined} textAnchor="middle" fontSize="17" fontWeight="700" fill="#245f91" stroke="#fff" strokeWidth="4" paintOrder="stroke">Margines od krawędzi: {margin} mm</text>}
+            {Number(margin)>0 && <text x={boardSketch.axis==="horizontal"?-207:sheet.w/2} y={boardSketch.axis==="horizontal"?140:-207} transform={boardSketch.axis==="horizontal"?"rotate(-90 -207 140)":undefined} textAnchor="middle" fontSize="17" fontWeight="700" fill="#245f91" stroke="#fff" strokeWidth="4" paintOrder="stroke">Margines od krawędzi: {margin} mm</text>}
             {sheet.placed.map((p,i)=><g key={i}>
               <rect x={p.x} y={p.y} width={p.rotated?p.a:p.b} height={p.rotated?p.b:p.a} fill={partColor} stroke="#263b55" strokeWidth="5"/>
               {p.edgeA>0&&<path d={p.rotated?(p.edgeA===1?`M${p.x+4} ${p.y+5} H${p.x+p.a-4}`:`M${p.x+4} ${p.y+5} H${p.x+p.a-4} M${p.x+4} ${p.y+p.b-5} H${p.x+p.a-4}`):(p.edgeA===1?`M${p.x+5} ${p.y+4} V${p.y+p.a-4}`:`M${p.x+5} ${p.y+4} V${p.y+p.a-4} M${p.x+p.b-5} ${p.y+4} V${p.y+p.a-4}`)} stroke="#c58b22" strokeWidth="12" fill="none"/>}
