@@ -298,9 +298,12 @@ export default function RozrysPage() {
         @media print{
           @page{size:A4 portrait;margin:0}
           html,body{width:210mm!important;height:auto!important;margin:0!important;padding:0!important;background:#fff!important}
-          body *{visibility:hidden!important}
-          .print-layout,.print-layout *{visibility:visible!important}
+          body *{visibility:visible!important}
+          body>div>main>header{display:none!important}
+          body>div>main>div{display:contents!important}
+          body>div>main>div>*:not(.print-layout){display:none!important}
           .print-layout{display:block!important;position:static!important;left:auto!important;top:auto!important;width:210mm!important;margin:0!important;padding:0!important}
+          .print-layout *{visibility:visible!important}
           .print-sheet{box-sizing:border-box;width:210mm;height:297mm;padding:7mm;page-break-after:always;break-after:page;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:0;overflow:hidden;color:#17243a;font:9px Arial,sans-serif}
           .print-heading{grid-area:heading}
           .print-board{grid-area:board}
