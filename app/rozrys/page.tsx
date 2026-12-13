@@ -158,6 +158,13 @@ export default function RozrysPage() {
   const rotationAllowedForPlan=allowRotate && method==="economic";
   const boardSketch=useMemo(()=>buildCutPlan(parts,stock,Number(thickness),Number(kerf),Number(margin),rotationAllowedForPlan,method,sortMode),[parts,stock,kerf,margin,rotationAllowedForPlan,method,sortMode,calcVersion]);
   const activeSheet=boardSketch.sheetPlans[Math.min(selectedSheet,Math.max(0,boardSketch.sheetPlans.length-1))]??{w:boardSketch.w,h:boardSketch.h,placed:[]};
+  const activeBoardArea=activeSheet.w*activeSheet.h;
+  const activePartsArea=activeSheet.placed.reduce((sum,p)=>sum+(p.rotated?p.a*p.b:p.a*p.b),0);
+  const activeWasteArea=Math.max(0,activeBoardArea-activePartsArea);
+  const activePartsPercent=activeBoardArea>0?activePartsArea/activeBoardArea*100:0;
+  const activeWastePercent=activeBoardArea>0?activeWasteArea/activeBoardArea*100:0;
+  const areaM2=(value:number)=>(value/1e6).toFixed(3);
+
   const activeCallouts=useMemo(()=>buildDimensionCallouts(activeSheet.placed,activeSheet.w,activeSheet.h),[activeSheet]);
   const activeSectionDimensions=useMemo(()=>getSectionDimensions(activeSheet.placed,boardSketch.axis),[activeSheet,boardSketch.axis,margin]);
 
@@ -260,6 +267,22 @@ export default function RozrysPage() {
         </div>
         <p style={{color:"#718098",fontSize:13,lineHeight:1.5}}>Formatki są pokazane w proporcjach wymiarowych: A (długość) biegnie pionowo zgodnie ze słojami, B (szerokość) poziomo. Złote krawędzie oznaczają obrzeża A (wzdłuż boków długości A), niebieskie – obrzeża B. Obrót: {rotationAllowedForPlan?"dozwolony w optymalizacji ekonomicznej":"zablokowany"}.</p>
 <div style={{display:"flex",gap:7,flexWrap:"wrap",margin:"12px 0 14px"}}>{boardSketch.sheetPlans.map((s,i)=><button key={i} onClick={()=>setSelectedSheet(i)} style={{border:selectedSheet===i?"2px solid #1d4f91":"1px solid #d6deea",background:selectedSheet===i?"#e8f0fb":"#fff",color:"#18365f",borderRadius:8,padding:"8px 12px",fontWeight:700,cursor:"pointer"}}>Arkusz {i+1} <span style={{fontWeight:400,color:"#62718a"}}>• {s.w}×{s.h} • {s.placed.length} form.</span></button>)}</div>\n        <div style={{display:"grid",gridTemplateColumns:"minmax(0,1fr)",gap:16,alignItems:"start"}}>
+          <div style={{background:"#fff",border:"1px solid #dbe3ee",borderRadius:12,padding:"13px 15px",marginBottom:12}}>
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,flexWrap:"wrap",marginBottom:9}}>
+              <strong style={{fontSize:14,color:"#18365f"}}>Wykorzystanie arkusza {Math.min(selectedSheet+1,boardSketch.sheetPlans.length)}</strong>
+              <span style={{fontSize:12,color:"#62718a"}}>Powierzchnia całkowita: {areaM2(activeBoardArea)} m²</span>
+            </div>
+            <div role="img" aria-label={`Wykorzystanie arkusza: formatki ${activePartsPercent.toFixed(1)} procent, pozostała powierzchnia ${activeWastePercent.toFixed(1)} procent`} style={{height:18,display:"flex",overflow:"hidden",borderRadius:20,background:"#e8edf3",boxShadow:"inset 0 0 0 1px #d5deea"}}>
+              <div style={{width:`${Math.min(100,activePartsPercent)}%`,background:"#347bb8",transition:"width .2s"}}/>
+              <div style={{width:`${Math.min(100,activeWastePercent)}%`,background:"#e5b65c",transition:"width .2s"}}/>
+            </div>
+            <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(150px,1fr))",gap:10,marginTop:11}}>
+              <div style={{display:"flex",alignItems:"center",gap:8}}><span style={{width:11,height:11,borderRadius:3,background:"#347bb8",flexShrink:0}}/><div><div style={{fontSize:11,color:"#718098"}}>Powierzchnia formatek</div><strong style={{fontSize:17,color:"#18365f"}}>{activePartsPercent.toFixed(1)}% · {areaM2(activePartsArea)} m²</strong></div></div>
+              <div style={{display:"flex",alignItems:"center",gap:8}}><span style={{width:11,height:11,borderRadius:3,background:"#e5b65c",flexShrink:0}}/><div><div style={{fontSize:11,color:"#718098"}}>Odpad / rzaz / margines</div><strong style={{fontSize:17,color:"#18365f"}}>{activeWastePercent.toFixed(1)}% · {areaM2(activeWasteArea)} m²</strong></div></div>
+              <div><div style={{fontSize:11,color:"#718098"}}>Liczba formatek na arkuszu</div><strong style={{fontSize:17,color:"#18365f"}}>{activeSheet.placed.length} szt.</strong></div>
+            </div>
+            <div style={{fontSize:10,color:"#8290a3",marginTop:8,lineHeight:1.4}}>Pozostała powierzchnia jest wyliczana jako różnica pola arkusza i pól formatek. Obejmuje łącznie odpady, rzaz, marginesy i niewykorzystane fragmenty — nie jest to osobny pomiar samego odpadu.</div>
+          </div>
           <div style={{background:"#edf1f6",borderRadius:12,padding:12,display:"flex",justifyContent:"center",overflow:"hidden"}}>
             <svg viewBox={`-300 -300 ${activeSheet.w+300} ${activeSheet.h+300}`} role="img" aria-label="Poglądowy arkusz płyty z formatkami i wymiarami sekcji cięcia" style={{width:"100%",maxWidth:1100,height:"auto",maxHeight:900,filter:"drop-shadow(0 7px 9px #152b451f)"}}>
               <defs>
