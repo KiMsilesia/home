@@ -103,14 +103,13 @@ function buildCutPlan(parts:Part[], stock:StockSheet[], thickness:number, kerf:n
   const run=(axis:"horizontal"|"vertical")=>{
     const sheets:{w:number;h:number;placed:PlacedPart[];x:number;y:number;band:number;depth:number}[]=[];
     const items=parts.flatMap(p=>Array.from({length:Math.max(0,p.qty)},()=>({...p})));
-    const originalOrder = new Map(items.map((p,i)=>[p.id+"-"+i,i]));
     items.sort((p,q)=>{
       if(sortMode==="area") return q.a*q.b-p.a*p.b || Math.max(q.a,q.b)-Math.max(p.a,p.b) || q.a-p.a;
       if(sortMode==="a") return q.a-p.a || q.b-p.b;
       if(sortMode==="b") return q.b-p.b || q.a-p.a;
       if(sortMode==="longest") return Math.max(q.a,q.b)-Math.max(p.a,p.b) || q.a*q.b-p.a*p.b;
       if(sortMode==="axis") return axis==="horizontal"?(q.a-p.a||q.b-p.b):(q.b-p.b||q.a-p.a);
-      return (originalOrder.get(p.id+"-"+items.indexOf(p))??0)-(originalOrder.get(q.id+"-"+items.indexOf(q))??0);
+      return 0;
     });
     let nextStock=0,overflow=0;
     const openSheet=()=>{if(nextStock>=available.length)return -1;const z=available[nextStock++];sheets.push({w:z.w,h:z.h,placed:[],x:Math.max(0,margin),y:Math.max(0,margin),band:0,depth:0});return sheets.length-1;};
