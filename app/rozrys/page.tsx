@@ -160,7 +160,7 @@ export default function RozrysPage() {
   return <main style={{ minHeight: "100vh", background: "#f3f6fb", color: "#17243a", fontFamily: "Arial, sans-serif" }}>
     <header style={{ background: "#101f3d", color: "white", padding: "18px clamp(18px,4vw,54px)", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
       <div style={{display:"flex",alignItems:"center",gap:22,minWidth:0}}>
-        <img src="/home/assets/logo-kim-silesia-bialy.png" alt="KiM Silesia" style={{width:176,height:"auto",maxWidth:"34vw",display:"block",flexShrink:0}} />
+        <img src="/home/assets/logo-kim-silesia-bialy.png" alt="KiM Silesia" style={{width:176,height:"auto",maxWidth:"34vw",display:"block",flexShrink:0,filter:"brightness(0) invert(1)"}} />
         <div style={{borderLeft:"1px solid #496184",paddingLeft:20,minWidth:0}}>
           <div style={{fontSize:11,letterSpacing:".2em",color:"#9db4d8",fontWeight:700}}>NARZĘDZIA PRODUKCYJNE</div>
           <div style={{fontSize:26,fontWeight:800,marginTop:4,whiteSpace:"nowrap"}}>KiM ROZRYS <span style={{color:"#76a9ed"}}>/</span> Rozkrój płyt</div>
@@ -320,7 +320,7 @@ export default function RozrysPage() {
           .print-sheet:last-child{page-break-after:auto;break-after:auto}
           .print-heading{min-height:0;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #9aa8b8;padding:1mm 0 1.5mm;font-size:8px;line-height:1.1}
           .print-brand{display:flex;align-items:center;gap:3mm;min-width:0}
-          .print-brand img{display:block;width:30mm;height:8mm;object-fit:contain;object-position:left center}
+          .print-brand img{display:block;width:30mm;height:8mm;object-fit:contain;object-position:left center;filter:brightness(0) invert(1)}
           .print-brand-title{display:flex;flex-direction:column;gap:.5mm;color:#17243a}
           .print-brand-title strong{font-size:13px;letter-spacing:.08em;font-weight:800}
           .print-brand-title span{font-size:7px;letter-spacing:.08em;font-weight:700;color:#526780}
