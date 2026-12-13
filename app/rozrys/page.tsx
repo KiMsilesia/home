@@ -275,7 +275,7 @@ export default function RozrysPage() {
       </section>
 
       <section className="print-layout" aria-label="Karty produkcyjne do druku">
-        {boardSketch.sheetPlans.map((sheet,si)=><article className="print-sheet" key={si}>
+        {boardSketch.sheetPlans.map((sheet,si)=><article className={`print-sheet${sheet.w / sheet.h < 0.58 ? " print-sheet--narrow" : ""}`} key={si}>
           <div className="print-heading"><div className="print-brand"><img src="/home/assets/logo-kim-silesia-bialy.png" alt="KiM Silesia" /><div className="print-brand-title"><strong>KiM ROZRYS</strong><span>KARTA PRODUKCYJNA • ROZKRÓJ PŁYT</span><small>Arkusz {si+1} z {boardSketch.sheets} • Materiał {thickness} mm • Rozkrój {method==="economic"?"ekonomiczny":method==="horizontal"?"poziomy":"pionowy"}</small></div></div><strong className="print-sheet-size">{sheet.w} × {sheet.h} mm</strong></div>
           <svg className="print-board" viewBox={`0 0 ${sheet.w} ${sheet.h}`} role="img" aria-label={`Rozkrój arkusza ${si+1}`}>
             <defs><pattern id={`print-grain-${si}`} width="100" height="180" patternUnits="userSpaceOnUse"><path d="M20 0 C4 50 35 110 14 180 M62 0 C45 55 78 120 55 180" fill="none" stroke="#96764d" strokeOpacity=".22" strokeWidth="3"/></pattern></defs>
@@ -302,6 +302,17 @@ export default function RozrysPage() {
           .print-layout,.print-layout *{visibility:visible!important}
           .print-layout{display:block!important;position:static!important;left:auto!important;top:auto!important;width:210mm!important;margin:0!important;padding:0!important}
           .print-sheet{box-sizing:border-box;width:210mm;height:297mm;padding:7mm;page-break-after:always;break-after:page;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:0;overflow:hidden;color:#17243a;font:9px Arial,sans-serif}
+          .print-heading{grid-area:heading}
+          .print-board{grid-area:board}
+          .print-footer{grid-area:footer}
+          .print-parts{grid-area:parts}
+          .print-sheet:not(.print-sheet--narrow){grid-template-areas:"heading" "board" "footer" "parts"}
+          .print-sheet--narrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"heading heading" "board parts" "footer footer";column-gap:3mm}
+          .print-sheet--narrow .print-board{width:100%;height:100%;max-height:100%;align-self:center}
+          .print-sheet--narrow .print-parts{width:100%;align-self:start;margin-top:0;font-size:6.5px;line-height:1.05}
+          .print-sheet--narrow .print-parts th,.print-sheet--narrow .print-parts td{padding:.45mm .5mm;height:2.7mm}
+          .print-sheet--narrow .print-parts th{font-size:6px}
+          .print-sheet--narrow .print-edge-symbol{font-size:9px}
           .print-sheet:last-child{page-break-after:auto;break-after:auto}
           .print-heading{min-height:0;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #9aa8b8;padding:1mm 0 1.5mm;font-size:8px;line-height:1.1}
           .print-brand{display:flex;align-items:center;gap:3mm;min-width:0}
