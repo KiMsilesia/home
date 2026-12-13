@@ -155,6 +155,53 @@ export default function RozrysPage() {
   const activeSheet=boardSketch.sheetPlans[Math.min(selectedSheet,Math.max(0,boardSketch.sheetPlans.length-1))]??{w:boardSketch.w,h:boardSketch.h,placed:[]};
   const activeCallouts=useMemo(()=>buildDimensionCallouts(activeSheet.placed,activeSheet.w,activeSheet.h),[activeSheet]);
 
+  const printProductionCards=()=>{
+    const source=document.querySelector(".print-layout");
+    if(!source || !source.children.length){window.alert("Brak kart produkcyjnych do wydruku.");return;}
+    const popup=window.open("","_blank","noopener,noreferrer");
+    if(!popup){window.alert("Przeglądarka zablokowała nowe okno. Zezwól na wyskakujące okna dla tej strony i spróbuj ponownie.");return;}
+    const printCss=`
+      @page{size:A4 portrait;margin:0}
+      *{box-sizing:border-box}
+      html,body{margin:0;padding:0;width:210mm;background:#fff;color:#17243a;font-family:Arial,sans-serif}
+      .print-sheet{width:210mm;height:297mm;padding:7mm;page-break-after:always;break-after:page;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;overflow:hidden;font:9px Arial,sans-serif}
+      .print-sheet:last-child{page-break-after:auto;break-after:auto}
+      .print-heading{grid-area:heading;min-height:0;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #9aa8b8;padding:1mm 0 1.5mm;font-size:8px;line-height:1.1}
+      .print-brand{display:flex;align-items:center;gap:3mm;min-width:0}
+      .print-brand img{display:block;width:30mm;height:8mm;object-fit:contain;object-position:left center}
+      .print-brand-title{display:flex;flex-direction:column;gap:.5mm;color:#17243a}
+      .print-brand-title strong{font-size:13px;letter-spacing:.08em;font-weight:800}
+      .print-brand-title span{font-size:7px;letter-spacing:.08em;font-weight:700;color:#526780}
+      .print-brand-title small{font-size:6px;margin-top:.3mm;color:#526780}
+      .print-sheet-size{font-size:9px;white-space:nowrap}
+      .print-board{grid-area:board;display:block;box-sizing:border-box;width:100%;height:100%;min-width:0;min-height:0;max-width:none;max-height:none;object-fit:contain;margin:0 auto}
+      .print-footer{grid-area:footer;display:flex;justify-content:space-between;border-top:.5px solid #cbd5e1;padding:.7mm 0;font-size:6px;line-height:1.1}
+      .print-parts{grid-area:parts;border-collapse:collapse;table-layout:fixed;width:100%;font-size:8px;line-height:1.15;margin-top:1mm}
+      .print-parts th,.print-parts td{border:.7px solid #aeb9c7;padding:.7mm 1mm;text-align:center;height:3.2mm}
+      .print-parts th{background:#eef2f6;font-weight:700;font-size:7.5px;color:#344b68}
+      .print-parts tbody tr:nth-child(even){background:#f7f9fc}
+      .print-parts th:nth-child(1){width:7%}
+      .print-parts th:nth-child(2),.print-parts th:nth-child(4){width:13%}
+      .print-parts th:nth-child(3),.print-parts th:nth-child(5){width:14%}
+      .print-parts th:nth-child(6){width:39%}
+      .print-part-no{font-weight:800;color:#173b66}
+      .print-note{text-align:left!important;padding-left:1.5mm!important;white-space:normal;overflow-wrap:anywhere;font-size:7px}
+      .print-edge-symbol{font-family:Arial,sans-serif;font-size:12px;font-weight:900;letter-spacing:1px;color:#173b66}
+      .print-sheet:not(.print-sheet--narrow){grid-template-areas:"heading" "board" "footer" "parts"}
+      .print-sheet--narrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"heading heading" "board parts" "footer footer";column-gap:3mm}
+      .print-sheet--narrow .print-board{width:100%;height:100%;max-height:100%;align-self:center}
+      .print-sheet--narrow .print-parts{width:100%;align-self:start;margin-top:0;font-size:6.5px;line-height:1.05}
+      .print-sheet--narrow .print-parts th,.print-sheet--narrow .print-parts td{padding:.45mm .5mm;height:2.7mm}
+      .print-sheet--narrow .print-parts th{font-size:6px}
+      .print-sheet--narrow .print-edge-symbol{font-size:9px}
+      @media screen{body{margin:12px auto;box-shadow:0 0 0 1px #ddd}.print-sheet{margin:0 auto 12px}}
+    `;
+    popup.document.open();
+    popup.document.write('<!doctype html><html lang="pl"><head><meta charset="utf-8"><title>KiM Rozrys — karty produkcyjne</title><style>'+printCss+'</style></head><body>'+source.innerHTML+'</body></html>');
+    popup.document.close();
+    popup.onload=()=>{popup.focus();popup.print();};
+  };
+
   return <main style={{ minHeight: "100vh", background: "#f3f6fb", color: "#17243a", fontFamily: "Arial, sans-serif" }}>
     <header style={{ background: "#101f3d", color: "white", padding: "18px clamp(18px,4vw,54px)", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
       <div style={{display:"flex",alignItems:"center",gap:22,minWidth:0}}>
@@ -234,7 +281,7 @@ export default function RozrysPage() {
       <section style={{ marginTop: 18, background: "white", border: "1px solid #e0e7f0", borderRadius: 15, padding: 20 }}>
         <div style={{ display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,flexWrap:"wrap" }}>
           <div><div style={{color:"#6680a5",fontSize:11,fontWeight:800,letterSpacing:".1em"}}>WIDOK GRAFICZNY</div><h2 style={{margin:"4px 0 0",fontSize:19}}>Wynik optymalizacji – podgląd arkuszy</h2></div>
-          <div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap"}}><span style={{background:"#e6f4eb",color:"#256341",padding:"7px 11px",borderRadius:20,fontSize:12,fontWeight:700}}>WYNIK PRZELICZENIA</span><button onClick={()=>window.print()} style={{background:"#fff",color:"#1d4f91",border:"1px solid #9bb5d5",borderRadius:8,padding:"9px 14px",fontWeight:700,cursor:"pointer"}}>▤ Drukuj / Zapisz PDF</button><button onClick={()=>setCalcVersion(v=>v+1)} style={{background:"#1d4f91",color:"#fff",border:0,borderRadius:8,padding:"9px 14px",fontWeight:700,cursor:"pointer"}}>⟳ Przelicz ponownie</button></div>
+          <div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap"}}><span style={{background:"#e6f4eb",color:"#256341",padding:"7px 11px",borderRadius:20,fontSize:12,fontWeight:700}}>WYNIK PRZELICZENIA</span><button onClick={printProductionCards} style={{background:"#fff",color:"#1d4f91",border:"1px solid #9bb5d5",borderRadius:8,padding:"9px 14px",fontWeight:700,cursor:"pointer"}}>▤ Drukuj / Zapisz PDF</button><button onClick={()=>setCalcVersion(v=>v+1)} style={{background:"#1d4f91",color:"#fff",border:0,borderRadius:8,padding:"9px 14px",fontWeight:700,cursor:"pointer"}}>⟳ Przelicz ponownie</button></div>
         </div>
         <p style={{color:"#718098",fontSize:13,lineHeight:1.5}}>Formatki są pokazane w proporcjach wymiarowych: A (długość) biegnie pionowo zgodnie ze słojami, B (szerokość) poziomo. Złote krawędzie oznaczają obrzeża A (wzdłuż boków długości A), niebieskie – obrzeża B. Obrót: {rotationAllowedForPlan?"dozwolony w optymalizacji ekonomicznej":"zablokowany"}.</p>
         <div style={{display:"flex",alignItems:"center",gap:9,flexWrap:"wrap",margin:"12px 0 14px",padding:"11px 12px",background:"#f3f6fa",borderRadius:10}}><strong style={{fontSize:12,color:"#526780",marginRight:3}}>Kolor formatki:</strong>{decorColors.map(d=><button key={d.name} type="button" title={d.name} aria-label={"Wybierz kolor "+d.name} onClick={()=>setPartColor(d.color)} style={{display:"flex",alignItems:"center",gap:6,border:partColor===d.color?"2px solid #1d4f91":"1px solid #cbd5e1",background:"#fff",borderRadius:7,padding:"5px 8px",cursor:"pointer",fontSize:11,fontWeight:700,color:"#34465f"}}><span style={{width:19,height:19,borderRadius:5,background:d.color,border:"1px solid #9aa5b1",display:"inline-block"}}/>{d.name}</button>)}<span style={{fontSize:11,color:"#8290a3"}}>Kolor poglądowy — nie określa rzeczywistego dekoru.</span></div><div style={{display:"flex",gap:7,flexWrap:"wrap",margin:"12px 0 14px"}}>{boardSketch.sheetPlans.map((s,i)=><button key={i} onClick={()=>setSelectedSheet(i)} style={{border:selectedSheet===i?"2px solid #1d4f91":"1px solid #d6deea",background:selectedSheet===i?"#e8f0fb":"#fff",color:"#18365f",borderRadius:8,padding:"8px 12px",fontWeight:700,cursor:"pointer"}}>Arkusz {i+1} <span style={{fontWeight:400,color:"#62718a"}}>• {s.w}×{s.h} • {s.placed.length} form.</span></button>)}</div>\n        <div style={{display:"grid",gridTemplateColumns:"minmax(0,1fr)",gap:16,alignItems:"start"}}>
