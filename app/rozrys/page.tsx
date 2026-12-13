@@ -163,8 +163,10 @@ export default function RozrysPage() {
     const printCss=`
       @page{size:A4 portrait;margin:0}
       *{box-sizing:border-box}
-      html,body{margin:0;padding:0;width:210mm;background:#fff;color:#17243a;font-family:Arial,sans-serif}
-      .print-sheet{width:210mm;height:297mm;padding:7mm;page-break-after:always;break-after:page;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;overflow:hidden;font:9px Arial,sans-serif}
+      html,body{margin:0!important;padding:0!important;width:210mm!important;background:#fff!important;color:#17243a;font-family:Arial,sans-serif}
+      .print-toolbar{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;background:#10213f;color:#fff;font:14px Arial,sans-serif}
+      .print-toolbar button{border:0;border-radius:7px;background:#fff;color:#173b66;padding:10px 16px;font-weight:700;cursor:pointer}
+      .print-sheet{box-sizing:border-box;width:210mm!important;height:297mm!important;min-height:297mm!important;margin:0!important;padding:7mm;page-break-after:always;break-after:page;page-break-inside:avoid;break-inside:avoid;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;overflow:hidden;font:9px Arial,sans-serif;background:#fff}
       .print-sheet:last-child{page-break-after:auto;break-after:auto}
       .print-heading{grid-area:heading;min-height:0;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #9aa8b8;padding:1mm 0 1.5mm;font-size:8px;line-height:1.1}
       .print-brand{display:flex;align-items:center;gap:3mm;min-width:0}
@@ -194,12 +196,21 @@ export default function RozrysPage() {
       .print-sheet--narrow .print-parts th,.print-sheet--narrow .print-parts td{padding:.45mm .5mm;height:2.7mm}
       .print-sheet--narrow .print-parts th{font-size:6px}
       .print-sheet--narrow .print-edge-symbol{font-size:9px}
-      @media screen{body{margin:12px auto;box-shadow:0 0 0 1px #ddd}.print-sheet{margin:0 auto 12px}}
+      @media screen{body{width:210mm!important;margin:12px auto!important;box-shadow:0 0 0 1px #ddd}.print-sheet{margin:0 auto 12px!important}}
+      @media print{.print-toolbar{display:none!important}html,body{width:210mm!important;margin:0!important;padding:0!important}.print-sheet{margin:0!important}}
     `;
-    popup.onload=()=>{popup.focus();popup.print();};
     popup.document.open();
-    popup.document.write('<!doctype html><html lang="pl"><head><meta charset="utf-8"><title>KiM Rozrys — karty produkcyjne</title><style>'+printCss+'</style></head><body>'+source.innerHTML+'</body></html>');
+    popup.document.write('<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KiM Rozrys — karty produkcyjne</title><style>'+printCss+'</style></head><body><div class="print-toolbar"><span>KiM Rozrys — '+source.children.length+' kart produkcyjnych. Wszystkie arkusze są poniżej, każdy na osobnej stronie.</span><button type="button" onclick="window.print()">Drukuj / Zapisz cały PDF</button></div>'+source.innerHTML+'</body></html>');
     popup.document.close();
+    const printWhenReady=async()=>{
+      const images=Array.from(popup.document.images);
+      await Promise.all(images.map(img=>img.complete?Promise.resolve():new Promise(resolve=>{img.onload=resolve;img.onerror=resolve;})));
+      if(popup.document.fonts?.ready) await popup.document.fonts.ready;
+      popup.focus();
+      setTimeout(()=>popup.print(),400);
+    };
+    popup.addEventListener("load",()=>{void printWhenReady();},{once:true});
+    if(popup.document.readyState==="complete") void printWhenReady();
   };
 
   return <main style={{ minHeight: "100vh", background: "#f3f6fb", color: "#17243a", fontFamily: "Arial, sans-serif" }}>
