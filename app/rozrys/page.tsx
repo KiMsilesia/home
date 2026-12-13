@@ -105,9 +105,14 @@ function getSectionDimensions(placed:PlacedPart[], axis:"horizontal"|"vertical")
     const key = Math.round((axis === "horizontal" ? p.y : p.x) * 10) / 10;
     groups.set(key, [...(groups.get(key) ?? []), p]);
   });
-  return [...groups.values()].map(items => ({
-    longest: Math.max(...items.map(p => axis === "horizontal" ? (p.rotated ? p.b : p.a) : (p.rotated ? p.a : p.b)))
-  }));
+  return [...groups.entries()].map(([start,items]) => {
+    const p = items.reduce((best,item) => {
+      const length = axis === "horizontal" ? (item.rotated ? item.b : item.a) : (item.rotated ? item.a : item.b);
+      const bestLength = axis === "horizontal" ? (best.rotated ? best.b : best.a) : (best.rotated ? best.a : best.b);
+      return length > bestLength ? item : best;
+    });
+    return {start,p,longest:Math.max(...items.map(item => axis === "horizontal" ? (item.rotated ? item.b : item.a) : (item.rotated ? item.a : item.b)))};
+  });
 }
 
 function buildCutPlan(parts:Part[], stock:StockSheet[], thickness:number, kerf:number, margin:number, allowRotate:boolean, method:string):CutPlan {
@@ -271,9 +276,12 @@ export default function RozrysPage() {
                 {!activeCallouts[i] && <text x={p.x+(p.rotated?p.a:p.b)/2} y={p.y+(p.rotated?p.b:p.a)/2} transform={`rotate(${(p.rotated?p.b:p.a)>(p.rotated?p.a:p.b)?-90:0} ${p.x+(p.rotated?p.a:p.b)/2} ${p.y+(p.rotated?p.b:p.a)/2})`} textAnchor="middle" dominantBaseline="middle" fontSize={Math.min(34,Math.max(18,Math.min(p.a,p.b)*.18))} fontWeight="700" fill="#243b58">{p.a} × {p.b}{p.rotated?" ↻":""}</text>}{activeCallouts[i] && <g><path d={`M${activeCallouts[i]!.x+activeCallouts[i]!.w/2} ${activeCallouts[i]!.y+activeCallouts[i]!.h/2} L${activeCallouts[i]!.anchorX} ${activeCallouts[i]!.anchorY}`} stroke="#243b58" strokeWidth="5" fill="none"/><rect x={activeCallouts[i]!.x} y={activeCallouts[i]!.y} width={activeCallouts[i]!.w} height={activeCallouts[i]!.h} rx="9" fill="#fff" stroke="#244d7c" strokeWidth="4"/><text x={activeCallouts[i]!.x+activeCallouts[i]!.w/2} y={activeCallouts[i]!.y+activeCallouts[i]!.h/2} textAnchor="middle" dominantBaseline="middle" fontSize="30" fontWeight="800" fill="#172b45">{activeCallouts[i]!.text}</text></g>}
               </g>)}
               {activeSectionDimensions.map((d,i)=>{
-                const mid=(activeSheet.placed.filter(p=>Math.round((boardSketch.axis==="horizontal"?p.y:p.x)*10)/10===Math.round((boardSketch.axis==="horizontal"?activeSheet.placed[0]?.y:activeSheet.placed[0]?.x)*10)/10)[0]?.y ?? 0);
+                const pw=d.p.rotated?d.p.a:d.p.b, ph=d.p.rotated?d.p.b:d.p.a;
+                const cx=d.p.x+pw/2, cy=d.p.y+ph/2;
                 return <g key={`section-dim-${i}`} pointerEvents="none">
-                  {boardSketch.axis==="horizontal" ? <text x="-88" y={activeSheet.placed.filter(p=>Math.round(p.y*10)/10===Math.round((activeSheet.placed.find(q=>Math.round(q.y*10)/10>=0)?.y??0)*10)/10)[i]?.y ?? 0} transform={`rotate(-90 -88 ${activeSheet.placed[i]?.y ?? 0})`} textAnchor="middle" fontSize="17" fontWeight="700" fill="#173b66" stroke="#fff" strokeWidth="3" paintOrder="stroke">Najdłuższa: {d.longest} mm</text> : <text x={(activeSheet.placed[i]?.x ?? 0)} y="-88" textAnchor="middle" fontSize="17" fontWeight="700" fill="#173b66" stroke="#fff" strokeWidth="3" paintOrder="stroke">Najdłuższa: {d.longest} mm</text>}
+                  {boardSketch.axis==="horizontal"
+                    ? <text x="-88" y={cy} transform={`rotate(-90 -88 ${cy})`} textAnchor="middle" fontSize="17" fontWeight="700" fill="#173b66" stroke="#fff" strokeWidth="3" paintOrder="stroke">Najdłuższa: {d.longest} mm</text>
+                    : <text x={cx} y="-88" textAnchor="middle" fontSize="17" fontWeight="700" fill="#173b66" stroke="#fff" strokeWidth="3" paintOrder="stroke">Najdłuższa: {d.longest} mm</text>}
                 </g>;
               })}
               {Number(margin)>0 && <text x={boardSketch.axis==="horizontal"?-205:12} y={boardSketch.axis==="horizontal"?-12:-205} transform={boardSketch.axis==="horizontal"?"rotate(-90 -205 -12)":undefined} textAnchor="middle" fontSize="13" fontWeight="700" fill="#245f91" stroke="#fff" strokeWidth="3" paintOrder="stroke">Margines od krawędzi: {margin} mm</text>}
@@ -302,14 +310,12 @@ export default function RozrysPage() {
             <defs><marker id={`print-dim-arrow-${si}`} markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto-start-reverse"><path d="M0 0 L6 3 L0 6" fill="none" stroke="#173b66" strokeWidth=".8"/></marker><pattern id={`print-grain-${si}`} width="100" height="180" patternUnits="userSpaceOnUse"><path d="M20 0 C4 50 35 110 14 180 M62 0 C45 55 78 120 55 180" fill="none" stroke="#96764d" strokeOpacity=".22" strokeWidth="3"/></pattern></defs>
             <rect width={sheet.w} height={sheet.h} fill="#f3ead8" stroke="#67583f" strokeWidth="5"/><rect width={sheet.w} height={sheet.h} fill={`url(#print-grain-${si})`}/>
             {getSectionDimensions(sheet.placed,boardSketch.axis).map((d,i)=>{
-              const groups = new Map<number, PlacedPart[]>();
-              sheet.placed.forEach(p=>{const key=Math.round((boardSketch.axis==="horizontal"?p.y:p.x)*10)/10;groups.set(key,[...(groups.get(key)??[]),p]);});
-              const items=[...groups.values()][i]??[];
-              const pos=items[0];
+              const pw=d.p.rotated?d.p.a:d.p.b, ph=d.p.rotated?d.p.b:d.p.a;
+              const cx=d.p.x+pw/2, cy=d.p.y+ph/2;
               return <g key={`print-group-dim-${i}`}>
                 {boardSketch.axis==="horizontal"
-                  ? <text x="-82" y={(pos?.y??0)+20} transform={`rotate(-90 -82 ${(pos?.y??0)+20})`} textAnchor="middle" fontSize="21" fontWeight="700" fill="#173b66" stroke="#fff" strokeWidth="4" paintOrder="stroke">Najdłuższa: {d.longest} mm</text>
-                  : <text x={(pos?.x??0)+20} y="-82" textAnchor="middle" fontSize="21" fontWeight="700" fill="#173b66" stroke="#fff" strokeWidth="4" paintOrder="stroke">Najdłuższa: {d.longest} mm</text>}
+                  ? <text x="-82" y={cy} transform={`rotate(-90 -82 ${cy})`} textAnchor="middle" fontSize="21" fontWeight="700" fill="#173b66" stroke="#fff" strokeWidth="4" paintOrder="stroke">Najdłuższa: {d.longest} mm</text>
+                  : <text x={cx} y="-82" textAnchor="middle" fontSize="21" fontWeight="700" fill="#173b66" stroke="#fff" strokeWidth="4" paintOrder="stroke">Najdłuższa: {d.longest} mm</text>}
               </g>;
             })}
             {Number(margin)>0 && <text x={boardSketch.axis==="horizontal"?-207:12} y={boardSketch.axis==="horizontal"?-12:-207} transform={boardSketch.axis==="horizontal"?"rotate(-90 -207 -12)":undefined} textAnchor="middle" fontSize="17" fontWeight="700" fill="#245f91" stroke="#fff" strokeWidth="4" paintOrder="stroke">Margines od krawędzi: {margin} mm</text>}
