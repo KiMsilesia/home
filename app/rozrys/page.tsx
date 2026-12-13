@@ -202,7 +202,10 @@ export default function RozrysPage() {
     popup.document.open();
     popup.document.write('<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KiM Rozrys — karty produkcyjne</title><style>'+printCss+'</style></head><body><div class="print-toolbar"><span>KiM Rozrys — '+source.children.length+' kart produkcyjnych. Wszystkie arkusze są poniżej, każdy na osobnej stronie.</span><button type="button" onclick="window.print()">Drukuj / Zapisz cały PDF</button></div>'+source.innerHTML+'</body></html>');
     popup.document.close();
+    let printStarted=false;
     const printWhenReady=async()=>{
+      if(printStarted)return;
+      printStarted=true;
       const images=Array.from(popup.document.images);
       await Promise.all(images.map(img=>img.complete?Promise.resolve():new Promise(resolve=>{img.onload=resolve;img.onerror=resolve;})));
       if(popup.document.fonts?.ready) await popup.document.fonts.ready;
