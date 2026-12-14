@@ -204,7 +204,7 @@ export default function RozrysPage() {
   const [selectedPartId,setSelectedPartId]=useState<number|null>(null);
   const focusPart=(id:number)=>{setSelectedPartId(id);const sheetIndex=boardSketch.sheetPlans.findIndex(s=>s.placed.some(p=>p.id===id));if(sheetIndex>=0)setSelectedSheet(sheetIndex);};
   const rotationAllowedForPlan=allowRotate && method==="economic";
-  const remnantStock:StockSheet[]=allowMixedColors?remnants.filter(r=>r.useInCut).map((r,i)=>({id:100000+i,w:r.b,h:r.a,thickness:r.thickness,qty:r.qty,selected:true})):[];
+  const remnantStock:StockSheet[]=allowMixedColors?remnants.filter(r=>r.useInCut&&r.edgeA===0&&r.edgeB===0&&r.grain==="A").map((r,i)=>({id:100000+i,w:r.b,h:r.a,thickness:r.thickness,qty:r.qty,selected:true})):[];
   const cutStock=[...stock,...remnantStock];
   const boardSketch=useMemo(()=>buildCutPlan(parts,cutStock,Number(thickness),Number(kerf),Number(margin),rotationAllowedForPlan,method,sortMode),[parts,stock,remnants,allowMixedColors,kerf,margin,rotationAllowedForPlan,method,sortMode,calcVersion]);
   const activeSheet=boardSketch.sheetPlans[Math.min(selectedSheet,Math.max(0,boardSketch.sheetPlans.length-1))]??{w:boardSketch.w,h:boardSketch.h,placed:[]};
@@ -286,7 +286,7 @@ export default function RozrysPage() {
             </tr>)}</tbody>
           </table>
         </div>
-        <div style={{fontSize:11,color:"#718098",marginTop:8}}>A = długość wzdłuż usłojenia, B = szerokość. Zaznaczone resztki trafiają do algorytmu tylko po włączeniu opcji „Kolor/dekor nieistotny”. Grubość resztki musi odpowiadać grubości zlecenia. Zaznaczenie do usunięcia nie wpływa na użycie w rozkroju.</div>
+        <div style={{fontSize:11,color:"#718098",marginTop:8}}>A = długość wzdłuż usłojenia, B = szerokość. Zaznaczone resztki trafiają do algorytmu po włączeniu opcji „Kolor/dekor nieistotny”, jeśli mają zgodną grubość, słój A i nie mają istniejących obrzeży. Resztki z obrzeżami lub innym kierunkiem słojów są na razie pomijane, aby algorytm nie naruszył ich krawędzi ani kierunku wzoru. Zaznaczenie do usunięcia nie wpływa na użycie w rozkroju.</div>
       </section>
       <section style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr)", gap: 18, alignItems: "start" }}>
         <div style={{ background:"white",border:"1px solid #e0e7f0",borderRadius:15,padding:18,boxShadow:"0 5px 20px #1c35540a",minWidth:0 }}>
