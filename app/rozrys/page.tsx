@@ -50,7 +50,7 @@ function parseRemnants(raw:string):Remnant[] {
   }).filter(r=>!!r.manufacturer&&!!r.decor&&[r.thickness,r.a,r.b,r.qty].every(n=>Number.isFinite(n)&&n>0)&&[0,1,2].includes(r.edgeA)&&[0,1,2].includes(r.edgeB)).map((r,i)=>({...r,id:r.id==="NOWA"?"R-"+String(i+1).padStart(3,"0"):r.id}));
 }
 type PlacedPart = { id:number; a:number; b:number; x:number; y:number; edgeA:number; edgeB:number; rotated:boolean };
-type StockSheet = { id:number; w:number; h:number; thickness:number; qty:number };
+type StockSheet = { id:number; w:number; h:number; thickness:number; qty:number; selected:boolean };
 type CutPlan = { w:number; h:number; placed:PlacedPart[]; sheetPlans:{w:number;h:number;placed:PlacedPart[]}[]; overflow:number; unplaced:Part[]; sheets:number; allPlaced:number; mode:string; axis:"horizontal"|"vertical" };
 
 type DimensionCallout = { x:number; y:number; w:number; h:number; anchorX:number; anchorY:number; text:string };
@@ -117,7 +117,7 @@ function getSectionDimensions(placed:PlacedPart[], axis:"horizontal"|"vertical")
 }
 
 function buildCutPlan(parts:Part[], stock:StockSheet[], thickness:number, kerf:number, margin:number, allowRotate:boolean, method:string, sortMode:string):CutPlan {
-  const available=stock.filter(s=>s.thickness===thickness).flatMap(s=>Array.from({length:Math.max(0,Math.floor(s.qty))},()=>({w:s.w,h:s.h}))).filter(s=>s.w>0&&s.h>0);
+  const available=stock.filter(s=>s.selected && s.thickness===thickness).flatMap(s=>Array.from({length:Math.max(0,Math.floor(s.qty))},()=>({w:s.w,h:s.h}))).filter(s=>s.w>0&&s.h>0);
   const fallback=stock[0]??{w:2070,h:2800};
   const run=(axis:"horizontal"|"vertical")=>{
     const sheets:{w:number;h:number;placed:PlacedPart[];x:number;y:number;band:number;depth:number}[]=[];
@@ -164,7 +164,7 @@ export default function RozrysPage() {
   const [margin, setMargin] = useState("10");
   const [method, setMethod] = useState("economic");
   const [sortMode, setSortMode] = useState("area");
-  const [stock,setStock] = useState<StockSheet[]>([{id:1,w:2070,h:2800,thickness:18,qty:1}]);
+  const [stock,setStock] = useState<StockSheet[]>([{id:1,w:2070,h:2800,thickness:18,qty:1,selected:true}]);
   const [remnants,setRemnants] = useState<Remnant[]>(sampleRemnants);
   const [remnantsLoaded,setRemnantsLoaded] = useState(false);
   useEffect(() => {
@@ -311,14 +311,15 @@ export default function RozrysPage() {
           </div>
           <div style={{ background:"white",border:"1px solid #e0e7f0",borderRadius:15,padding:20,minWidth:0 }}>
             <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,marginBottom:12}}>
-              <div><h2 style={{margin:0,fontSize:17}}>3. Dostępne arkusze</h2><div style={{fontSize:12,color:"#718098",marginTop:4}}>Wpisz posiadane pełne arkusze. Uwzględniane są ich wymiary i dostępna ilość.</div></div>
-              <button onClick={()=>{setStock(s=>[...s,{id:nextStockId,w:2500,h:1250,thickness:Number(thickness)||18,qty:1}]);setNextStockId(v=>v+1);}} style={{background:"#1d4f91",color:"#fff",border:0,borderRadius:8,padding:"9px 12px",fontWeight:700,cursor:"pointer"}}>＋ Dodaj arkusz</button>
+              <div><h2 style={{margin:0,fontSize:17}}>3. Dostępne arkusze</h2><div style={{fontSize:12,color:"#718098",marginTop:4}}>Zaznacz ręcznie arkusze, z których algorytm może korzystać. Niezaznaczone pozycje pozostają w bazie, ale nie biorą udziału w tym rozkroju.</div></div>
+              <button onClick={()=>{setStock(s=>[...s,{id:nextStockId,w:2500,h:1250,thickness:Number(thickness)||18,qty:1,selected:true}]);setNextStockId(v=>v+1);}} style={{background:"#1d4f91",color:"#fff",border:0,borderRadius:8,padding:"9px 12px",fontWeight:700,cursor:"pointer"}}>＋ Dodaj arkusz</button>
             </div>
-            <div style={{display:"grid",gap:8}}>{stock.map(s=><div key={s.id} style={{display:"grid",gridTemplateColumns:"minmax(145px,1.5fr) minmax(145px,1.5fr) minmax(95px,.9fr) minmax(78px,.7fr) auto auto",gap:8,alignItems:"end",padding:10,background:"#f3f6fa",borderRadius:10}}>
+            <div style={{display:"grid",gap:8}}>{stock.map(s=><div key={s.id} style={{display:"grid",gridTemplateColumns:"minmax(145px,1.5fr) minmax(145px,1.5fr) minmax(95px,.9fr) minmax(78px,.7fr) auto auto",gap:8,alignItems:"end",padding:10,background:s.selected?"#edf4fc":"#f3f6fa",border:s.selected?"1px solid #8eadd3":"1px solid transparent",borderRadius:10}}>
+              <label style={{display:"flex",alignItems:"center",gap:7,minHeight:40,color:s.selected?"#1d4f91":"#718098",fontSize:12,fontWeight:700}}><input type="checkbox" checked={s.selected} onChange={e=>setStock(rows=>rows.map(x=>x.id===s.id?{...x,selected:e.target.checked}:x))} style={{width:18,height:18,accentColor:"#1d4f91"}}/><span>Użyj w rozkroju</span></label>
               {([["Długość (mm)","h"],["Szerokość (mm)","w"],["Grubość (mm)","thickness"],["Ilość (szt.)","qty"]] as const).map(([t,k])=><label key={k}><span style={label}>{t}</span><input type="number" min="1" value={s[k]} onChange={e=>setStock(rows=>rows.map(x=>x.id===s.id?{...x,[k]:Math.max(1,Number(e.target.value)||1)}:x))} style={field}/></label>)}
-              <button aria-label="Kopiuj arkusz" title="Utwórz kopię z tymi parametrami; potem zmień tylko potrzebne wartości" onClick={()=>{const id=nextStockId;setStock(rows=>[...rows,{...s,id,qty:1}]);setNextStockId(v=>v+1);setNotice("Skopiowano arkusz "+s.w+" × "+s.h+" mm. Zmień tylko parametry, które mają być inne.");}} style={{height:40,border:"1px solid #9bb5d5",background:"#eef4fb",color:"#1d4f91",borderRadius:8,cursor:"pointer",padding:"0 10px",fontWeight:700,whiteSpace:"nowrap"}}>⧉ Kopiuj</button><button aria-label="Usuń arkusz" onClick={()=>setStock(rows=>rows.filter(x=>x.id!==s.id))} style={{height:40,border:"1px solid #e2b9b9",background:"#fff5f5",color:"#a33",borderRadius:8,cursor:"pointer",padding:"0 11px"}}>✕</button>
+              <button aria-label="Kopiuj arkusz" title="Utwórz kopię z tymi parametrami; potem zmień tylko potrzebne wartości" onClick={()=>{const id=nextStockId;setStock(rows=>[...rows,{...s,id,qty:1,selected:true}]);setNextStockId(v=>v+1);setNotice("Skopiowano arkusz "+s.w+" × "+s.h+" mm. Zmień tylko parametry, które mają być inne.");}} style={{height:40,border:"1px solid #9bb5d5",background:"#eef4fb",color:"#1d4f91",borderRadius:8,cursor:"pointer",padding:"0 10px",fontWeight:700,whiteSpace:"nowrap"}}>⧉ Kopiuj</button><button aria-label="Usuń arkusz" onClick={()=>setStock(rows=>rows.filter(x=>x.id!==s.id))} style={{height:40,border:"1px solid #e2b9b9",background:"#fff5f5",color:"#a33",borderRadius:8,cursor:"pointer",padding:"0 11px"}}>✕</button>
             </div>)}</div>
-            <div style={{fontSize:12,color:"#718098",marginTop:10}}>Dostępnych arkuszy: <strong>{stock.reduce((n,s)=>n+s.qty,0)}</strong> • rozkrój nie przekroczy wpisanych ilości.</div>
+            <div style={{fontSize:12,color:"#718098",marginTop:10}}>Zaznaczone arkusze: <strong>{stock.filter(s=>s.selected).reduce((n,s)=>n+s.qty,0)}</strong> z {stock.reduce((n,s)=>n+s.qty,0)} dostępnych • algorytm wykorzysta wyłącznie zaznaczone pozycje i nie przekroczy ich ilości.</div>
           </div>
         </div>
       </section>
