@@ -169,6 +169,15 @@ export default function RozrysPage() {
   const [remnantsLoaded,setRemnantsLoaded] = useState(false);
   const [allowMixedColors,setAllowMixedColors] = useState(false);
   useEffect(() => {
+    const chosen=remnants.filter(r=>r.useInCut);
+    if(!chosen.length) return;
+    const names=[...new Set(chosen.map(r=>[r.manufacturer,r.decor].filter(Boolean).join(" ")).filter(Boolean))];
+    const label=allowMixedColors
+      ? (names.length===1?names[0]:"Mieszane materiały ("+chosen.length+" zaznaczonych resztek)")
+      : names[0]??"";
+    if(label) setMaterialName(label);
+  },[remnants,allowMixedColors]);
+  useEffect(() => {
     try {
       const saved = window.localStorage.getItem("kim-rozrys-remnants-v1");
       if (saved !== null) {
@@ -239,13 +248,8 @@ export default function RozrysPage() {
     <div style={{ maxWidth: 1440, margin: "0 auto", padding: "26px clamp(14px,3vw,38px) 60px" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "end", gap: 12, flexWrap: "wrap", marginBottom: 18 }}>
         <div><div style={{ color: "#6680a5", fontSize: 12, fontWeight: 800, letterSpacing: ".12em" }}>ZLECENIE ROZKROJU</div><h1 style={{ fontSize: 25, margin: "6px 0 0", color: "#142442" }}>Optymalizacja rozkroju</h1></div>
-        <div style={{ fontSize: 13, color: "#75839a" }}>Jeden kolor / jeden dekor / jedna grubość w jednym rozkroju</div>
+        <div style={{ fontSize: 13, color: "#75839a" }}>Jedna grubość w jednym rozkroju; kolor/dekor według ustawienia magazynu</div>
       </div>
-      <section style={{background:"#fff",border:"1px solid #d5dfeb",borderRadius:13,padding:"14px 18px",boxShadow:"0 3px 14px #1c355408"}}>
-        <label style={{display:"block",fontSize:12,fontWeight:800,color:"#526780",letterSpacing:".05em",textTransform:"uppercase",marginBottom:7}}>Materiał / dekor — nazwa do karty produkcyjnej</label>
-        <input value={materialName} onChange={e=>setMaterialName(e.target.value)} placeholder="Wpisz nazwę materiału, np. Dąb Halifax naturalny / Egger H1180 ST37" style={{width:"100%",boxSizing:"border-box",border:"1px solid #b9c9dc",borderRadius:8,padding:"11px 12px",fontSize:15,color:"#18365f",fontWeight:600,outlineColor:"#1d4f91"}}/>
-        <div style={{fontSize:11,color:"#718098",marginTop:5}}>Nazwa zostanie wydrukowana na każdej karcie arkusza. Jeśli pole pozostanie puste, na wydruku pojawi się „Nie podano”.</div>
-      </section>
       <section style={{margin:"18px 0",background:"#fff",border:"1px solid #d5dfeb",borderRadius:15,padding:18,boxShadow:"0 3px 14px #1c355408"}}>
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}>
           <div><div style={{color:"#6680a5",fontSize:11,fontWeight:800,letterSpacing:".1em"}}>BAZA MATERIAŁU</div><h2 style={{margin:"4px 0 0",fontSize:19}}>Magazyn resztek płyt</h2><div style={{fontSize:12,color:"#718098",marginTop:4}}>Wyłącznie prostokątne, częściowe resztki — bez pełnych arkuszy.</div></div>
@@ -264,7 +268,7 @@ export default function RozrysPage() {
         </div>
         <div style={{display:"flex",justifyContent:"space-between",gap:10,flexWrap:"wrap",margin:"15px 0 8px",fontSize:12,color:"#718098"}}><span>{remnantNotice}</span><strong style={{color:"#294d78"}}>{remnants.length} pozycji • {remnants.reduce((n,r)=>n+r.qty,0)} szt.</strong></div>
         <div style={{display:"flex",justifyContent:"space-between",gap:10,flexWrap:"wrap",alignItems:"center",margin:"14px 0 8px"}}>
-          <div style={{fontSize:12,color:"#526780",fontWeight:700}}>Zaznacz pozycje niezależnie do usunięcia i do wykorzystania w rozkroju.</div>
+          <div style={{fontSize:12,color:"#526780",fontWeight:700}}>Zaznacz pozycje niezależnie do usunięcia i do wykorzystania w rozkroju. Nazwa materiału uzupełni się na podstawie zaznaczonych resztek.</div>
           <div style={{display:"flex",gap:7,flexWrap:"wrap"}}>
             <button type="button" onClick={()=>setRemnants(rows=>rows.map(r=>({...r,deleteSelected:true})))} style={{background:"#fff",border:"1px solid #d6deea",borderRadius:8,padding:"7px 10px",color:"#526780",cursor:"pointer"}}>Zaznacz wszystkie do usunięcia</button>
             <button type="button" onClick={()=>setRemnants(rows=>rows.map(r=>({...r,deleteSelected:false})))} style={{background:"#fff",border:"1px solid #d6deea",borderRadius:8,padding:"7px 10px",color:"#526780",cursor:"pointer"}}>Odznacz usuwanie</button>
@@ -287,6 +291,11 @@ export default function RozrysPage() {
           </table>
         </div>
         <div style={{fontSize:11,color:"#718098",marginTop:8}}>A = długość wzdłuż usłojenia, B = szerokość. Zaznaczone resztki trafiają do algorytmu po włączeniu opcji „Kolor/dekor nieistotny”, jeśli mają zgodną grubość, słój A i nie mają istniejących obrzeży. Resztki z obrzeżami lub innym kierunkiem słojów są na razie pomijane, aby algorytm nie naruszył ich krawędzi ani kierunku wzoru. Zaznaczenie do usunięcia nie wpływa na użycie w rozkroju.</div>
+      </section>
+      <section style={{background:"#fff",border:"1px solid #d5dfeb",borderRadius:13,padding:"14px 18px",boxShadow:"0 3px 14px #1c355408"}}>
+        <label style={{display:"block",fontSize:12,fontWeight:800,color:"#526780",letterSpacing:".05em",textTransform:"uppercase",marginBottom:7}}>Materiał / dekor — nazwa do karty produkcyjnej</label>
+        <input value={materialName} onChange={e=>setMaterialName(e.target.value)} placeholder="Wpisz nazwę materiału, np. Dąb Halifax naturalny / Egger H1180 ST37" style={{width:"100%",boxSizing:"border-box",border:"1px solid #b9c9dc",borderRadius:8,padding:"11px 12px",fontSize:15,color:"#18365f",fontWeight:600,outlineColor:"#1d4f91"}}/>
+        <div style={{fontSize:11,color:"#718098",marginTop:5}}>Nazwa zostanie wydrukowana na każdej karcie arkusza. Jeśli pole pozostanie puste, na wydruku pojawi się „Nie podano”.</div>
       </section>
       <section style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr)", gap: 18, alignItems: "start" }}>
         <div style={{ background:"white",border:"1px solid #e0e7f0",borderRadius:15,padding:18,boxShadow:"0 5px 20px #1c35540a",minWidth:0 }}>
