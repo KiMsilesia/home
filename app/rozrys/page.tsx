@@ -30,6 +30,18 @@ function parseRows(raw: string): Part[] {
     return { id: i + 1, a, edgeA, b, edgeB, qty, description: cells[5] ?? "", notes: cells[6] ?? "" };
   }).filter((p): p is Part => p !== null);
 }
+type Remnant = { id:string; manufacturer:string; decor:string; thickness:number; a:number; edgeA:number; b:number; edgeB:number; qty:number; grain:string };
+const sampleRemnants:Remnant[] = [
+  {id:"R-001",manufacturer:"Egger",decor:"H1180 ST37",thickness:18,a:1450,edgeA:1,b:620,edgeB:0,qty:1,grain:"A"},
+  {id:"R-002",manufacturer:"Kronospan",decor:"K003 PW",thickness:18,a:980,edgeA:0,b:540,edgeB:1,qty:1,grain:"A"},
+  {id:"R-003",manufacturer:"Swiss Krono",decor:"Dąb Artisan",thickness:18,a:760,edgeA:2,b:410,edgeB:0,qty:1,grain:"A"}
+];
+function parseRemnants(raw:string):Remnant[] {
+  return raw.split(/\\r?\\n/).map(line=>line.trim()).filter(Boolean).map(line=>line.split(/[|\\t;]/).map(v=>v.trim())).filter(c=>c.length>=9 && !/^id$/i.test(c[0])).map(c=>{
+    const [id,manufacturer,decor,thickness,a,edgeA,b,edgeB,qty,grain="A"] = c;
+    return {id:id||"NOWA",manufacturer,decor,thickness:Number(thickness),a:Number(a),edgeA:Number(edgeA),b:Number(b),edgeB:Number(edgeB),qty:Number(qty),grain:grain||"A"};
+  }).filter(r=>!!r.manufacturer&&!!r.decor&&[r.thickness,r.a,r.b,r.qty].every(n=>Number.isFinite(n)&&n>0)&&[0,1,2].includes(r.edgeA)&&[0,1,2].includes(r.edgeB)).map((r,i)=>({...r,id:r.id==="NOWA"?"R-"+String(i+1).padStart(3,"0"):r.id}));
+}
 type PlacedPart = { id:number; a:number; b:number; x:number; y:number; edgeA:number; edgeB:number; rotated:boolean };
 type StockSheet = { id:number; w:number; h:number; thickness:number; qty:number };
 type CutPlan = { w:number; h:number; placed:PlacedPart[]; sheetPlans:{w:number;h:number;placed:PlacedPart[]}[]; overflow:number; unplaced:Part[]; sheets:number; allPlaced:number; mode:string; axis:"horizontal"|"vertical" };
@@ -146,6 +158,9 @@ export default function RozrysPage() {
   const [method, setMethod] = useState("economic");
   const [sortMode, setSortMode] = useState("area");
   const [stock,setStock] = useState<StockSheet[]>([{id:1,w:2070,h:2800,thickness:18,qty:1}]);
+  const [remnants,setRemnants] = useState<Remnant[]>(sampleRemnants);
+  const [remnantImport,setRemnantImport] = useState("");
+  const [remnantNotice,setRemnantNotice] = useState("Magazyn zawiera 3 przykładowe resztki. Wklej dane z Excela, aby zastąpić listę.");
   const [nextStockId,setNextStockId] = useState(2);
   const [notice, setNotice] = useState("Kliknij pierwszą komórkę i wklej zakres z Excela (Ctrl + V). Możesz też edytować każdą komórkę ręcznie.");
   const total = parts.reduce((s,p) => s + p.qty, 0);
@@ -196,6 +211,30 @@ export default function RozrysPage() {
         <label style={{display:"block",fontSize:12,fontWeight:800,color:"#526780",letterSpacing:".05em",textTransform:"uppercase",marginBottom:7}}>Materiał / dekor — nazwa do karty produkcyjnej</label>
         <input value={materialName} onChange={e=>setMaterialName(e.target.value)} placeholder="Wpisz nazwę materiału, np. Dąb Halifax naturalny / Egger H1180 ST37" style={{width:"100%",boxSizing:"border-box",border:"1px solid #b9c9dc",borderRadius:8,padding:"11px 12px",fontSize:15,color:"#18365f",fontWeight:600,outlineColor:"#1d4f91"}}/>
         <div style={{fontSize:11,color:"#718098",marginTop:5}}>Nazwa zostanie wydrukowana na każdej karcie arkusza. Jeśli pole pozostanie puste, na wydruku pojawi się „Nie podano”.</div>
+      </section>
+      <section style={{margin:"18px 0",background:"#fff",border:"1px solid #d5dfeb",borderRadius:15,padding:18,boxShadow:"0 3px 14px #1c355408"}}>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}>
+          <div><div style={{color:"#6680a5",fontSize:11,fontWeight:800,letterSpacing:".1em"}}>BAZA MATERIAŁU</div><h2 style={{margin:"4px 0 0",fontSize:19}}>Magazyn resztek płyt</h2><div style={{fontSize:12,color:"#718098",marginTop:4}}>Wyłącznie prostokątne, częściowe resztki — bez pełnych arkuszy.</div></div>
+          <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+            <button type="button" onClick={()=>setRemnants(rows=>[...rows,{id:"R-"+String(Math.max(0,...rows.map(x=>Number(x.id.replace(/\\D/g,""))||0))+1).padStart(3,"0"),manufacturer:"",decor:"",thickness:18,a:600,edgeA:0,b:400,edgeB:0,qty:1,grain:"A"}])} style={{background:"#1d4f91",color:"#fff",border:0,borderRadius:8,padding:"9px 12px",fontWeight:700,cursor:"pointer"}}>＋ Dodaj resztkę</button>
+            <button type="button" onClick={()=>setRemnants(sampleRemnants)} style={{background:"#fff",color:"#637895",border:"1px solid #d6deea",borderRadius:8,padding:"9px 12px",fontWeight:700,cursor:"pointer"}}>Przywróć 3 przykłady</button>
+          </div>
+        </div>
+        <div style={{marginTop:14,display:"grid",gridTemplateColumns:"minmax(0,1fr) auto",gap:10,alignItems:"start"}}>
+          <div><label style={{...label,marginBottom:6}}>Wklej dane z Excela — jeden wiersz = jedna resztka</label><textarea value={remnantImport} onChange={e=>setRemnantImport(e.target.value)} placeholder={"ID | Producent | Dekor | Grubość | A | Obrzeże A | B | Obrzeże B | Ilość | Usłojenie\\nR-004 | Egger | H1180 ST37 | 18 | 1200 | 1 | 500 | 0 | 1 | A"} style={{...field,minHeight:82,fontFamily:"monospace",fontSize:12,resize:"vertical"}}/><div style={{fontSize:11,color:"#718098",marginTop:5}}>Kolumny: ID, producent, dekor, grubość, A, obrzeże A, B, obrzeże B, ilość, usłojenie. Separatory: tabulator, | lub średnik. Obrzeża: 0 = brak, 1 = jedna krawędź, 2 = dwie krawędzie. Puste wiersze i nagłówek są pomijane.</div></div>
+          <button type="button" onClick={()=>{const parsed=parseRemnants(remnantImport);if(parsed.length){setRemnants(parsed);setRemnantNotice("Zaimportowano "+parsed.length+" pozycji. Liczba wierszy dopasowana automatycznie do danych.");setRemnantImport("");}else setRemnantNotice("Nie rozpoznano danych. Wymagane co najmniej 9 kolumn w podanej kolejności.");}} style={{background:"#17365f",color:"#fff",border:0,borderRadius:8,padding:"11px 14px",fontWeight:700,cursor:"pointer",marginTop:24}}>Importuj dane</button>
+        </div>
+        <div style={{display:"flex",justifyContent:"space-between",gap:10,flexWrap:"wrap",margin:"15px 0 8px",fontSize:12,color:"#718098"}}><span>{remnantNotice}</span><strong style={{color:"#294d78"}}>{remnants.length} pozycji • {remnants.reduce((n,r)=>n+r.qty,0)} szt.</strong></div>
+        <div style={{overflowX:"auto",border:"1px solid #dce4ef",borderRadius:10}}>
+          <table style={{width:"100%",minWidth:1120,borderCollapse:"separate",borderSpacing:0,fontSize:12}}>
+            <thead><tr style={{background:"#eef3f9",color:"#526780",textAlign:"left"}}>{["ID","Producent","Dekor","Grubość","A (mm)","Obrzeże A","B (mm)","Obrzeże B","Ilość","Słój",""].map(h=><th key={h} style={{padding:"9px 6px",whiteSpace:"nowrap",fontSize:10,textTransform:"uppercase"}}>{h}</th>)}</tr></thead>
+            <tbody>{remnants.map((r,i)=><tr key={r.id+"-"+i} style={{background:i%2?"#fbfcfe":"#fff"}}>
+              {(["id","manufacturer","decor","thickness","a","edgeA","b","edgeB","qty","grain"] as const).map(k=><td key={k} style={{padding:4,borderTop:"1px solid #edf1f6"}}><input value={r[k]} type={["thickness","a","edgeA","b","edgeB","qty"].includes(k)?"number":"text"} min="0" onChange={e=>setRemnants(rows=>rows.map((x,j)=>j===i?{...x,[k]:["thickness","a","edgeA","b","edgeB","qty"].includes(k)?Number(e.target.value):e.target.value}:x))} style={{...field,padding:"7px 6px",fontSize:12,minWidth:k==="manufacturer"?105:k==="decor"?120:k==="id"?72:k==="grain"?55:65,width:k==="manufacturer"||k==="decor"?"100%":undefined}}/></td>)}
+              <td style={{padding:4,borderTop:"1px solid #edf1f6"}}><button type="button" aria-label={"Usuń resztkę "+r.id} onClick={()=>setRemnants(rows=>rows.filter((_,j)=>j!==i))} style={{border:0,background:"transparent",color:"#a33",fontSize:18,cursor:"pointer"}}>×</button></td>
+            </tr>)}</tbody>
+          </table>
+        </div>
+        <div style={{fontSize:11,color:"#718098",marginTop:8}}>A = długość wzdłuż usłojenia, B = szerokość. Magazyn jest na tym etapie niezależny od listy pełnych arkuszy — jeszcze nie pobiera automatycznie resztek do algorytmu rozkroju.</div>
       </section>
       <section style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr)", gap: 18, alignItems: "start" }}>
         <div style={{ background:"white",border:"1px solid #e0e7f0",borderRadius:15,padding:18,boxShadow:"0 5px 20px #1c35540a",minWidth:0 }}>
