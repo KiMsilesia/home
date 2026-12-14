@@ -218,7 +218,7 @@ export default function RozrysPage() {
   const eligibleRemnantsForStock=chosenRemnants.filter(r=>!!r.locatedInStock&&r.edgeA===0&&r.edgeB===0&&r.grain==="A"&&r.thickness===Number(thickness)&&(allowMixedColors||!firstChosenMaterial||((r.manufacturer+"|"+r.decor)===(firstChosenMaterial.manufacturer+"|"+firstChosenMaterial.decor))));
   const nextRemnantToAdd=eligibleRemnantsForStock.find(r=>!stock.some(s=>s.sourceType==="remnant"&&s.sourceId===r.id));
   const cutStock=stock;
-  const cutStock=[...stock,...remnantStock];
+
   const boardSketch=useMemo(()=>buildCutPlan(parts,cutStock,Number(thickness),Number(kerf),Number(margin),rotationAllowedForPlan,method,sortMode),[parts,stock,remnants,allowMixedColors,kerf,margin,rotationAllowedForPlan,method,sortMode,calcVersion]);
   const activeSheet=boardSketch.sheetPlans[Math.min(selectedSheet,Math.max(0,boardSketch.sheetPlans.length-1))]??{w:boardSketch.w,h:boardSketch.h,placed:[]};
   const activeBoardArea=activeSheet.w*activeSheet.h;
