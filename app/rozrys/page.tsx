@@ -30,7 +30,7 @@ function parseRows(raw: string): Part[] {
     return { id: i + 1, a, edgeA, b, edgeB, qty, description: cells[5] ?? "", notes: cells[6] ?? "" };
   }).filter((p): p is Part => p !== null);
 }
-type Remnant = { id:string; manufacturer:string; decor:string; thickness:number; a:number; edgeA:number; b:number; edgeB:number; qty:number; grain:string; useInCut?:boolean; deleteSelected?:boolean };
+type Remnant = { id:string; manufacturer:string; decor:string; thickness:number; a:number; edgeA:number; b:number; edgeB:number; qty:number; grain:string; useInCut?:boolean; locatedInStock?:boolean; deleteSelected?:boolean };
 const sampleRemnants:Remnant[] = [
   {id:"R-001",manufacturer:"Egger",decor:"H1180 ST37",thickness:18,a:1450,edgeA:1,b:620,edgeB:0,qty:1,grain:"A"},
   {id:"R-002",manufacturer:"Kronospan",decor:"K003 PW",thickness:18,a:980,edgeA:0,b:540,edgeB:1,qty:1,grain:"A"},
@@ -50,8 +50,8 @@ function parseRemnants(raw:string):Remnant[] {
   }).filter(r=>!!r.manufacturer&&!!r.decor&&[r.thickness,r.a,r.b,r.qty].every(n=>Number.isFinite(n)&&n>0)&&[0,1,2].includes(r.edgeA)&&[0,1,2].includes(r.edgeB)).map((r,i)=>({...r,id:r.id==="NOWA"?"R-"+String(i+1).padStart(3,"0"):r.id}));
 }
 type PlacedPart = { id:number; a:number; b:number; x:number; y:number; edgeA:number; edgeB:number; rotated:boolean };
-type StockSheet = { id:number; w:number; h:number; thickness:number; qty:number; selected:boolean };
-type CutPlan = { w:number; h:number; placed:PlacedPart[]; sheetPlans:{w:number;h:number;placed:PlacedPart[]}[]; overflow:number; unplaced:Part[]; sheets:number; allPlaced:number; mode:string; axis:"horizontal"|"vertical" };
+type StockSheet = { id:number; w:number; h:number; thickness:number; qty:number; selected:boolean; sourceType?:"manual"|"remnant"; sourceId?:string; sourceLabel?:string };
+type CutPlan = { w:number; h:number; placed:PlacedPart[]; sheetPlans:{w:number;h:number;placed:PlacedPart[];sourceType?:"manual"|"remnant";sourceId?:string;sourceLabel?:string}[]; overflow:number; unplaced:Part[]; sheets:number; allPlaced:number; mode:string; axis:"horizontal"|"vertical" };
 
 type DimensionCallout = { x:number; y:number; w:number; h:number; anchorX:number; anchorY:number; text:string };
 function buildDimensionCallouts(placed:PlacedPart[], boardW:number, boardH:number): (DimensionCallout|null)[] {
@@ -117,10 +117,10 @@ function getSectionDimensions(placed:PlacedPart[], axis:"horizontal"|"vertical")
 }
 
 function buildCutPlan(parts:Part[], stock:StockSheet[], thickness:number, kerf:number, margin:number, allowRotate:boolean, method:string, sortMode:string):CutPlan {
-  const available=stock.filter(s=>s.selected && s.thickness===thickness).flatMap(s=>Array.from({length:Math.max(0,Math.floor(s.qty))},()=>({w:s.w,h:s.h}))).filter(s=>s.w>0&&s.h>0);
+  const available=stock.filter(s=>s.selected && s.thickness===thickness).flatMap(s=>Array.from({length:Math.max(0,Math.floor(s.qty))},()=>({w:s.w,h:s.h,sourceType:s.sourceType??"manual" as const,sourceId:s.sourceId??("S-"+s.id),sourceLabel:s.sourceLabel??("Arkusz ręczny #"+s.id)}))).filter(s=>s.w>0&&s.h>0);
   const fallback=stock[0]??{w:2070,h:2800};
   const run=(axis:"horizontal"|"vertical")=>{
-    const sheets:{w:number;h:number;placed:PlacedPart[];x:number;y:number;band:number;depth:number}[]=[];
+    const sheets:{w:number;h:number;placed:PlacedPart[];x:number;y:number;band:number;depth:number;sourceType?:"manual"|"remnant";sourceId?:string;sourceLabel?:string}[]=[];
     const items=parts.flatMap(p=>Array.from({length:Math.max(0,p.qty)},()=>({...p})));
     items.sort((p,q)=>{
       if(sortMode==="area") return q.a*q.b-p.a*p.b || Math.max(q.a,q.b)-Math.max(p.a,p.b) || q.a-p.a;
@@ -131,7 +131,7 @@ function buildCutPlan(parts:Part[], stock:StockSheet[], thickness:number, kerf:n
       return 0;
     });
     let nextStock=0,overflow=0;const unplaced:Part[]=[];
-    const openSheet=()=>{if(nextStock>=available.length)return -1;const z=available[nextStock++];sheets.push({w:z.w,h:z.h,placed:[],x:Math.max(0,margin),y:Math.max(0,margin),band:0,depth:0});return sheets.length-1;};
+    const openSheet=()=>{if(nextStock>=available.length)return -1;const z=available[nextStock++];sheets.push({w:z.w,h:z.h,placed:[],x:Math.max(0,margin),y:Math.max(0,margin),band:0,depth:0,sourceType:z.sourceType,sourceId:z.sourceId,sourceLabel:z.sourceLabel});return sheets.length-1;};
     for(const p of items){
       // A jest długością wzdłuż słojów (oś pionowa); B jest szerokością (oś pozioma).
       const os=[{a:p.a,b:p.b,w:p.b,h:p.a,edgeA:p.edgeA,edgeB:p.edgeB,rotated:false},...(allowRotate?[{a:p.a,b:p.b,w:p.a,h:p.b,edgeA:p.edgeA,edgeB:p.edgeB,rotated:true}]:[])];
@@ -146,7 +146,7 @@ function buildCutPlan(parts:Part[], stock:StockSheet[], thickness:number, kerf:n
   };
   const h=()=>run("horizontal"),v=()=>run("vertical");let result=method==="horizontal"?h():method==="vertical"?v():null;
   if(!result){const x=h(),y=v();result=(y.overflow<x.overflow||(y.overflow===x.overflow&&(y.sheets.length<x.sheets.length||(y.sheets.length===x.sheets.length&&y.depth<x.depth))))?y:x;}
-  const first=result.sheets[0];const sheetPlans=result.sheets.map(s=>({w:s.w,h:s.h,placed:s.placed}));return {w:first?.w??fallback.w,h:first?.h??fallback.h,placed:first?.placed??[],sheetPlans,overflow:result.overflow,unplaced:result.unplaced,sheets:result.sheets.length,allPlaced:result.placed,mode:method,axis:result.axis};
+  const first=result.sheets[0];const sheetPlans=result.sheets.map(s=>({w:s.w,h:s.h,placed:s.placed,sourceType:s.sourceType,sourceId:s.sourceId,sourceLabel:s.sourceLabel}));return {w:first?.w??fallback.w,h:first?.h??fallback.h,placed:first?.placed??[],sheetPlans,overflow:result.overflow,unplaced:result.unplaced,sheets:result.sheets.length,allPlaced:result.placed,mode:method,axis:result.axis};
 }
 
 
@@ -213,7 +213,7 @@ export default function RozrysPage() {
   const [selectedPartId,setSelectedPartId]=useState<number|null>(null);
   const focusPart=(id:number)=>{setSelectedPartId(id);const sheetIndex=boardSketch.sheetPlans.findIndex(s=>s.placed.some(p=>p.id===id));if(sheetIndex>=0)setSelectedSheet(sheetIndex);};
   const rotationAllowedForPlan=allowRotate && method==="economic";
-  const remnantStock:StockSheet[]=allowMixedColors?remnants.filter(r=>r.useInCut&&r.edgeA===0&&r.edgeB===0&&r.grain==="A").map((r,i)=>({id:100000+i,w:r.b,h:r.a,thickness:r.thickness,qty:r.qty,selected:true})):[];
+  const chosenRemnants=remnants.filter(r=>r.useInCut);\n  const firstChosenMaterial=chosenRemnants[0];\n  const remnantStock:StockSheet[]=remnants.filter(r=>r.useInCut&&r.locatedInStock&&r.edgeA===0&&r.edgeB===0&&r.grain==="A"&&(allowMixedColors||!firstChosenMaterial||((r.manufacturer+"|"+r.decor)===(firstChosenMaterial.manufacturer+"|"+firstChosenMaterial.decor)))).map((r,i)=>({id:100000+i,w:r.b,h:r.a,thickness:r.thickness,qty:r.qty,selected:true,sourceType:"remnant",sourceId:r.id,sourceLabel:r.id+" · "+[r.manufacturer,r.decor].filter(Boolean).join(" ")+" · "+r.a+"×"+r.b+" mm"}));
   const cutStock=[...stock,...remnantStock];
   const boardSketch=useMemo(()=>buildCutPlan(parts,cutStock,Number(thickness),Number(kerf),Number(margin),rotationAllowedForPlan,method,sortMode),[parts,stock,remnants,allowMixedColors,kerf,margin,rotationAllowedForPlan,method,sortMode,calcVersion]);
   const activeSheet=boardSketch.sheetPlans[Math.min(selectedSheet,Math.max(0,boardSketch.sheetPlans.length-1))]??{w:boardSketch.w,h:boardSketch.h,placed:[]};
@@ -281,16 +281,16 @@ export default function RozrysPage() {
         </div>
         <div style={{overflowX:"auto",border:"1px solid #dce4ef",borderRadius:10}}>
           <table style={{width:"100%",minWidth:1320,borderCollapse:"separate",borderSpacing:0,fontSize:12,tableLayout:"fixed"}}>
-            <thead><tr style={{background:"#eef3f9",color:"#526780",textAlign:"left"}}>{["Usuń","Użyj w rozkroju","ID","Producent","Dekor","Grubość","A (mm)","Obrzeże A","B (mm)","Obrzeże B","Ilość","Słój",""].map(h=><th key={h} style={{padding:"7px 2px",whiteSpace:"normal",fontSize:10,textTransform:"uppercase",textAlign:"center",width:h==="Usuń"?48:h==="Użyj w rozkroju"?78:h==="ID"?78:h==="Producent"?130:h==="Dekor"?150:h==="Grubość"?48:h==="A (mm)"||h==="B (mm)"?60:h==="Obrzeże A"||h==="Obrzeże B"?48:h==="Ilość"?48:h==="Słój"?48:34}}>{h}</th>)}</tr></thead>
+            <thead><tr style={{background:"#eef3f9",color:"#526780",textAlign:"left"}}>{["Usuń","Użyj w rozkroju","Zlokalizowano","ID","Producent","Dekor","Grubość","A (mm)","Obrzeże A","B (mm)","Obrzeże B","Ilość","Słój",""].map(h=><th key={h} style={{padding:"7px 2px",whiteSpace:"normal",fontSize:10,textTransform:"uppercase",textAlign:"center",width:h==="Usuń"?48:h==="Użyj w rozkroju"?78:h==="Zlokalizowano"?78:h==="ID"?78:h==="Producent"?130:h==="Dekor"?150:h==="Grubość"?48:h==="A (mm)"||h==="B (mm)"?60:h==="Obrzeże A"||h==="Obrzeże B"?48:h==="Ilość"?48:h==="Słój"?48:34}}>{h}</th>)}</tr></thead>
             <tbody>{remnants.map((r,i)=><tr key={r.id+"-"+i} style={{background:r.deleteSelected?"#fff0f0":r.useInCut?"#edf7ef":i%2?"#fbfcfe":"#fff"}}>
               <td style={{padding:4,borderTop:"1px solid #edf1f6",textAlign:"center"}}><input aria-label={"Zaznacz do usunięcia "+r.id} type="checkbox" checked={!!r.deleteSelected} onChange={e=>setRemnants(rows=>rows.map((x,j)=>j===i?{...x,deleteSelected:e.target.checked}:x))} style={{width:17,height:17,accentColor:"#a83232"}}/></td>
-              <td style={{padding:4,borderTop:"1px solid #edf1f6",textAlign:"center"}}><input aria-label={"Użyj w rozkroju "+r.id} type="checkbox" checked={!!r.useInCut} onChange={e=>setRemnants(rows=>rows.map((x,j)=>x.id===r.id?{...x,useInCut:e.target.checked}:x))} style={{width:17,height:17,accentColor:"#1d7a45"}}/></td>
+              <td style={{padding:4,borderTop:"1px solid #edf1f6",textAlign:"center"}}><input aria-label={"Użyj w rozkroju "+r.id} type="checkbox" checked={!!r.useInCut} onChange={e=>setRemnants(rows=>rows.map((x,j)=>x.id===r.id?{...x,useInCut:e.target.checked,locatedInStock:e.target.checked?x.locatedInStock:false}:x))} style={{width:17,height:17,accentColor:"#1d7a45"}}/></td><td style={{padding:4,borderTop:"1px solid #edf1f6",textAlign:"center"}}><input aria-label={"Potwierdź fizyczne zlokalizowanie "+r.id} title="Potwierdzam, że odnalazłem tę resztkę fizycznie w magazynie" type="checkbox" checked={!!r.locatedInStock} disabled={!r.useInCut} onChange={e=>setRemnants(rows=>rows.map((x,j)=>x.id===r.id?{...x,locatedInStock:e.target.checked}:x))} style={{width:17,height:17,accentColor:"#16834a"}}/></td>
               {(["id","manufacturer","decor","thickness","a","edgeA","b","edgeB","qty","grain"] as const).map(k=><td key={k} style={{padding:4,borderTop:"1px solid #edf1f6"}}><input value={r[k]} type={["thickness","a","edgeA","b","edgeB","qty"].includes(k)?"number":"text"} min="0" onChange={e=>setRemnants(rows=>rows.map((x,j)=>j===i?{...x,[k]:["thickness","a","edgeA","edgeB","qty"].includes(k)?Number(e.target.value):e.target.value}:x))} style={{...field,padding:["thickness","edgeA","edgeB"].includes(k)?"7px 2px":"7px 6px",fontSize:12,minWidth:["thickness","edgeA","edgeB"].includes(k)?0:k==="manufacturer"?105:k==="decor"?120:k==="id"?72:k==="grain"?55:65,width:k==="thickness"?38:k==="edgeA"||k==="edgeB"?34:k==="a"||k==="b"?56:k==="manufacturer"||k==="decor"?"100%":undefined,maxWidth:["thickness","edgeA","edgeB"].includes(k)?42:k==="a"||k==="b"?60:undefined,textAlign:["thickness","edgeA","edgeB","a","b"].includes(k)?"center":undefined,boxSizing:"border-box"}}/></td>)}
               <td style={{padding:4,borderTop:"1px solid #edf1f6"}}><button type="button" aria-label={"Usuń resztkę "+r.id} onClick={()=>setRemnants(rows=>rows.filter((_,j)=>j!==i))} style={{border:0,background:"transparent",color:"#a33",fontSize:18,cursor:"pointer"}}>×</button></td>
             </tr>)}</tbody>
           </table>
         </div>
-        <div style={{fontSize:11,color:"#718098",marginTop:8}}>A = długość wzdłuż usłojenia, B = szerokość. Zaznaczone resztki trafiają do algorytmu po włączeniu opcji „Kolor/dekor nieistotny”, jeśli mają zgodną grubość, słój A i nie mają istniejących obrzeży. Resztki z obrzeżami lub innym kierunkiem słojów są na razie pomijane, aby algorytm nie naruszył ich krawędzi ani kierunku wzoru. Zaznaczenie do usunięcia nie wpływa na użycie w rozkroju.</div>
+        <div style={{fontSize:11,color:"#718098",marginTop:8}}>A = długość wzdłuż usłojenia, B = szerokość. Resztka wejdzie do rozkroju dopiero po zaznaczeniu „Użyj w rozkroju” oraz „Zlokalizowano”. Przy wyłączonym trybie mieszanych dekorów wykorzystywane są tylko pozycje zgodne z pierwszym wybranym materiałem. Nadal wymagane są: zgodna grubość, słój A i brak istniejących obrzeży. Zaznaczenie do usunięcia nie wpływa na użycie w rozkroju.</div>
       </section>
       <section style={{background:"#fff",border:"1px solid #d5dfeb",borderRadius:13,padding:"14px 18px",boxShadow:"0 3px 14px #1c355408"}}>
         <label style={{display:"block",fontSize:12,fontWeight:800,color:"#526780",letterSpacing:".05em",textTransform:"uppercase",marginBottom:7}}>Materiał / dekor — nazwa do karty produkcyjnej</label>
@@ -349,7 +349,15 @@ export default function RozrysPage() {
           </div>
         </div>
       </section>
-      <section style={{ marginTop: 18, background: "white", border: "1px solid #e0e7f0", borderRadius: 15, padding: 20 }}>
+      <section style={{marginTop:18,background:"#fff",border:"1px solid #d5dfeb",borderRadius:13,padding:18}}>
+<div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,flexWrap:"wrap"}}><div><h2 style={{margin:0,fontSize:17,color:"#17365f"}}>4. Materiał załadowany do rozkroju</h2><div style={{fontSize:12,color:"#718098",marginTop:4}}>Źródła, z których algorytm rzeczywiście pobrał materiał, oraz resztki oczekujące lub niewykorzystane.</div></div><strong>{boardSketch.sheets} ark. wykorzystanych</strong></div>
+<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(170px,1fr))",gap:8,marginTop:12}}><div style={{background:"#edf4fc",borderRadius:9,padding:11}}>Zapotrzebowanie<div style={{fontSize:22,fontWeight:800}}>{total} szt.</div></div><div style={{background:"#edf7ef",borderRadius:9,padding:11}}>Rozmieszczono<div style={{fontSize:22,fontWeight:800}}>{boardSketch.allPlaced} szt.</div></div><div style={{background:"#fff4e5",borderRadius:9,padding:11}}>Niepokryte<div style={{fontSize:22,fontWeight:800}}>{boardSketch.unplaced.length} szt.</div></div></div>
+<div style={{marginTop:14,fontWeight:800,fontSize:12,color:"#526780"}}>ŹRÓDŁA FAKTYCZNIE UŻYTE W PLANIE</div>
+{boardSketch.sheetPlans.length===0?<div style={{fontSize:12,color:"#718098",padding:"10px 0"}}>Brak arkuszy wykorzystanych w aktualnym planie.</div>:<div style={{display:"grid",gap:6,marginTop:7}}>{boardSketch.sheetPlans.map((sh,i)=><div key={i} style={{display:"flex",justifyContent:"space-between",gap:10,alignItems:"center",background:"#f5f8fc",border:"1px solid #e1e8f1",borderRadius:8,padding:"9px 10px"}}><div><strong style={{fontSize:12,color:"#17365f"}}>{sh.sourceLabel??("Arkusz ręczny #"+(i+1))}</strong><div style={{fontSize:11,color:"#718098"}}>{sh.w} × {sh.h} mm · {sh.placed.length} formatek · arkusz planu {i+1}</div></div><span style={{fontSize:10,fontWeight:800,color:sh.sourceType==="remnant"?"#176b38":"#315d8c"}}>{sh.sourceType==="remnant"?"RESZTKA":"ARKUSZ"}</span></div>)}</div>}
+<div style={{marginTop:14,fontWeight:800,fontSize:12,color:"#526780"}}>RESZTKI WYBRANE Z MAGAZYNU</div>
+{chosenRemnants.length===0?<div style={{fontSize:12,color:"#718098",padding:"8px 0"}}>Nie wybrano resztek.</div>:<div style={{display:"grid",gap:6,marginTop:7}}>{chosenRemnants.map(r=>{const used=boardSketch.sheetPlans.filter(sh=>sh.sourceType==="remnant"&&sh.sourceId===r.id).length;const eligible=!!r.locatedInStock&&r.edgeA===0&&r.edgeB===0&&r.grain==="A"&&(allowMixedColors||!firstChosenMaterial||((r.manufacturer+"|"+r.decor)===(firstChosenMaterial.manufacturer+"|"+firstChosenMaterial.decor)))&&r.thickness===Number(thickness);const status=used>0?"UŻYTA W PLANIE":!r.locatedInStock?"OCZEKUJE NA LOKALIZACJĘ":eligible?"NIE ZOSTAŁA POTRZEBNA":"NIEKWALIFIKOWANA";return <div key={r.id} style={{display:"flex",justifyContent:"space-between",gap:10,alignItems:"center",background:"#fff",border:"1px solid #e1e8f1",borderRadius:8,padding:"8px 10px"}}><div><strong style={{fontSize:12,color:"#17365f"}}>{r.id} · {r.a} × {r.b} mm · {r.thickness} mm</strong><div style={{fontSize:10,color:"#718098"}}>{[r.manufacturer,r.decor].filter(Boolean).join(" ")} · ilość {r.qty} · słój {r.grain} · obrzeża {r.edgeA}/{r.edgeB}</div></div><span style={{fontSize:10,fontWeight:800,color:used>0?"#176b38":!r.locatedInStock?"#a45b12":eligible?"#526780":"#a83232"}}>{status}</span></div>})}</div>}
+<div style={{fontSize:11,color:"#718098",marginTop:10}}>Planowanie nie zmienia ilości w magazynie. Resztki zostają w bazie do czasu osobnego potwierdzenia wykonania rozkroju.</div></section>
+<section style={{ marginTop: 18, background: "white", border: "1px solid #e0e7f0", borderRadius: 15, padding: 20 }}>
         <div style={{ display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,flexWrap:"wrap" }}>
           <div><div style={{color:"#6680a5",fontSize:11,fontWeight:800,letterSpacing:".1em"}}>WIDOK GRAFICZNY</div><h2 style={{margin:"4px 0 0",fontSize:19}}>Wynik optymalizacji – podgląd arkuszy</h2></div>
           <div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap"}}><span style={{background:"#e6f4eb",color:"#256341",padding:"7px 11px",borderRadius:20,fontSize:12,fontWeight:700}}>WYNIK PRZELICZENIA</span><button onClick={()=>window.print()} style={{background:"#fff",color:"#1d4f91",border:"1px solid #9bb5d5",borderRadius:8,padding:"9px 14px",fontWeight:700,cursor:"pointer"}}>▤ Drukuj / Zapisz PDF</button><button onClick={()=>setCalcVersion(v=>v+1)} style={{background:"#1d4f91",color:"#fff",border:0,borderRadius:8,padding:"9px 14px",fontWeight:700,cursor:"pointer"}}>⟳ Przelicz ponownie</button></div>
