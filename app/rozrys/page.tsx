@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 type Part = { id: number; a: number; edgeA: number; b: number; edgeB: number; qty: number; description: string; notes: string };
 
@@ -159,6 +159,30 @@ export default function RozrysPage() {
   const [sortMode, setSortMode] = useState("area");
   const [stock,setStock] = useState<StockSheet[]>([{id:1,w:2070,h:2800,thickness:18,qty:1}]);
   const [remnants,setRemnants] = useState<Remnant[]>(sampleRemnants);
+  const [remnantsLoaded,setRemnantsLoaded] = useState(false);
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("kim-rozrys-remnants-v1");
+      if (saved !== null) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) setRemnants(parsed);
+      }
+    } catch (error) {
+      console.error("Nie udało się odczytać magazynu resztek:", error);
+    } finally {
+      setRemnantsLoaded(true);
+    }
+  }, []);
+  useEffect(() => {
+    if (!remnantsLoaded) return;
+    try {
+      window.localStorage.setItem("kim-rozrys-remnants-v1", JSON.stringify(remnants));
+    } catch (error) {
+      console.error("Nie udało się zapisać magazynu resztek:", error);
+      setRemnantNotice("Nie udało się zapisać danych w przeglądarce. Sprawdź wolne miejsce lub ustawienia prywatności.");
+    }
+  }, [remnants, remnantsLoaded]);
+
   const [remnantImport,setRemnantImport] = useState("");
   const [remnantNotice,setRemnantNotice] = useState("Magazyn zawiera 3 przykładowe resztki. Wklej dane z Excela, aby zastąpić listę.");
   const [nextStockId,setNextStockId] = useState(2);
