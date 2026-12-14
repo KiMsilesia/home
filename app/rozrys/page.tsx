@@ -19,6 +19,25 @@ const sample = `284 | 2 | 400 | 2 | 1
 148 | 0 | 65 | 0 | 2
 600 | 2 | 45 | 1 | 1`;
 
+function parseSupplierCutlist(raw:string):Part[] {
+  return raw.split(/\\r\\n|\\n|\\r/).map((line,i)=>{
+    const trimmed=line.trim();
+    if(!trimmed||/^[-|+\\s]+$/.test(trimmed))return null;
+    const cells=trimmed.split(trimmed.includes("|")?"|":trimmed.includes("\\t")?"\\t":";").map(v=>v.trim());
+    if(cells.length<7)return null;
+    // Format dostawcy: ilość | A | obrzeże A | B | obrzeże B | pole techniczne | x | powierzchnia | m2 | obrzeże mb | mb | dekor | opis
+    const qty=Number((cells[0]||"").replace(",","."));
+    const a=Number((cells[1]||"").replace(",","."));
+    const edgeA=Number((cells[2]||"").replace(",","."));
+    const b=Number((cells[3]||"").replace(",","."));
+    const edgeB=Number((cells[4]||"").replace(",","."));
+    if(![qty,a,edgeA,b,edgeB].every(Number.isFinite)||qty<=0||a<=0||b<=0||![0,1,2].includes(edgeA)||![0,1,2].includes(edgeB))return null;
+    const description=cells.length>=13?cells[12]:(cells.length>=2?cells[cells.length-1]:"");
+    if(/^opis$/i.test(description)||/^ilość$/i.test(cells[0]))return null;
+    return {id:i+1,a,edgeA,b,edgeB,qty:Math.min(999,Math.floor(qty)),description,notes:""};
+  }).filter((p):p is Part=>p!==null);
+}
+
 function parseRows(raw: string): Part[] {
   return raw.split(/\r?\n/).map((line, i) => {
     const cells = line.trim().split(/[|\t;]/).map(v => v.trim());
@@ -200,7 +219,7 @@ export default function RozrysPage() {
     }
   }, [remnants, remnantsLoaded]);
 
-  const [remnantImport,setRemnantImport] = useState("");
+  const [supplierCutlistImport,setSupplierCutlistImport] = useState("");\n  const [remnantImport,setRemnantImport] = useState("");
   const [remnantNotice,setRemnantNotice] = useState("Magazyn zawiera 3 przykładowe resztki. Wklej dane z Excela, aby zastąpić listę.");
   const [nextStockId,setNextStockId] = useState(1);
   const [notice, setNotice] = useState("Kliknij pierwszą komórkę i wklej zakres z Excela (Ctrl + V). Możesz też edytować każdą komórkę ręcznie.");
@@ -309,6 +328,15 @@ export default function RozrysPage() {
               <button onClick={()=>setParts(rows=>[...rows,{id:Math.max(0,...rows.map(p=>p.id))+1,a:600,edgeA:0,b:400,edgeB:0,qty:1,description:"",notes:""}])} style={{background:"#1d4f91",color:"#fff",border:0,borderRadius:8,padding:"9px 12px",fontWeight:700,cursor:"pointer"}}>＋ Dodaj wiersz</button>
               <button onClick={()=>setParts([])} style={{background:"#fff",color:"#637895",border:"1px solid #d6deea",borderRadius:8,padding:"9px 12px",fontWeight:700,cursor:"pointer"}}>Wyczyść listę</button>
             </div>
+          </div>
+          <div style={{border:"1px solid #cbd8e8",background:"#f7faff",borderRadius:10,padding:12,marginBottom:10}}>
+            <label style={{display:"block",fontSize:12,fontWeight:800,color:"#244d7c",marginBottom:6}}>Wklej listę formatek z programu dostawcy</label>
+            <textarea value={supplierCutlistImport} onChange={e=>setSupplierCutlistImport(e.target.value)} placeholder={"Wklej cały zakres z tabeli, np.\\n2 | 284 | 2 | 400 | 2 | 1 | x | 0,11 | m2 | 1,368 | mb | U8681 Biały Alaska | LUS DNO SZU"} style={{...field,minHeight:96,fontFamily:"monospace",fontSize:12,resize:"vertical"}}/>
+            <div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:8}}>
+              <button type="button" onClick={()=>{const parsed=parseSupplierCutlist(supplierCutlistImport);if(!parsed.length){setNotice("Nie rozpoznano listy dostawcy. Sprawdź układ kolumn: ilość | A | obrzeże A | B | obrzeże B | ... | opis.");return;}setParts(parsed.map((p,i)=>({...p,id:i+1})));setNotice("Zaimportowano "+parsed.length+" formatek ("+parsed.reduce((n,p)=>n+p.qty,0)+" szt.). Powierzchnie i dane mb pominięto; opis zachowano, uwagi pozostawiono puste.");setSupplierCutlistImport("");}} style={{background:"#1d4f91",color:"#fff",border:0,borderRadius:8,padding:"9px 12px",fontWeight:700,cursor:"pointer"}}>Wczytaj listę do KiM Rozrys</button>
+              <button type="button" onClick={()=>setSupplierCutlistImport("")} style={{background:"#fff",color:"#526780",border:"1px solid #cbd8e8",borderRadius:8,padding:"9px 12px",fontWeight:700,cursor:"pointer"}}>Wyczyść pole</button>
+            </div>
+            <div style={{fontSize:11,color:"#718098",marginTop:6}}>Import pobiera ilość, wymiary A/B i obrzeża. Pomija powierzchnię, metry bieżące i dekor. Ostatnia kolumna trafia do pola „Opis”, a „Uwagi” pozostają puste.</div>
           </div>
           <div onPaste={e=>{const txt=e.clipboardData.getData("text");if(!txt)return;const rows=parseRows(txt);if(rows.length){e.preventDefault();setParts(rows.map((p,i)=>({...p,id:i+1})));setNotice("Wklejono "+rows.length+" pozycji i "+rows.reduce((n,p)=>n+p.qty,0)+" sztuk bezpośrednio do tabeli.");}else{e.preventDefault();setNotice("Nie rozpoznano danych. Wklej co najmniej 5 kolumn: A, obrzeże A, B, obrzeże B, ilość.");}}} style={{overflowX:"hidden",border:"1px solid #dce4ef",borderRadius:10}}>
             <table style={{width:"100%",borderCollapse:"separate",borderSpacing:0,fontSize:12,minWidth:0,tableLayout:"fixed"}}>
