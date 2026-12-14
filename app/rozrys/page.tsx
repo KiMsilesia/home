@@ -271,7 +271,7 @@ export default function RozrysPage() {
           <div style={{fontSize:26,fontWeight:800,marginTop:4,whiteSpace:"nowrap"}}>KiM ROZRYS <span style={{color:"#76a9ed"}}>/</span> Rozkrój płyt</div>
         </div>
       </div>
-      <div style={{ border: "1px solid #496184", borderRadius: 30, padding: "8px 14px", color: "#d9e6f8", fontSize: 13 }}>WERSJA ROBOCZA • IMPORT LISTY</div>
+      <div style={{ border: "1px solid #496184", borderRadius: 30, padding: "8px 14px", color: "#d9e6f8", fontSize: 13 }}>β • KOMPILACJA 001</div>
     </header>
     <div style={{ maxWidth: 1440, margin: "0 auto", padding: "26px clamp(14px,3vw,38px) 60px" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "end", gap: 12, flexWrap: "wrap", marginBottom: 18 }}>
@@ -460,7 +460,7 @@ export default function RozrysPage() {
           </div>
           </div>
           <div className="cut-visual" style={{background:"#edf1f6",borderRadius:12,padding:12,display:"flex",justifyContent:"center",overflow:"hidden",gridColumn:"1",gridRow:"1 / span 2"}}>
-            <svg key={`active-sheet-${selectedSheet}-${activeSheet.w}-${activeSheet.h}-${activeSheet.placed.length}`} width={activeSheet.w+600} height={activeSheet.h+600} viewBox={`-300 -300 ${activeSheet.w+600} ${activeSheet.h+600}`} preserveAspectRatio="xMidYMid meet" role="img" aria-label="Poglądowy arkusz płyty z formatkami i wymiarami sekcji cięcia" style={{display:"block",width:"100%",maxWidth:1100,height:"auto",maxHeight:900,minWidth:0,minHeight:1,flex:"0 1 auto",filter:"drop-shadow(0 7px 9px #152b451f")}}>
+            <svg key={`active-sheet-${selectedSheet}-${activeSheet.w}-${activeSheet.h}-${activeSheet.placed.length}`} width={activeSheet.w+600} height={activeSheet.h+600} viewBox={`-300 -300 ${activeSheet.w+600} ${activeSheet.h+600}`} preserveAspectRatio="xMidYMid meet" role="img" aria-label="Poglądowy arkusz płyty z formatkami i wymiarami sekcji cięcia" style={{display:"block",width:"100%",maxWidth:1100,height:"auto",maxHeight:900,minWidth:0,minHeight:1,flex:"0 1 auto",filter:"drop-shadow(0 7px 9px #152b451f)"}}>
               <defs>
                 <marker id="kim-dim-arrow" markerWidth="3.5" markerHeight="3.5" refX="1.75" refY="1.75" orient="auto-start-reverse"><path d="M0 0 L3.5 1.75 L0 3.5" fill="none" stroke="#173b66" strokeWidth=".7"/></marker>
                 
@@ -628,7 +628,7 @@ export default function RozrysPage() {
       <div style={{ marginTop: 18, border: "1px dashed #9fb3ce", background: "#edf3fb", borderRadius: 13, padding: 17, display: "flex", gap: 12, alignItems: "flex-start" }}>
         <div style={{ background: "#dce9f8", color: "#28558d", borderRadius: 8, padding: 8, fontWeight: 900 }}>II</div><div><strong style={{ color: "#18365f" }}>Następny etap: właściwy plan cięcia</strong><p style={{ margin: "5px 0 0", color: "#657891", fontSize: 13, lineHeight: 1.55 }}>Generator pasowy działa w wersji roboczej: porównuje układ poziomy, pionowy lub oba w wariancie ekonomicznym, uwzględnia rzaz, margines i opcjonalny obrót 90°. To heurystyczny plan do weryfikacji przed produkcją; kolejne etapy to pełna symulacja kolejności cięć, resztki i karta PDF.</p></div>
       </div>
-      <footer style={{ textAlign: "center", color: "#98a5b7", fontSize: 11, padding: 24 }}>KiM ROZRYS • MODUŁ ROZKROJU • WERSJA ROBOCZA</footer>
+      <footer style={{ textAlign: "center", color: "#98a5b7", fontSize: 11, padding: 24 }}>KiM ROZRYS • MODUŁ ROZKROJU • β • KOMPILACJA 001</footer>
     </div>
   </main>;
 }
