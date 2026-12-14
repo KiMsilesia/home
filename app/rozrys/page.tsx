@@ -23,10 +23,13 @@ function parseSupplierCutlist(raw:string):Part[] {
   return raw.split(/\r\n|\n|\r/).map((line,i)=>{
     const trimmed=line.trim();
     if(!trimmed||/^[-|+\s]+$/.test(trimmed))return null;
-    const delimiter=trimmed.includes("|")?"|":trimmed.includes("\t")?"\t":";";
-    const cells=trimmed.split(delimiter).map(v=>v.trim());
+    // Tabele dostawcy często mają skrajne znaki | — usuń je przed podziałem,
+    // aby nie powstała dodatkowa pusta kolumna.
+    const normalized=trimmed.includes("|")?trimmed.replace(/^\s*\|\s*/,"").replace(/\s*\|\s*$/,""):trimmed;
+    const delimiter=normalized.includes("|")?"|":normalized.includes("\t")?"\t":";";
+    const cells=normalized.split(delimiter).map(v=>v.trim());
     if(cells.length<6)return null;
-    // Format: liczba kontrolna | A | obrzeże A | B | obrzeże B | ilość | ... | dekor | opis
+    // Kolumny: liczba kontrolna | A | obrzeże A | B | obrzeże B | ilość | ... | dekor | opis
     const qty=Number((cells[5]||"").replace(",","."));
     const a=Number((cells[1]||"").replace(",","."));
     const edgeA=Number((cells[2]||"").replace(",","."));
