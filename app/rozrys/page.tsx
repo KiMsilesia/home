@@ -37,9 +37,17 @@ const sampleRemnants:Remnant[] = [
   {id:"R-003",manufacturer:"Swiss Krono",decor:"Dąb Artisan",thickness:18,a:760,edgeA:2,b:410,edgeB:0,qty:1,grain:"A"}
 ];
 function parseRemnants(raw:string):Remnant[] {
-  return raw.split(/\\r?\\n/).map(line=>line.trim()).filter(Boolean).map(line=>line.split(/[|\\t;]/).map(v=>v.trim())).filter(c=>c.length>=9 && !/^id$/i.test(c[0])).map(c=>{
-    const [id,manufacturer,decor,thickness,a,edgeA,b,edgeB,qty,grain="A"] = c;
-    return {id:id||"NOWA",manufacturer,decor,thickness:Number(thickness),a:Number(a),edgeA:Number(edgeA),b:Number(b),edgeB:Number(edgeB),qty:Number(qty),grain:grain||"A"};
+  const text=raw.replace(/^\\uFEFF/,"").trim();
+  if(!text)return [];
+  const lines=text.split(/\\r\\n|\\n|\\r/).map(line=>line.trim()).filter(Boolean);
+  const rows=lines.map(line=>{
+    // Excel kopiuje komórki jako TSV; obsługujemy też średnik i pionową kreskę.
+    const separator=line.includes("\\t")?"\\t":line.includes(";")?";":"|";
+    return line.split(separator).map(value=>value.trim().replace(/^"|"$/g,""));
+  });
+  return rows.filter(c=>c.length>=9&&!/^id$/i.test((c[0]||"").replace(/^\\uFEFF/,""))).map(c=>{
+    const [id,manufacturer,decor,thickness,a,edgeA,b,edgeB,qty,grain="A"]=c;
+    return {id:id||"NOWA",manufacturer,decor,thickness:Number(thickness.replace(",",".")),a:Number(a.replace(",",".")),edgeA:Number(edgeA),b:Number(b.replace(",",".")),edgeB:Number(edgeB),qty:Number(qty),grain:grain||"A"};
   }).filter(r=>!!r.manufacturer&&!!r.decor&&[r.thickness,r.a,r.b,r.qty].every(n=>Number.isFinite(n)&&n>0)&&[0,1,2].includes(r.edgeA)&&[0,1,2].includes(r.edgeB)).map((r,i)=>({...r,id:r.id==="NOWA"?"R-"+String(i+1).padStart(3,"0"):r.id}));
 }
 type PlacedPart = { id:number; a:number; b:number; x:number; y:number; edgeA:number; edgeB:number; rotated:boolean };
@@ -246,7 +254,7 @@ export default function RozrysPage() {
         </div>
         <div style={{marginTop:14,display:"grid",gridTemplateColumns:"minmax(0,1fr) auto",gap:10,alignItems:"start"}}>
           <div><label style={{...label,marginBottom:6}}>Wklej dane z Excela — jeden wiersz = jedna resztka</label><textarea value={remnantImport} onChange={e=>setRemnantImport(e.target.value)} placeholder={"ID | Producent | Dekor | Grubość | A | Obrzeże A | B | Obrzeże B | Ilość | Usłojenie\\nR-004 | Egger | H1180 ST37 | 18 | 1200 | 1 | 500 | 0 | 1 | A"} style={{...field,minHeight:82,fontFamily:"monospace",fontSize:12,resize:"vertical"}}/><div style={{fontSize:11,color:"#718098",marginTop:5}}>Kolumny: ID, producent, dekor, grubość, A, obrzeże A, B, obrzeże B, ilość, usłojenie. Separatory: tabulator, | lub średnik. Obrzeża: 0 = brak, 1 = jedna krawędź, 2 = dwie krawędzie. Puste wiersze i nagłówek są pomijane.</div></div>
-          <button type="button" onClick={()=>{const parsed=parseRemnants(remnantImport);if(parsed.length){setRemnants(parsed);setRemnantNotice("Zaimportowano "+parsed.length+" pozycji. Liczba wierszy dopasowana automatycznie do danych.");setRemnantImport("");}else setRemnantNotice("Nie rozpoznano danych. Wymagane co najmniej 9 kolumn w podanej kolejności.");}} style={{background:"#17365f",color:"#fff",border:0,borderRadius:8,padding:"11px 14px",fontWeight:700,cursor:"pointer",marginTop:24}}>Importuj dane</button>
+          <button type="button" onClick={()=>{const parsed=parseRemnants(remnantImport);if(parsed.length){setRemnants(parsed);setRemnantNotice("Zaimportowano "+parsed.length+" pozycji. Liczba wierszy dopasowana automatycznie do danych.");setRemnantImport("");}else setRemnantNotice("Import nieudany. Sprawdź kolejność 10 kolumn: ID, Producent, Dekor, Grubość, A, Obrzeże A, B, Obrzeże B, Ilość, Usłojenie. Obrzeża: 0/1/2; liczby dodatnie.");}} style={{background:"#17365f",color:"#fff",border:0,borderRadius:8,padding:"11px 14px",fontWeight:700,cursor:"pointer",marginTop:24}}>Importuj dane</button>
         </div>
         <div style={{display:"flex",justifyContent:"space-between",gap:10,flexWrap:"wrap",margin:"15px 0 8px",fontSize:12,color:"#718098"}}><span>{remnantNotice}</span><strong style={{color:"#294d78"}}>{remnants.length} pozycji • {remnants.reduce((n,r)=>n+r.qty,0)} szt.</strong></div>
         <div style={{overflowX:"auto",border:"1px solid #dce4ef",borderRadius:10}}>
