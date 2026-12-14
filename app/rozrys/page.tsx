@@ -460,7 +460,7 @@ export default function RozrysPage() {
           </div>
           </div>
           <div className="cut-visual" style={{background:"#edf1f6",borderRadius:12,padding:12,display:"flex",justifyContent:"center",overflow:"hidden",gridColumn:"1",gridRow:"1 / span 2"}}>
-            <svg key={`active-sheet-${selectedSheet}-${activeSheet.w}-${activeSheet.h}-${activeSheet.placed.length}`} viewBox={`-300 -300 ${activeSheet.w+300} ${activeSheet.h+300}`} role="img" aria-label="Poglądowy arkusz płyty z formatkami i wymiarami sekcji cięcia" style={{width:"100%",maxWidth:1100,height:"auto",maxHeight:900,filter:"drop-shadow(0 7px 9px #152b451f)"}}>
+            <svg key={`active-sheet-${selectedSheet}-${activeSheet.w}-${activeSheet.h}-${activeSheet.placed.length}`} width={activeSheet.w+600} height={activeSheet.h+600} viewBox={`-300 -300 ${activeSheet.w+600} ${activeSheet.h+600}`} preserveAspectRatio="xMidYMid meet" role="img" aria-label="Poglądowy arkusz płyty z formatkami i wymiarami sekcji cięcia" style={{display:"block",width:"100%",maxWidth:1100,height:"auto",maxHeight:900,minWidth:0,minHeight:1,flex:"0 1 auto",filter:"drop-shadow(0 7px 9px #152b451f")}}>
               <defs>
                 <marker id="kim-dim-arrow" markerWidth="3.5" markerHeight="3.5" refX="1.75" refY="1.75" orient="auto-start-reverse"><path d="M0 0 L3.5 1.75 L0 3.5" fill="none" stroke="#173b66" strokeWidth=".7"/></marker>
                 
@@ -597,10 +597,10 @@ export default function RozrysPage() {
           .print-sheet:not(.print-sheet--narrow){grid-template-areas:"heading" "board" "footer" "parts"}
           .print-sheet--narrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"heading heading" "board parts" "footer footer";column-gap:3mm}
           .print-sheet--narrow .print-board{width:100%;height:100%;max-height:100%;align-self:center}
-          .print-sheet--narrow .print-parts{width:100%;align-self:start;margin-top:0;font-size:6.5px;line-height:1.05}
-          .print-sheet--narrow .print-parts th,.print-sheet--narrow .print-parts td{padding:.45mm .5mm;height:2.7mm}
-          .print-sheet--narrow .print-parts th{font-size:6px}
-          .print-sheet--narrow .print-edge-symbol{font-size:9px}
+          .print-sheet--narrow .print-parts{width:100%;align-self:start;margin-top:0;font-size:9.17px;line-height:1.12}
+          .print-sheet--narrow .print-parts th,.print-sheet--narrow .print-parts td{padding:.55mm .5mm;height:3.3mm}
+          .print-sheet--narrow .print-parts th{font-size:8.67px;line-height:1.12}
+          .print-sheet--narrow .print-edge-symbol{font-size:11px}
           .print-sheet:last-child{page-break-after:auto;break-after:auto}
           .print-heading{min-height:0;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #9aa8b8;padding:1mm 0 1.5mm;font-size:8px;line-height:1.1}
           .print-brand{display:flex;align-items:center;gap:3mm;min-width:0}
@@ -608,13 +608,13 @@ export default function RozrysPage() {
           .print-brand-title{display:flex;flex-direction:column;gap:.5mm;color:#17243a}
           .print-brand-title strong{font-size:13px;letter-spacing:.08em;font-weight:800}
           .print-brand-title span{font-size:7px;letter-spacing:.08em;font-weight:700;color:#526780}
-          .print-brand-title small{font-size:6px;margin-top:.3mm;color:#526780}
+          .print-brand-title small{font-size:6px;margin-top:.3mm;color:#526780}.print-brand-title .print-material-name{font-size:11px;font-weight:800;line-height:1.2;color:#172b45;margin-top:.5mm}
           .print-sheet-size{font-size:9px;white-space:nowrap}
           .print-board{display:block;box-sizing:border-box;width:100%;height:100%;min-width:0;min-height:0;max-width:none;max-height:none;object-fit:contain;margin:0 auto}
           .print-footer{display:flex;justify-content:space-between;border-top:.5px solid #cbd5e1;padding:.7mm 0;font-size:6px;line-height:1.1}
-          .print-parts{border-collapse:collapse;table-layout:fixed;width:100%;font-size:8px;line-height:1.15;margin-top:1mm}
-          .print-parts th,.print-parts td{border:.7px solid #aeb9c7;padding:.7mm 1mm;text-align:center;height:3.2mm}
-          .print-parts th{background:#eef2f6;font-weight:700;font-size:7.5px;color:#344b68}
+          .print-parts{border-collapse:collapse;table-layout:fixed;width:100%;font-size:10.67px;line-height:1.15;margin-top:1mm}
+          .print-parts th,.print-parts td{border:.7px solid #aeb9c7;padding:.8mm 1mm;text-align:center;height:4mm}
+          .print-parts th{background:#e5ebf3;font-weight:800;font-size:10.17px;line-height:1.12;color:#263e5c}
           .print-parts tbody tr:nth-child(even){background:#f7f9fc}
           .print-parts th:nth-child(1){width:7%}
           .print-parts th:nth-child(2),.print-parts th:nth-child(4){width:13%}
