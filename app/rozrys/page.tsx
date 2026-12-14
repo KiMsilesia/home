@@ -30,7 +30,7 @@ function parseRows(raw: string): Part[] {
     return { id: i + 1, a, edgeA, b, edgeB, qty, description: cells[5] ?? "", notes: cells[6] ?? "" };
   }).filter((p): p is Part => p !== null);
 }
-type Remnant = { id:string; manufacturer:string; decor:string; thickness:number; a:number; edgeA:number; b:number; edgeB:number; qty:number; grain:string };
+type Remnant = { id:string; manufacturer:string; decor:string; thickness:number; a:number; edgeA:number; b:number; edgeB:number; qty:number; grain:string; useInCut?:boolean; deleteSelected?:boolean };
 const sampleRemnants:Remnant[] = [
   {id:"R-001",manufacturer:"Egger",decor:"H1180 ST37",thickness:18,a:1450,edgeA:1,b:620,edgeB:0,qty:1,grain:"A"},
   {id:"R-002",manufacturer:"Kronospan",decor:"K003 PW",thickness:18,a:980,edgeA:0,b:540,edgeB:1,qty:1,grain:"A"},
@@ -167,6 +167,7 @@ export default function RozrysPage() {
   const [stock,setStock] = useState<StockSheet[]>([{id:1,w:2070,h:2800,thickness:18,qty:1,selected:true}]);
   const [remnants,setRemnants] = useState<Remnant[]>(sampleRemnants);
   const [remnantsLoaded,setRemnantsLoaded] = useState(false);
+  const [allowMixedColors,setAllowMixedColors] = useState(false);
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem("kim-rozrys-remnants-v1");
@@ -203,7 +204,9 @@ export default function RozrysPage() {
   const [selectedPartId,setSelectedPartId]=useState<number|null>(null);
   const focusPart=(id:number)=>{setSelectedPartId(id);const sheetIndex=boardSketch.sheetPlans.findIndex(s=>s.placed.some(p=>p.id===id));if(sheetIndex>=0)setSelectedSheet(sheetIndex);};
   const rotationAllowedForPlan=allowRotate && method==="economic";
-  const boardSketch=useMemo(()=>buildCutPlan(parts,stock,Number(thickness),Number(kerf),Number(margin),rotationAllowedForPlan,method,sortMode),[parts,stock,kerf,margin,rotationAllowedForPlan,method,sortMode,calcVersion]);
+  const remnantStock:StockSheet[]=allowMixedColors?remnants.filter(r=>r.useInCut).map((r,i)=>({id:100000+i,w:r.b,h:r.a,thickness:r.thickness,qty:r.qty,selected:true})):[];
+  const cutStock=[...stock,...remnantStock];
+  const boardSketch=useMemo(()=>buildCutPlan(parts,cutStock,Number(thickness),Number(kerf),Number(margin),rotationAllowedForPlan,method,sortMode),[parts,stock,remnants,allowMixedColors,kerf,margin,rotationAllowedForPlan,method,sortMode,calcVersion]);
   const activeSheet=boardSketch.sheetPlans[Math.min(selectedSheet,Math.max(0,boardSketch.sheetPlans.length-1))]??{w:boardSketch.w,h:boardSketch.h,placed:[]};
   const activeBoardArea=activeSheet.w*activeSheet.h;
   const activePartsArea=activeSheet.placed.reduce((sum,p)=>sum+(p.rotated?p.a*p.b:p.a*p.b),0);
@@ -260,16 +263,30 @@ export default function RozrysPage() {
           </div>
         </div>
         <div style={{display:"flex",justifyContent:"space-between",gap:10,flexWrap:"wrap",margin:"15px 0 8px",fontSize:12,color:"#718098"}}><span>{remnantNotice}</span><strong style={{color:"#294d78"}}>{remnants.length} pozycji • {remnants.reduce((n,r)=>n+r.qty,0)} szt.</strong></div>
+        <div style={{display:"flex",justifyContent:"space-between",gap:10,flexWrap:"wrap",alignItems:"center",margin:"14px 0 8px"}}>
+          <div style={{fontSize:12,color:"#526780",fontWeight:700}}>Zaznacz pozycje niezależnie do usunięcia i do wykorzystania w rozkroju.</div>
+          <div style={{display:"flex",gap:7,flexWrap:"wrap"}}>
+            <button type="button" onClick={()=>setRemnants(rows=>rows.map(r=>({...r,deleteSelected:true})))} style={{background:"#fff",border:"1px solid #d6deea",borderRadius:8,padding:"7px 10px",color:"#526780",cursor:"pointer"}}>Zaznacz wszystkie do usunięcia</button>
+            <button type="button" onClick={()=>setRemnants(rows=>rows.map(r=>({...r,deleteSelected:false})))} style={{background:"#fff",border:"1px solid #d6deea",borderRadius:8,padding:"7px 10px",color:"#526780",cursor:"pointer"}}>Odznacz usuwanie</button>
+            <button type="button" disabled={!remnants.some(r=>r.deleteSelected)} onClick={()=>{const n=remnants.filter(r=>r.deleteSelected).length;setRemnants(rows=>rows.filter(r=>!r.deleteSelected));setRemnantNotice("Usunięto "+n+" zaznaczonych resztek.");}} style={{background:remnants.some(r=>r.deleteSelected)?"#a83232":"#e5e9ef",border:0,borderRadius:8,padding:"7px 11px",color:remnants.some(r=>r.deleteSelected)?"#fff":"#8793a3",fontWeight:700,cursor:"pointer"}}>Usuń zaznaczone ({remnants.filter(r=>r.deleteSelected).length})</button>
+          </div>
+        </div>
+        <div style={{display:"flex",gap:10,alignItems:"center",flexWrap:"wrap",background:"#edf4fc",border:"1px solid #cbd9eb",borderRadius:10,padding:11,marginBottom:10}}>
+          <input type="checkbox" checked={allowMixedColors} onChange={e=>setAllowMixedColors(e.target.checked)} style={{width:19,height:19,accentColor:"#1d4f91"}}/>
+          <div><strong style={{fontSize:13,color:"#17365f"}}>Kolor/dekor nieistotny — zezwól na użycie różnych płyt</strong><div style={{fontSize:11,color:"#627895",marginTop:2}}>Po włączeniu algorytm może pobierać zaznaczone resztki niezależnie od producenta i dekoru. Używaj dla niewidocznych podbudów i elementów technicznych.</div></div>
+        </div>
         <div style={{overflowX:"auto",border:"1px solid #dce4ef",borderRadius:10}}>
-          <table style={{width:"100%",minWidth:1120,borderCollapse:"separate",borderSpacing:0,fontSize:12,tableLayout:"fixed"}}>
-            <thead><tr style={{background:"#eef3f9",color:"#526780",textAlign:"left"}}>{["ID","Producent","Dekor","Grubość","A (mm)","Obrzeże A","B (mm)","Obrzeże B","Ilość","Słój",""].map(h=><th key={h} style={{padding:"7px 2px",whiteSpace:"normal",fontSize:10,textTransform:"uppercase",textAlign:"center",width:h==="ID"?78:h==="Producent"?130:h==="Dekor"?150:h==="Grubość"?48:h==="A (mm)"||h==="B (mm)"?60:h==="Obrzeże A"||h==="Obrzeże B"?48:h==="Ilość"?48:h==="Słój"?48:34}}>{h}</th>)}</tr></thead>
-            <tbody>{remnants.map((r,i)=><tr key={r.id+"-"+i} style={{background:i%2?"#fbfcfe":"#fff"}}>
-              {(["id","manufacturer","decor","thickness","a","edgeA","b","edgeB","qty","grain"] as const).map(k=><td key={k} style={{padding:4,borderTop:"1px solid #edf1f6"}}><input value={r[k]} type={["thickness","a","edgeA","b","edgeB","qty"].includes(k)?"number":"text"} min="0" onChange={e=>setRemnants(rows=>rows.map((x,j)=>j===i?{...x,[k]:["thickness","a","edgeA","b","edgeB","qty"].includes(k)?Number(e.target.value):e.target.value}:x))} style={{...field,padding:["thickness","edgeA","edgeB"].includes(k)?"7px 2px":"7px 6px",fontSize:12,minWidth:["thickness","edgeA","edgeB"].includes(k)?0:k==="manufacturer"?105:k==="decor"?120:k==="id"?72:k==="grain"?55:65,width:k==="thickness"?38:k==="edgeA"||k==="edgeB"?34:k==="a"||k==="b"?56:k==="manufacturer"||k==="decor"?"100%":undefined,maxWidth:["thickness","edgeA","edgeB"].includes(k)?42:k==="a"||k==="b"?60:undefined,textAlign:["thickness","edgeA","edgeB","a","b"].includes(k)?"center":undefined,boxSizing:"border-box"}}/></td>)}
+          <table style={{width:"100%",minWidth:1320,borderCollapse:"separate",borderSpacing:0,fontSize:12,tableLayout:"fixed"}}>
+            <thead><tr style={{background:"#eef3f9",color:"#526780",textAlign:"left"}}>{["Usuń","Użyj w rozkroju","ID","Producent","Dekor","Grubość","A (mm)","Obrzeże A","B (mm)","Obrzeże B","Ilość","Słój",""].map(h=><th key={h} style={{padding:"7px 2px",whiteSpace:"normal",fontSize:10,textTransform:"uppercase",textAlign:"center",width:h==="Usuń"?48:h==="Użyj w rozkroju"?78:h==="ID"?78:h==="Producent"?130:h==="Dekor"?150:h==="Grubość"?48:h==="A (mm)"||h==="B (mm)"?60:h==="Obrzeże A"||h==="Obrzeże B"?48:h==="Ilość"?48:h==="Słój"?48:34}}>{h}</th>)}</tr></thead>
+            <tbody>{remnants.map((r,i)=><tr key={r.id+"-"+i} style={{background:r.deleteSelected?"#fff0f0":r.useInCut?"#edf7ef":i%2?"#fbfcfe":"#fff"}}>
+              <td style={{padding:4,borderTop:"1px solid #edf1f6",textAlign:"center"}}><input aria-label={"Zaznacz do usunięcia "+r.id} type="checkbox" checked={!!r.deleteSelected} onChange={e=>setRemnants(rows=>rows.map((x,j)=>j===i?{...x,deleteSelected:e.target.checked}:x))} style={{width:17,height:17,accentColor:"#a83232"}}/></td>
+              <td style={{padding:4,borderTop:"1px solid #edf1f6",textAlign:"center"}}><input aria-label={"Użyj w rozkroju "+r.id} type="checkbox" checked={!!r.useInCut} onChange={e=>setRemnants(rows=>rows.map((x,j)=>x.id===r.id?{...x,useInCut:e.target.checked}:x))} style={{width:17,height:17,accentColor:"#1d7a45"}}/></td>
+              {(["id","manufacturer","decor","thickness","a","edgeA","b","edgeB","qty","grain"] as const).map(k=><td key={k} style={{padding:4,borderTop:"1px solid #edf1f6"}}><input value={r[k]} type={["thickness","a","edgeA","b","edgeB","qty"].includes(k)?"number":"text"} min="0" onChange={e=>setRemnants(rows=>rows.map((x,j)=>j===i?{...x,[k]:["thickness","a","edgeA","edgeB","qty"].includes(k)?Number(e.target.value):e.target.value}:x))} style={{...field,padding:["thickness","edgeA","edgeB"].includes(k)?"7px 2px":"7px 6px",fontSize:12,minWidth:["thickness","edgeA","edgeB"].includes(k)?0:k==="manufacturer"?105:k==="decor"?120:k==="id"?72:k==="grain"?55:65,width:k==="thickness"?38:k==="edgeA"||k==="edgeB"?34:k==="a"||k==="b"?56:k==="manufacturer"||k==="decor"?"100%":undefined,maxWidth:["thickness","edgeA","edgeB"].includes(k)?42:k==="a"||k==="b"?60:undefined,textAlign:["thickness","edgeA","edgeB","a","b"].includes(k)?"center":undefined,boxSizing:"border-box"}}/></td>)}
               <td style={{padding:4,borderTop:"1px solid #edf1f6"}}><button type="button" aria-label={"Usuń resztkę "+r.id} onClick={()=>setRemnants(rows=>rows.filter((_,j)=>j!==i))} style={{border:0,background:"transparent",color:"#a33",fontSize:18,cursor:"pointer"}}>×</button></td>
             </tr>)}</tbody>
           </table>
         </div>
-        <div style={{fontSize:11,color:"#718098",marginTop:8}}>A = długość wzdłuż usłojenia, B = szerokość. Magazyn jest na tym etapie niezależny od listy pełnych arkuszy — jeszcze nie pobiera automatycznie resztek do algorytmu rozkroju.</div>
+        <div style={{fontSize:11,color:"#718098",marginTop:8}}>A = długość wzdłuż usłojenia, B = szerokość. Zaznaczone resztki trafiają do algorytmu tylko po włączeniu opcji „Kolor/dekor nieistotny”. Grubość resztki musi odpowiadać grubości zlecenia. Zaznaczenie do usunięcia nie wpływa na użycie w rozkroju.</div>
       </section>
       <section style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr)", gap: 18, alignItems: "start" }}>
         <div style={{ background:"white",border:"1px solid #e0e7f0",borderRadius:15,padding:18,boxShadow:"0 5px 20px #1c35540a",minWidth:0 }}>
