@@ -242,10 +242,9 @@ export default function RozrysPage() {
             <div style={{fontSize:12,color:"#718098",marginTop:10}}>Dostępnych arkuszy: <strong>{stock.reduce((n,s)=>n+s.qty,0)}</strong> • rozkrój nie przekroczy wpisanych ilości.</div>
           </div>
           <div style={{ background: "#122544", borderRadius: 15, padding: 20, color: "white" }}>
-            <h2 style={{ margin: "0 0 14px", fontSize: 17 }}>4. Sposób rozkroju</h2>
-            {[["horizontal","Poziomy","Pasy odkładane po szerokości płyty"],["vertical","Pionowy","Pasy odkładane po długości płyty"],["economic","Ekonomiczny","Dobór kierunku pod mniejsze zużycie"]].map(([v,t,d])=><button key={v} onClick={()=>setMethod(v)} style={{ width: "100%", textAlign: "left", display: "block", padding: 12, marginBottom: 8, borderRadius: 9, border: method===v?"1px solid #80b4f4":"1px solid #405575", background: method===v?"#254875":"#192e4d", color: "white", cursor: "pointer" }}><span style={{ display: "flex", justifyContent: "space-between", fontWeight: 700 }}>{t}<span>{method===v?"●":"○"}</span></span><span style={{ display: "block", color: "#b4c4db", fontSize: 12, marginTop: 4 }}>{d}</span></button>)}
+            <h2 style={{ margin: "0 0 14px", fontSize: 17 }}>5. Kolejność sortowania formatek</h2>
             <div style={{borderTop:"1px solid #405575",marginTop:16,paddingTop:14}}>
-              <h3 style={{fontSize:14,margin:"0 0 5px",color:"#fff"}}>5. Kolejność sortowania formatek</h3>
+              <h3 style={{fontSize:14,margin:"0 0 5px",color:"#fff"}}>Kolejność sortowania formatek</h3>
               <p style={{fontSize:12,color:"#b4c4db",margin:"0 0 10px",lineHeight:1.45}}>Wybierz, które elementy mają być rozmieszczane jako pierwsze. Zmiana natychmiast przelicza cały rozkrój.</p>
               {[
                 ["area","Największa powierzchnia","Duże elementy najpierw"],
@@ -272,8 +271,8 @@ export default function RozrysPage() {
           <div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap"}}><span style={{background:"#e6f4eb",color:"#256341",padding:"7px 11px",borderRadius:20,fontSize:12,fontWeight:700}}>WYNIK PRZELICZENIA</span><button onClick={()=>window.print()} style={{background:"#fff",color:"#1d4f91",border:"1px solid #9bb5d5",borderRadius:8,padding:"9px 14px",fontWeight:700,cursor:"pointer"}}>▤ Drukuj / Zapisz PDF</button><button onClick={()=>setCalcVersion(v=>v+1)} style={{background:"#1d4f91",color:"#fff",border:0,borderRadius:8,padding:"9px 14px",fontWeight:700,cursor:"pointer"}}>⟳ Przelicz ponownie</button></div>
         </div>
         <p style={{color:"#718098",fontSize:13,lineHeight:1.5}}>Formatki są pokazane w proporcjach wymiarowych: A (długość) biegnie pionowo zgodnie ze słojami, B (szerokość) poziomo. Złote krawędzie oznaczają obrzeża A (wzdłuż boków długości A), niebieskie – obrzeża B. Obrót: {rotationAllowedForPlan?"dozwolony w optymalizacji ekonomicznej":"zablokowany"}.</p>
-<div style={{display:"flex",gap:7,flexWrap:"wrap",margin:"12px 0 14px"}}>{boardSketch.sheetPlans.map((s,i)=><button key={i} onClick={()=>setSelectedSheet(i)} style={{border:selectedSheet===i?"2px solid #1d4f91":"1px solid #d6deea",background:selectedSheet===i?"#e8f0fb":"#fff",color:"#18365f",borderRadius:8,padding:"8px 12px",fontWeight:700,cursor:"pointer"}}>Arkusz {i+1} <span style={{fontWeight:400,color:"#62718a"}}>• {s.w}×{s.h} • {s.placed.length} form.</span></button>)}</div>\n        <div style={{display:"grid",gridTemplateColumns:"minmax(0,1fr)",gap:16,alignItems:"start"}}>
-          <div style={{background:"#fff",border:"1px solid #dbe3ee",borderRadius:12,padding:"13px 15px",marginBottom:12}}>
+<div style={{display:"flex",gap:7,flexWrap:"wrap",margin:"12px 0 14px"}}>{boardSketch.sheetPlans.map((s,i)=><button key={i} onClick={()=>setSelectedSheet(i)} style={{border:selectedSheet===i?"2px solid #1d4f91":"1px solid #d6deea",background:selectedSheet===i?"#e8f0fb":"#fff",color:"#18365f",borderRadius:8,padding:"8px 12px",fontWeight:700,cursor:"pointer"}}>Arkusz {i+1} <span style={{fontWeight:400,color:"#62718a"}}>• {s.w}×{s.h} • {s.placed.length} form.</span></button>)}</div>\n        <div className="cut-result-grid" style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) 310px",gap:16,alignItems:"start"}}>
+          <div className="cut-utilization" style={{background:"#fff",border:"1px solid #dbe3ee",borderRadius:12,padding:"13px 15px",marginBottom:0}}>
             <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,flexWrap:"wrap",marginBottom:9}}>
               <strong style={{fontSize:14,color:"#18365f"}}>Wykorzystanie arkusza {Math.min(selectedSheet+1,boardSketch.sheetPlans.length)}</strong>
               <span style={{fontSize:12,color:"#62718a"}}>Powierzchnia całkowita: {areaM2(activeBoardArea)} m²</span>
@@ -289,7 +288,13 @@ export default function RozrysPage() {
             </div>
             <div style={{fontSize:10,color:"#8290a3",marginTop:8,lineHeight:1.4}}>Pozostała powierzchnia jest wyliczana jako różnica pola arkusza i pól formatek. Obejmuje łącznie odpady, rzaz, marginesy i niewykorzystane fragmenty — nie jest to osobny pomiar samego odpadu.</div>
           </div>
-          <div style={{background:"#edf1f6",borderRadius:12,padding:12,display:"flex",justifyContent:"center",overflow:"hidden"}}>
+          <div className="cut-methods" style={{background:"#122544",borderRadius:12,padding:15,color:"#fff"}}>
+            <h3 style={{fontSize:15,margin:"0 0 10px",color:"#fff"}}>Sposób rozkroju</h3>
+            {[["horizontal","Poziomy","Pasy po szerokości płyty"],["vertical","Pionowy","Pasy po długości płyty"],["economic","Ekonomiczny","Automatyczny dobór kierunku"]].map(([v,t,d])=><button key={v} onClick={()=>setMethod(v)} style={{width:"100%",textAlign:"left",display:"block",padding:"10px 11px",marginBottom:7,borderRadius:8,border:method===v?"1px solid #80b4f4":"1px solid #405575",background:method===v?"#254875":"#192e4d",color:"#fff",cursor:"pointer"}}>
+              <span style={{display:"flex",justifyContent:"space-between",fontWeight:700,fontSize:13}}>{t}<span>{method===v?"●":"○"}</span></span><span style={{display:"block",color:"#b4c4db",fontSize:11,marginTop:3}}>{d}</span>
+            </button>)}
+          </div>
+          <div className="cut-visual" style={{background:"#edf1f6",borderRadius:12,padding:12,display:"flex",justifyContent:"center",overflow:"hidden",gridColumn:"1",gridRow:"1 / span 2"}}>
             <svg viewBox={`-300 -300 ${activeSheet.w+300} ${activeSheet.h+300}`} role="img" aria-label="Poglądowy arkusz płyty z formatkami i wymiarami sekcji cięcia" style={{width:"100%",maxWidth:1100,height:"auto",maxHeight:900,filter:"drop-shadow(0 7px 9px #152b451f)"}}>
               <defs>
                 <marker id="kim-dim-arrow" markerWidth="3.5" markerHeight="3.5" refX="1.75" refY="1.75" orient="auto-start-reverse"><path d="M0 0 L3.5 1.75 L0 3.5" fill="none" stroke="#173b66" strokeWidth=".7"/></marker>
@@ -329,7 +334,7 @@ export default function RozrysPage() {
               <text x={activeSheet.w/2} y={activeSheet.h-22} textAnchor="middle" fontSize="30" fill="#5c4a31" fontWeight="700">{activeSheet.w} × {activeSheet.h} mm</text>
             </svg>
           </div>
-          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(170px,1fr))",gap:10}}>
+          <div className="cut-stats" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(170px,1fr))",gap:10,gridColumn:"1 / -1"}}>
             <div style={{background:"#f3f6fa",borderRadius:10,padding:13}}><div style={{color:"#718098",fontSize:11,textTransform:"uppercase",fontWeight:700}}>Formatki na wybranym arkuszu</div><div style={{color:"#18365f",fontSize:25,fontWeight:800,marginTop:4}}>{activeSheet.placed.length} szt.</div><div style={{fontSize:11,color:"#718098",marginTop:3}}>Arkusz {Math.min(selectedSheet+1,boardSketch.sheetPlans.length)} z {boardSketch.sheets}</div></div>
             <div style={{background:"#f3f6fa",borderRadius:10,padding:13}}><div style={{color:"#718098",fontSize:11,textTransform:"uppercase",fontWeight:700}}>Użyte arkusze</div><div style={{color:"#18365f",fontSize:25,fontWeight:800,marginTop:4}}>{boardSketch.sheets}</div></div><div style={{background:"#f3f6fa",borderRadius:10,padding:13}}><div style={{color:"#718098",fontSize:11,textTransform:"uppercase",fontWeight:700}}>Wszystkie rozmieszczone</div><div style={{color:"#18365f",fontSize:25,fontWeight:800,marginTop:4}}>{boardSketch.allPlaced} szt.</div></div><div style={{background:"#f3f6fa",borderRadius:10,padding:13}}><div style={{color:"#718098",fontSize:11,textTransform:"uppercase",fontWeight:700}}>Poza wymiarem arkusza</div><div style={{color:boardSketch.overflow?"#b45309":"#18365f",fontSize:25,fontWeight:800,marginTop:4}}>{boardSketch.overflow} szt.</div></div>
             <div style={{fontSize:12,color:"#657891",lineHeight:1.5}}><strong>Legenda obrzeży</strong><div style={{marginTop:8,display:"flex",alignItems:"center",gap:8}}><span style={{width:25,height:5,background:"#d39a32",display:"inline-block"}}/> Obrzeże A</div><div style={{marginTop:7,display:"flex",alignItems:"center",gap:8}}><span style={{width:25,height:5,background:"#347bb8",display:"inline-block"}}/> Obrzeże B</div></div>
@@ -379,6 +384,13 @@ export default function RozrysPage() {
       </section>
       <style jsx global>{`
         .print-layout{display:none}
+        @media screen and (max-width: 900px){
+          .cut-result-grid{grid-template-columns:minmax(0,1fr)!important}
+          .cut-visual{grid-column:1!important;grid-row:auto!important}
+          .cut-utilization{grid-column:1!important}
+          .cut-methods{grid-column:1!important}
+          .cut-stats{grid-column:1!important}
+        }
         @media print{
           @page{size:A4 portrait;margin:0}
           html,body{width:210mm!important;height:auto!important;margin:0!important;padding:0!important;background:#fff!important;overflow:visible!important}
