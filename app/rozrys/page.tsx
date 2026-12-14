@@ -20,20 +20,20 @@ const sample = `284 | 2 | 400 | 2 | 1
 600 | 2 | 45 | 1 | 1`;
 
 function parseSupplierCutlist(raw:string):Part[] {
-  return raw.split(/\\r\\n|\\n|\\r/).map((line,i)=>{
+  return raw.split(/\r\n|\n|\r/).map((line,i)=>{
     const trimmed=line.trim();
-    if(!trimmed||/^[-|+\\s]+$/.test(trimmed))return null;
-    const cells=trimmed.split(trimmed.includes("|")?"|":trimmed.includes("\\t")?"\\t":";").map(v=>v.trim());
-    if(cells.length<7)return null;
-    // Format dostawcy: liczba kontrolna | A | obrzeże A | B | obrzeże B | ilość | pole techniczne | x | powierzchnia | m2 | obrzeże mb | mb | dekor | opis
-    // Pierwsza kolumna jest pomijana; ilość pobierana jest z kolumny 6.
+    if(!trimmed||/^[-|+\s]+$/.test(trimmed))return null;
+    const delimiter=trimmed.includes("|")?"|":trimmed.includes("\t")?"\t":";";
+    const cells=trimmed.split(delimiter).map(v=>v.trim());
+    if(cells.length<6)return null;
+    // Format: liczba kontrolna | A | obrzeże A | B | obrzeże B | ilość | ... | dekor | opis
     const qty=Number((cells[5]||"").replace(",","."));
     const a=Number((cells[1]||"").replace(",","."));
     const edgeA=Number((cells[2]||"").replace(",","."));
     const b=Number((cells[3]||"").replace(",","."));
     const edgeB=Number((cells[4]||"").replace(",","."));
     if(![qty,a,edgeA,b,edgeB].every(Number.isFinite)||qty<=0||a<=0||b<=0||![0,1,2].includes(edgeA)||![0,1,2].includes(edgeB))return null;
-    const description=cells.length>=13?cells[12]:(cells.length>=2?cells[cells.length-1]:"");
+    const description=cells[cells.length-1]||"";
     if(/^opis$/i.test(description)||/^ilość$/i.test(cells[5])||/^liczba kontrolna$/i.test(cells[0]))return null;
     return {id:i+1,a,edgeA,b,edgeB,qty:Math.min(999,Math.floor(qty)),description,notes:""};
   }).filter((p):p is Part=>p!==null);
@@ -220,7 +220,8 @@ export default function RozrysPage() {
     }
   }, [remnants, remnantsLoaded]);
 
-  const [supplierCutlistImport,setSupplierCutlistImport] = useState("");\n  const [remnantImport,setRemnantImport] = useState("");
+  const [supplierCutlistImport,setSupplierCutlistImport] = useState("");
+  const [remnantImport,setRemnantImport] = useState("");
   const [remnantNotice,setRemnantNotice] = useState("Magazyn zawiera 3 przykładowe resztki. Wklej dane z Excela, aby zastąpić listę.");
   const [nextStockId,setNextStockId] = useState(1);
   const [notice, setNotice] = useState("Kliknij pierwszą komórkę i wklej zakres z Excela (Ctrl + V). Możesz też edytować każdą komórkę ręcznie.");
