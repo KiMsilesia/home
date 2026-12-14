@@ -190,16 +190,13 @@ export default function RozrysPage() {
   const [stock,setStock] = useState<StockSheet[]>([]);
   const [remnants,setRemnants] = useState<Remnant[]>(sampleRemnants);
   const [remnantsLoaded,setRemnantsLoaded] = useState(false);
-  const [allowMixedColors,setAllowMixedColors] = useState(false);
   useEffect(() => {
     const chosen=remnants.filter(r=>r.useInCut);
     if(!chosen.length) return;
     const names=[...new Set(chosen.map(r=>[r.manufacturer,r.decor].filter(Boolean).join(" ")).filter(Boolean))];
-    const label=allowMixedColors
-      ? (names.length===1?names[0]:"Mieszane materiały ("+chosen.length+" zaznaczonych resztek)")
-      : names[0]??"";
+    const label=names.length===1?names[0]:"Wspólny magazyn — różne kolory/dekory";
     if(label) setMaterialName(label);
-  },[remnants,allowMixedColors]);
+  },[remnants]);
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem("kim-rozrys-remnants-v1");
@@ -243,7 +240,7 @@ export default function RozrysPage() {
   const nextRemnantToAdd=chosenRemnants.find(r=>!!r.locatedInStock&&!stock.some(s=>s.sourceType==="remnant"&&s.sourceId===r.id));
   const cutStock=stock;
 
-  const boardSketch=useMemo(()=>buildCutPlan(parts,cutStock,Number(thickness),Number(kerf),Number(margin),rotationAllowedForPlan,method,sortMode),[parts,stock,remnants,allowMixedColors,kerf,margin,rotationAllowedForPlan,method,sortMode,calcVersion]);
+  const boardSketch=useMemo(()=>buildCutPlan(parts,cutStock,Number(thickness),Number(kerf),Number(margin),rotationAllowedForPlan,method,sortMode),[parts,stock,remnants,kerf,margin,rotationAllowedForPlan,method,sortMode,calcVersion]);
   const activeSheet=boardSketch.sheetPlans[Math.min(selectedSheet,Math.max(0,boardSketch.sheetPlans.length-1))]??{w:boardSketch.w,h:boardSketch.h,placed:[]};
   const activeBoardArea=activeSheet.w*activeSheet.h;
   const activePartsArea=activeSheet.placed.reduce((sum,p)=>sum+(p.rotated?p.a*p.b:p.a*p.b),0);
@@ -271,12 +268,12 @@ export default function RozrysPage() {
           <div style={{fontSize:26,fontWeight:800,marginTop:4,whiteSpace:"nowrap"}}>KiM ROZRYS <span style={{color:"#76a9ed"}}>/</span> Rozkrój płyt</div>
         </div>
       </div>
-      <div style={{ border: "1px solid #496184", borderRadius: 30, padding: "8px 14px", color: "#d9e6f8", fontSize: 13 }}>BETA • 0,201</div>
+      <div style={{ border: "1px solid #496184", borderRadius: 30, padding: "8px 14px", color: "#d9e6f8", fontSize: 13 }}>BETA • 0,202</div>
     </header>
     <div style={{ maxWidth: 1440, margin: "0 auto", padding: "26px clamp(14px,3vw,38px) 60px" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "end", gap: 12, flexWrap: "wrap", marginBottom: 18 }}>
         <div><div style={{ color: "#6680a5", fontSize: 12, fontWeight: 800, letterSpacing: ".12em" }}>ZLECENIE ROZKROJU</div><h1 style={{ fontSize: 25, margin: "6px 0 0", color: "#142442" }}>Optymalizacja rozkroju</h1></div>
-        <div style={{ fontSize: 13, color: "#75839a" }}>Jedna grubość w jednym rozkroju; kolor/dekor według ustawienia magazynu</div>
+        <div style={{ fontSize: 13, color: "#75839a" }}>Jedna grubość w rozkroju; kolor/dekor nie wpływa na dobór płyt</div>
       </div>
       <section style={{margin:"18px 0",background:"#fff",border:"1px solid #d5dfeb",borderRadius:15,padding:18,boxShadow:"0 3px 14px #1c355408"}}>
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}>
@@ -304,10 +301,7 @@ export default function RozrysPage() {
             <button type="button" disabled={!remnants.some(r=>r.deleteSelected)} onClick={()=>{const n=remnants.filter(r=>r.deleteSelected).length;setRemnants(rows=>rows.filter(r=>!r.deleteSelected));setStock(items=>items.filter(item=>!remnants.some(r=>r.deleteSelected&&item.sourceType==="remnant"&&item.sourceId===r.id)));setRemnantNotice("Usunięto "+n+" zaznaczonych resztek.");}} style={{background:remnants.some(r=>r.deleteSelected)?"#a83232":"#e5e9ef",border:0,borderRadius:8,padding:"7px 11px",color:remnants.some(r=>r.deleteSelected)?"#fff":"#8793a3",fontWeight:700,cursor:"pointer"}}>Usuń zaznaczone ({remnants.filter(r=>r.deleteSelected).length})</button>
           </div>
         </div>
-        <div style={{display:"flex",gap:10,alignItems:"center",flexWrap:"wrap",background:"#edf4fc",border:"1px solid #cbd9eb",borderRadius:10,padding:11,marginBottom:10}}>
-          <input type="checkbox" checked={allowMixedColors} onChange={e=>setAllowMixedColors(e.target.checked)} style={{width:19,height:19,accentColor:"#1d4f91"}}/>
-          <div><strong style={{fontSize:13,color:"#17365f"}}>Kolor/dekor nieistotny — zezwól na użycie różnych płyt</strong><div style={{fontSize:11,color:"#627895",marginTop:2}}>Po włączeniu algorytm może pobierać zaznaczone resztki niezależnie od producenta i dekoru. Używaj dla niewidocznych podbudów i elementów technicznych.</div></div>
-        </div>
+        <div style={{background:"#edf4fc",border:"1px solid #cbd9eb",borderRadius:10,padding:11,marginBottom:10,fontSize:12,color:"#365579"}}><strong>Wspólny magazyn materiału:</strong> kolor i dekor nie mają znaczenia. Algorytm wykorzystuje wszystkie zaznaczone, dostępne płyty o zgodnej grubości; sprawdza wymiary, margines oraz rzaz cięcia. Oznaczenie koloru pozostaje wyłącznie informacją identyfikacyjną.</div>
         <div style={{overflowX:"auto",border:"1px solid #dce4ef",borderRadius:10}}>
           <table style={{width:"100%",minWidth:1320,borderCollapse:"separate",borderSpacing:0,fontSize:12,tableLayout:"fixed"}}>
             <thead><tr style={{background:"#eef3f9",color:"#526780",textAlign:"left"}}>{["Usuń","Użyj w rozkroju","Zlokalizowano","ID","Producent","Dekor","Grubość","A (mm)","Obrzeże A","B (mm)","Obrzeże B","Ilość","Słój",""].map(h=><th key={h} style={{padding:"7px 2px",whiteSpace:"normal",fontSize:10,textTransform:"uppercase",textAlign:"center",width:h==="Usuń"?48:h==="Użyj w rozkroju"?78:h==="Zlokalizowano"?78:h==="ID"?78:h==="Producent"?130:h==="Dekor"?150:h==="Grubość"?48:h==="A (mm)"||h==="B (mm)"?60:h==="Obrzeże A"||h==="Obrzeże B"?48:h==="Ilość"?48:h==="Słój"?48:34}}>{h}</th>)}</tr></thead>
@@ -626,7 +620,7 @@ export default function RozrysPage() {
       <div style={{ marginTop: 18, border: "1px dashed #9fb3ce", background: "#edf3fb", borderRadius: 13, padding: 17, display: "flex", gap: 12, alignItems: "flex-start" }}>
         <div style={{ background: "#dce9f8", color: "#28558d", borderRadius: 8, padding: 8, fontWeight: 900 }}>II</div><div><strong style={{ color: "#18365f" }}>Następny etap: właściwy plan cięcia</strong><p style={{ margin: "5px 0 0", color: "#657891", fontSize: 13, lineHeight: 1.55 }}>Generator pasowy działa w wersji roboczej: porównuje układ poziomy, pionowy lub oba w wariancie ekonomicznym, uwzględnia rzaz, margines i opcjonalny obrót 90°. To heurystyczny plan do weryfikacji przed produkcją; kolejne etapy to pełna symulacja kolejności cięć, resztki i karta PDF.</p></div>
       </div>
-      <footer style={{ textAlign: "center", color: "#98a5b7", fontSize: 11, padding: 24 }}>KiM ROZRYS • MODUŁ ROZKROJU • BETA • 0,201</footer>
+      <footer style={{ textAlign: "center", color: "#98a5b7", fontSize: 11, padding: 24 }}>KiM ROZRYS • MODUŁ ROZKROJU • BETA • 0,202</footer>
     </div>
   </main>;
 }
