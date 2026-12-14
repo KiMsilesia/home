@@ -289,7 +289,7 @@ export default function RozrysPage() {
           <div style={{fontSize:26,fontWeight:800,marginTop:4,whiteSpace:"nowrap"}}>KiM ROZRYS <span style={{color:"#76a9ed"}}>/</span> Rozkrój płyt</div>
         </div>
       </div>
-      <div style={{ border: "1px solid #496184", borderRadius: 30, padding: "8px 14px", color: "#d9e6f8", fontSize: 13 }}>BETA • 0,205</div>
+      <div style={{ border: "1px solid #496184", borderRadius: 30, padding: "8px 14px", color: "#d9e6f8", fontSize: 13 }}>BETA • 0,206</div>
     </header>
     <div style={{ maxWidth: 1440, margin: "0 auto", padding: "26px clamp(14px,3vw,38px) 60px" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "end", gap: 12, flexWrap: "wrap", marginBottom: 18 }}>
@@ -562,19 +562,19 @@ export default function RozrysPage() {
               return <g key={`print-group-dim-${i}`}>
                 {boardSketch.axis==="horizontal" ? <>
                   <line x1={x1-34} y1={y1} x2={x1-34} y2={y2} stroke="#173b66" strokeWidth="2" markerStart={`url(#print-dim-arrow-${si})`} markerEnd={`url(#print-dim-arrow-${si})`}/>
-                  <text x={x1-47} y={(y1+y2)/2} transform={`rotate(-90 ${x1-47} ${(y1+y2)/2})`} textAnchor="middle" fontSize="21" fontWeight="700" fill="#173b66" stroke="#fff" strokeWidth="4" paintOrder="stroke">Najdłuższa: {d.longest} mm</text>
+                  <text x={x1-47} y={(y1+y2)/2} transform={`rotate(-90 ${x1-47} ${(y1+y2)/2})`} textAnchor="middle" fontSize="23" fontWeight="700" fill="#173b66" stroke="#fff" strokeWidth="4" paintOrder="stroke">Najdłuższa: {d.longest} mm</text>
                 </> : <>
                   <line x1={x1} y1={y1-34} x2={x2} y2={y1-34} stroke="#173b66" strokeWidth="2" markerStart={`url(#print-dim-arrow-${si})`} markerEnd={`url(#print-dim-arrow-${si})`}/>
-                  <text x={(x1+x2)/2} y={y1-47} textAnchor="middle" fontSize="21" fontWeight="700" fill="#173b66" stroke="#fff" strokeWidth="4" paintOrder="stroke">Najdłuższa: {d.longest} mm</text>
+                  <text x={(x1+x2)/2} y={y1-47} textAnchor="middle" fontSize="23" fontWeight="700" fill="#173b66" stroke="#fff" strokeWidth="4" paintOrder="stroke">Najdłuższa: {d.longest} mm</text>
                 </>}
               </g>;
             })}
             {boardSketch.axis==="horizontal" ? <g>
               <line x1={-78} y1={0} x2={-78} y2={Number(margin)} stroke="#245f91" strokeWidth="2" markerStart={`url(#print-dim-arrow-${si})`} markerEnd={`url(#print-dim-arrow-${si})`}/>
-              <text x={-92} y={Number(margin)/2} transform={`rotate(-90 -92 ${Number(margin)/2})`} textAnchor="middle" fontSize="17" fontWeight="700" fill="#245f91" stroke="#fff" strokeWidth="4" paintOrder="stroke">Margines: {margin} mm</text>
+              <text x={-92} y={Number(margin)/2} transform={`rotate(-90 -92 ${Number(margin)/2})`} textAnchor="middle" fontSize="19" fontWeight="700" fill="#245f91" stroke="#fff" strokeWidth="4" paintOrder="stroke">Margines: {margin} mm</text>
             </g> : <g>
               <line x1={0} y1={-78} x2={Number(margin)} y2={-78} stroke="#245f91" strokeWidth="2" markerStart={`url(#print-dim-arrow-${si})`} markerEnd={`url(#print-dim-arrow-${si})`}/>
-              <text x={Number(margin)/2} y={-92} textAnchor="middle" fontSize="17" fontWeight="700" fill="#245f91" stroke="#fff" strokeWidth="4" paintOrder="stroke">Margines: {margin} mm</text>
+              <text x={Number(margin)/2} y={-92} textAnchor="middle" fontSize="19" fontWeight="700" fill="#245f91" stroke="#fff" strokeWidth="4" paintOrder="stroke">Margines: {margin} mm</text>
             </g>}
             {sheet.placed.map((p,i)=><g key={i}>
               <rect x={p.x} y={p.y} width={p.rotated?p.a:p.b} height={p.rotated?p.b:p.a} fill="#ffffff" stroke="#263b55" strokeWidth="5"/>
@@ -617,9 +617,9 @@ export default function RozrysPage() {
           .print-sheet:not(.print-sheet--narrow){grid-template-areas:"heading" "board" "footer" "parts"}
           .print-sheet--narrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"heading heading" "board parts" "footer footer";column-gap:3mm}
           .print-sheet--narrow .print-board{width:100%;height:100%;max-height:100%;align-self:center}
-          .print-sheet--narrow .print-parts{width:100%;align-self:start;margin-top:0;font-size:9.17px;line-height:1.12}
+          .print-sheet--narrow .print-parts{width:100%;align-self:start;margin-top:0;font-size:11.84px;line-height:1.12}
           .print-sheet--narrow .print-parts th,.print-sheet--narrow .print-parts td{padding:.55mm .5mm;height:3.3mm}
-          .print-sheet--narrow .print-parts th{font-size:8.67px;line-height:1.12}
+          .print-sheet--narrow .print-parts th{font-size:11.34px;line-height:1.12}
           .print-sheet--narrow .print-edge-symbol{font-size:11px}
           .print-sheet:last-child{page-break-after:auto;break-after:auto}
           .print-heading{min-height:0;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #9aa8b8;padding:1mm 0 1.5mm;font-size:8px;line-height:1.1}
@@ -632,9 +632,9 @@ export default function RozrysPage() {
           .print-sheet-size{font-size:9px;white-space:nowrap}
           .print-board{display:block;box-sizing:border-box;width:100%;height:100%;min-width:0;min-height:0;max-width:none;max-height:none;object-fit:contain;margin:0 auto}
           .print-footer{display:flex;justify-content:space-between;border-top:.5px solid #cbd5e1;padding:.7mm 0;font-size:6px;line-height:1.1}
-          .print-parts{border-collapse:collapse;table-layout:fixed;width:100%;font-size:10.67px;line-height:1.15;margin-top:1mm}
+          .print-parts{border-collapse:collapse;table-layout:fixed;width:100%;font-size:13.34px;line-height:1.15;margin-top:1mm}
           .print-parts th,.print-parts td{border:.7px solid #aeb9c7;padding:.8mm 1mm;text-align:center;height:4mm}
-          .print-parts th{background:#e5ebf3;font-weight:800;font-size:10.17px;line-height:1.12;color:#263e5c}
+          .print-parts th{background:#e5ebf3;font-weight:800;font-size:12.84px;line-height:1.12;color:#263e5c}
           .print-parts tbody tr:nth-child(even){background:#f7f9fc}
           .print-parts th:nth-child(1){width:7%}
           .print-parts th:nth-child(2),.print-parts th:nth-child(4){width:13%}
