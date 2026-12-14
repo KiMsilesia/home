@@ -164,6 +164,11 @@ export default function RozrysPage() {
   const activeWasteArea=Math.max(0,activeBoardArea-activePartsArea);
   const activePartsPercent=activeBoardArea>0?activePartsArea/activeBoardArea*100:0;
   const activeWastePercent=activeBoardArea>0?activeWasteArea/activeBoardArea*100:0;
+  const sheetUtilizations=boardSketch.sheetPlans.map((sheet,index)=>{
+    const boardArea=sheet.w*sheet.h;
+    const partsArea=sheet.placed.reduce((sum,p)=>sum+p.a*p.b,0);
+    return {index,boardArea,partsArea,percent:boardArea>0?partsArea/boardArea*100:0,partsCount:sheet.placed.length};
+  });
   const areaM2=(value:number)=>(value/1e6).toFixed(3);
 
   const activeCallouts=useMemo(()=>buildDimensionCallouts(activeSheet.placed,activeSheet.w,activeSheet.h),[activeSheet]);
@@ -276,20 +281,29 @@ export default function RozrysPage() {
               <span>Obracanie formatek (płyta bez kierunku)</span>
             </label>
           </div>
-          <div className="cut-utilization" style={{background:"#fff",border:"1px solid #dbe3ee",borderRadius:10,padding:"9px 11px",marginBottom:0}}>
-            <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",gap:8,marginBottom:6}}>
-              <strong style={{fontSize:12,color:"#18365f"}}>Wykorzystanie</strong>
-              <strong style={{fontSize:21,color:"#18365f",lineHeight:1}}>{activePartsPercent.toFixed(1)}%</strong>
+          <div className="cut-utilization" style={{background:"#fff",border:"1px solid #dbe3ee",borderRadius:10,padding:"10px 11px",marginBottom:0}}>
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,marginBottom:8}}>
+              <strong style={{fontSize:12,color:"#18365f"}}>Wykorzystanie wszystkich arkuszy</strong>
+              <span style={{fontSize:10,color:"#62718a"}}>{sheetUtilizations.length} ark.</span>
             </div>
-            <div role="img" aria-label={`Wykorzystanie arkusza: formatki ${activePartsPercent.toFixed(1)} procent, pozostała powierzchnia ${activeWastePercent.toFixed(1)} procent`} style={{height:10,display:"flex",overflow:"hidden",borderRadius:20,background:"#e8edf3",boxShadow:"inset 0 0 0 1px #d5deea"}}>
-              <div style={{width:`${Math.min(100,activePartsPercent)}%`,background:"#347bb8"}}/>
-              <div style={{width:`${Math.min(100,activeWastePercent)}%`,background:"#e5b65c"}}/>
-            </div>
-            <div style={{display:"flex",justifyContent:"space-between",gap:8,marginTop:6,fontSize:10,color:"#62718a"}}>
-              <span>Formatki: {areaM2(activePartsArea)} m²</span>
-              <span>Pozostało: {activeWastePercent.toFixed(1)}%</span>
-            </div>
-            <div style={{fontSize:10,color:"#62718a",marginTop:3}}>Arkusz {Math.min(selectedSheet+1,boardSketch.sheetPlans.length)} · {activeSheet.placed.length} formatek · {areaM2(activeBoardArea)} m²</div>
+            {sheetUtilizations.length===0 ? <div style={{fontSize:11,color:"#718098"}}>Brak arkuszy dla wybranej grubości.</div> :
+              <div style={{display:"flex",flexDirection:"column",gap:7}}>
+                {sheetUtilizations.map(item=><button key={item.index} type="button" onClick={()=>setSelectedSheet(item.index)} aria-pressed={selectedSheet===item.index} style={{display:"block",width:"100%",textAlign:"left",padding:"7px 8px",borderRadius:8,border:selectedSheet===item.index?"1px solid #7da9df":"1px solid #e1e7ef",background:selectedSheet===item.index?"#edf4fd":"#fff",cursor:"pointer",color:"#18365f"}}>
+                  <span style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",gap:8}}>
+                    <strong style={{fontSize:11}}>Arkusz {item.index+1}</strong>
+                    <strong style={{fontSize:15,lineHeight:1}}>{item.percent.toFixed(1)}%</strong>
+                  </span>
+                  <span role="img" aria-label={`Wykorzystanie arkusza ${item.index+1}: ${item.percent.toFixed(1)} procent`} style={{display:"flex",height:7,overflow:"hidden",borderRadius:20,background:"#e8edf3",marginTop:5}}>
+                    <span style={{width:`${Math.min(100,item.percent)}%`,background:"#347bb8"}}/>
+                    <span style={{flex:1,background:"#e5b65c"}}/>
+                  </span>
+                  <span style={{display:"flex",justifyContent:"space-between",gap:6,fontSize:9,color:"#62718a",marginTop:4}}>
+                    <span>{item.partsCount} formatek · {areaM2(item.partsArea)} m²</span>
+                    <span>{areaM2(item.boardArea)} m²</span>
+                  </span>
+                </button>)}
+              </div>}
+            <div style={{fontSize:9,color:"#718098",marginTop:7}}>Niebieski: powierzchnia formatek · złoty: pozostała powierzchnia. Kliknij arkusz, aby otworzyć jego podgląd.</div>
           </div>
           </div>
           <div className="cut-visual" style={{background:"#edf1f6",borderRadius:12,padding:12,display:"flex",justifyContent:"center",overflow:"hidden",gridColumn:"1",gridRow:"1 / span 2"}}>
