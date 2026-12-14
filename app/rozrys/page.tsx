@@ -241,28 +241,6 @@ export default function RozrysPage() {
             </div>)}</div>
             <div style={{fontSize:12,color:"#718098",marginTop:10}}>Dostępnych arkuszy: <strong>{stock.reduce((n,s)=>n+s.qty,0)}</strong> • rozkrój nie przekroczy wpisanych ilości.</div>
           </div>
-          <div style={{ background: "#122544", borderRadius: 15, padding: 20, color: "white" }}>
-            <h2 style={{ margin: "0 0 14px", fontSize: 17 }}>Ustawienia sortowania</h2>
-            <div style={{borderTop:"1px solid #405575",marginTop:16,paddingTop:14}}>
-              <h3 style={{fontSize:14,margin:"0 0 5px",color:"#fff"}}>Kolejność sortowania formatek</h3>
-              <p style={{fontSize:12,color:"#b4c4db",margin:"0 0 10px",lineHeight:1.45}}>Wybierz, które elementy mają być rozmieszczane jako pierwsze. Zmiana natychmiast przelicza cały rozkrój.</p>
-              {[
-                ["area","Największa powierzchnia","Duże elementy najpierw"],
-                ["longest","Najdłuższy bok","Największy wymiar A lub B"],
-                ["a","Długość A","Najdłuższe formatki A najpierw"],
-                ["b","Szerokość B","Najszersze formatki B najpierw"],
-                ["axis","Według kierunku pasów","Dotychczasowe sortowanie zależne od układu"],
-                ["input","Kolejność z listy","Tak jak wprowadzono w tabeli"]
-              ].map(([v,t,d])=><button key={v} onClick={()=>setSortMode(v)} style={{width:"100%",textAlign:"left",display:"block",padding:"9px 11px",marginBottom:6,borderRadius:8,border:sortMode===v?"1px solid #80b4f4":"1px solid #405575",background:sortMode===v?"#254875":"#192e4d",color:"white",cursor:"pointer"}}>
-                <span style={{display:"flex",justifyContent:"space-between",fontWeight:700,fontSize:13}}>{t}<span>{sortMode===v?"●":"○"}</span></span><span style={{display:"block",color:"#b4c4db",fontSize:11,marginTop:3}}>{d}</span>
-              </button>)}
-            </div>
-            <label style={{display:"flex",gap:10,alignItems:"flex-start",marginTop:14,padding:"12px",borderRadius:9,background:"#1b3558",cursor:"pointer",color:"#e5edf8",fontSize:13,lineHeight:1.45}}>
-              <input type="checkbox" checked={allowRotate} onChange={e=>setAllowRotate(e.target.checked)} style={{marginTop:2,width:17,height:17,accentColor:"#79acee"}}/>
-              <span><strong>Płyta bez kierunku wzoru – zezwól na obracanie formatek</strong><br/><span style={{color:"#aebfd6"}}>Obrót 90° jest wykorzystywany wyłącznie w wariancie Ekonomicznym. W wariantach Poziomy i Pionowy długość A pozostaje pionowo, zgodnie ze słojami.</span></span>
-            </label>
-            <div style={{ color: "#9eb2ce", fontSize: 12, marginTop: 10 }}>Warianty układają elementy w pasach. Wynik pokazuje liczbę użytych arkuszy z ręcznie wpisanego stanu.</div>
-          </div>
         </div>
       </section>
       <section style={{ marginTop: 18, background: "white", border: "1px solid #e0e7f0", borderRadius: 15, padding: 20 }}>
@@ -293,6 +271,25 @@ export default function RozrysPage() {
             {[["horizontal","Poziomy","Pasy po szerokości płyty"],["vertical","Pionowy","Pasy po długości płyty"],["economic","Ekonomiczny","Automatyczny dobór kierunku"]].map(([v,t,d])=><button key={v} onClick={()=>setMethod(v)} style={{width:"100%",textAlign:"left",display:"block",padding:"10px 11px",marginBottom:7,borderRadius:8,border:method===v?"1px solid #80b4f4":"1px solid #405575",background:method===v?"#254875":"#192e4d",color:"#fff",cursor:"pointer"}}>
               <span style={{display:"flex",justifyContent:"space-between",fontWeight:700,fontSize:13}}>{t}<span>{method===v?"●":"○"}</span></span><span style={{display:"block",color:"#b4c4db",fontSize:11,marginTop:3}}>{d}</span>
             </button>)}
+            <div style={{borderTop:"1px solid #405575",marginTop:12,paddingTop:12}}>
+              <h3 style={{fontSize:15,margin:"0 0 5px",color:"#fff"}}>Kolejność sortowania</h3>
+              <p style={{fontSize:12,color:"#b4c4db",margin:"0 0 10px",lineHeight:1.45}}>Wybierz, które formatki mają być rozmieszczane jako pierwsze.</p>
+              {[
+                ["area","Największa powierzchnia","Duże elementy najpierw"],
+                ["longest","Najdłuższy bok","Największy wymiar A lub B"],
+                ["a","Długość A","Najdłuższe formatki A najpierw"],
+                ["b","Szerokość B","Najszersze formatki B najpierw"],
+                ["axis","Według kierunku pasów","Sortowanie zależne od układu"],
+                ["input","Kolejność z listy","Tak jak wprowadzono w tabeli"]
+              ].map(([v,t,d])=><button key={v} onClick={()=>setSortMode(v)} style={{width:"100%",textAlign:"left",display:"block",padding:"8px 10px",marginBottom:5,borderRadius:8,border:sortMode===v?"1px solid #80b4f4":"1px solid #405575",background:sortMode===v?"#254875":"#192e4d",color:"white",cursor:"pointer"}}>
+                <span style={{display:"flex",justifyContent:"space-between",fontWeight:700,fontSize:12}}>{t}<span>{sortMode===v?"●":"○"}</span></span><span style={{display:"block",color:"#b4c4db",fontSize:10,marginTop:2}}>{d}</span>
+              </button>)}
+            </div>
+            <label style={{display:"flex",gap:10,alignItems:"flex-start",marginTop:12,padding:"10px",borderRadius:9,background:"#1b3558",cursor:"pointer",color:"#e5edf8",fontSize:12,lineHeight:1.4}}>
+              <input type="checkbox" checked={allowRotate} onChange={e=>setAllowRotate(e.target.checked)} style={{marginTop:2,width:17,height:17,accentColor:"#79acee"}}/>
+              <span><strong>Płyta bez kierunku wzoru – zezwól na obracanie formatek</strong><br/><span style={{color:"#aebfd6"}}>Obrót 90° jest wykorzystywany wyłącznie w wariancie Ekonomicznym.</span></span>
+            </label>
+            <div style={{color:"#9eb2ce",fontSize:11,marginTop:9}}>Warianty układają elementy w pasach. Wynik pokazuje liczbę użytych arkuszy z ręcznie wpisanego stanu.</div>
           </div>
           <div className="cut-visual" style={{background:"#edf1f6",borderRadius:12,padding:12,display:"flex",justifyContent:"center",overflow:"hidden",gridColumn:"1",gridRow:"1 / span 2"}}>
             <svg viewBox={`-300 -300 ${activeSheet.w+300} ${activeSheet.h+300}`} role="img" aria-label="Poglądowy arkusz płyty z formatkami i wymiarami sekcji cięcia" style={{width:"100%",maxWidth:1100,height:"auto",maxHeight:900,filter:"drop-shadow(0 7px 9px #152b451f)"}}>
@@ -384,11 +381,16 @@ export default function RozrysPage() {
       </section>
       <style jsx global>{`
         .print-layout{display:none}
+        @media screen and (min-width: 901px){
+          .cut-visual{grid-column:1!important;grid-row:1 / span 2!important}
+          .cut-methods{grid-column:2!important;grid-row:1!important}
+          .cut-utilization{grid-column:2!important;grid-row:2!important}
+        }
         @media screen and (max-width: 900px){
           .cut-result-grid{grid-template-columns:minmax(0,1fr)!important}
           .cut-visual{grid-column:1!important;grid-row:auto!important}
-          .cut-utilization{grid-column:1!important}
-          .cut-methods{grid-column:1!important}
+          .cut-methods{grid-column:1!important;grid-row:auto!important}
+          .cut-utilization{grid-column:1!important;grid-row:auto!important}
           .cut-stats{grid-column:1!important}
         }
         @media print{
