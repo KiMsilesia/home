@@ -242,7 +242,7 @@ export default function RozrysPage() {
             <div style={{fontSize:12,color:"#718098",marginTop:10}}>Dostępnych arkuszy: <strong>{stock.reduce((n,s)=>n+s.qty,0)}</strong> • rozkrój nie przekroczy wpisanych ilości.</div>
           </div>
           <div style={{ background: "#122544", borderRadius: 15, padding: 20, color: "white" }}>
-            <h2 style={{ margin: "0 0 14px", fontSize: 17 }}>5. Kolejność sortowania formatek</h2>
+            <h2 style={{ margin: "0 0 14px", fontSize: 17 }}>Ustawienia sortowania</h2>
             <div style={{borderTop:"1px solid #405575",marginTop:16,paddingTop:14}}>
               <h3 style={{fontSize:14,margin:"0 0 5px",color:"#fff"}}>Kolejność sortowania formatek</h3>
               <p style={{fontSize:12,color:"#b4c4db",margin:"0 0 10px",lineHeight:1.45}}>Wybierz, które elementy mają być rozmieszczane jako pierwsze. Zmiana natychmiast przelicza cały rozkrój.</p>
