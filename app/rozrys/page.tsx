@@ -37,14 +37,14 @@ const sampleRemnants:Remnant[] = [
   {id:"R-003",manufacturer:"Swiss Krono",decor:"Dąb Artisan",thickness:18,a:760,edgeA:2,b:410,edgeB:0,qty:1,grain:"A"}
 ];
 function parseRemnants(raw:string):Remnant[] {
-  const text=raw.replace(/^\\uFEFF/,"").trim();
+  const text=raw.replace(/^\uFEFF/,"").trim();
   if(!text)return [];
-  const lines=text.split(/\\r\\n|\\n|\\r/).map(line=>line.trim()).filter(Boolean);
+  const lines=text.split(/\r\n|\n|\r/).map(line=>line.trim()).filter(Boolean);
   const rows=lines.map(line=>{
-    const separator=line.includes("\\t")?"\\t":line.includes(";")?";":"|";
+    const separator=line.includes("\t")?"\t":line.includes(";")?";":"|";
     return line.split(separator).map(value=>value.trim().replace(/^"|"$/g,""));
   });
-  return rows.filter(c=>c.length>=9&&!/^id$/i.test((c[0]||"").replace(/^\\uFEFF/,""))).map(c=>{
+  return rows.filter(c=>c.length>=9&&!/^id$/i.test((c[0]||"").replace(/^\uFEFF/,""))).map(c=>{
     const [id,manufacturer,decor,thickness,a,edgeA,b,edgeB,qty,grain="A"]=c;
     return {id:id||"NOWA",manufacturer,decor,thickness:Number(thickness.replace(",",".")),a:Number(a.replace(",",".")),edgeA:Number(edgeA),b:Number(b.replace(",",".")),edgeB:Number(edgeB),qty:Number(qty),grain:grain||"A"};
   }).filter(r=>!!r.manufacturer&&!!r.decor&&[r.thickness,r.a,r.b,r.qty].every(n=>Number.isFinite(n)&&n>0)&&[0,1,2].includes(r.edgeA)&&[0,1,2].includes(r.edgeB)).map((r,i)=>({...r,id:r.id==="NOWA"?"R-"+String(i+1).padStart(3,"0"):r.id}));
