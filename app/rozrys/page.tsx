@@ -32,7 +32,7 @@ function parseRows(raw: string): Part[] {
 }
 type PlacedPart = { id:number; a:number; b:number; x:number; y:number; edgeA:number; edgeB:number; rotated:boolean };
 type StockSheet = { id:number; w:number; h:number; thickness:number; qty:number };
-type CutPlan = { w:number; h:number; placed:PlacedPart[]; sheetPlans:{w:number;h:number;placed:PlacedPart[]}[]; overflow:number; sheets:number; allPlaced:number; mode:string; axis:"horizontal"|"vertical" };
+type CutPlan = { w:number; h:number; placed:PlacedPart[]; sheetPlans:{w:number;h:number;placed:PlacedPart[]}[]; overflow:number; unplaced:Part[]; sheets:number; allPlaced:number; mode:string; axis:"horizontal"|"vertical" };
 
 type DimensionCallout = { x:number; y:number; w:number; h:number; anchorX:number; anchorY:number; text:string };
 function buildDimensionCallouts(placed:PlacedPart[], boardW:number, boardH:number): (DimensionCallout|null)[] {
@@ -111,7 +111,7 @@ function buildCutPlan(parts:Part[], stock:StockSheet[], thickness:number, kerf:n
       if(sortMode==="axis") return axis==="horizontal"?(q.a-p.a||q.b-p.b):(q.b-p.b||q.a-p.a);
       return 0;
     });
-    let nextStock=0,overflow=0;
+    let nextStock=0,overflow=0;const unplaced:Part[]=[];
     const openSheet=()=>{if(nextStock>=available.length)return -1;const z=available[nextStock++];sheets.push({w:z.w,h:z.h,placed:[],x:Math.max(0,margin),y:Math.max(0,margin),band:0,depth:0});return sheets.length-1;};
     for(const p of items){
       // A jest długością wzdłuż słojów (oś pionowa); B jest szerokością (oś pozioma).
@@ -119,15 +119,15 @@ function buildCutPlan(parts:Part[], stock:StockSheet[], thickness:number, kerf:n
       let ch:{si:number;x:number;y:number;band:number;o:typeof os[number];next:boolean}|null=null;
       for(let si=0;si<sheets.length&&!ch;si++){const s=sheets[si];for(const o of os){const right=s.w-margin,bottom=s.h-margin;const f=axis==="horizontal"?(s.x+o.w<=right&&s.y+o.h<=bottom?{x:s.x,y:s.y,band:Math.max(s.band,o.h),next:false}:margin+o.w<=right&&s.y+s.band+(s.band?kerf:0)+o.h<=bottom?{x:margin,y:s.y+s.band+(s.band?kerf:0),band:o.h,next:true}:null):(s.y+o.h<=bottom&&s.x+o.w<=right?{x:s.x,y:s.y,band:Math.max(s.band,o.w),next:false}:margin+o.h<=bottom&&s.x+s.band+(s.band?kerf:0)+o.w<=right?{x:s.x+s.band+(s.band?kerf:0),y:margin,band:o.w,next:true}:null);if(f){ch={si,...f,o};break;}}}
       if(!ch){let si=openSheet();while(si>=0&&!ch){const s=sheets[si];for(const o of os)if(o.w<=s.w-2*margin&&o.h<=s.h-2*margin){ch={si,x:margin,y:margin,band:axis==="horizontal"?o.h:o.w,o,next:false};break;}if(!ch)si=openSheet();}}
-      if(!ch){overflow++;continue;}const s=sheets[ch.si];if(ch.next){if(axis==="horizontal"){s.y=ch.y;s.x=margin;}else{s.x=ch.x;s.y=margin;}}s.band=ch.band;
+      if(!ch){overflow++;unplaced.push({...p,qty:1});continue;}const s=sheets[ch.si];if(ch.next){if(axis==="horizontal"){s.y=ch.y;s.x=margin;}else{s.x=ch.x;s.y=margin;}}s.band=ch.band;
       s.placed.push({id:p.id,a:ch.o.a,b:ch.o.b,x:ch.x,y:ch.y,edgeA:ch.o.edgeA,edgeB:ch.o.edgeB,rotated:ch.o.rotated});
       if(axis==="horizontal"){s.x=ch.x+ch.o.w+kerf;s.depth=Math.max(s.depth,ch.y+ch.o.h);}else{s.y=ch.y+ch.o.h+kerf;s.depth=Math.max(s.depth,ch.x+ch.o.w);}
     }
-    return {sheets,overflow,placed:sheets.reduce((n,s)=>n+s.placed.length,0),depth:sheets.reduce((n,s)=>n+s.depth,0),axis};
+    return {sheets,overflow,unplaced,placed:sheets.reduce((n,s)=>n+s.placed.length,0),depth:sheets.reduce((n,s)=>n+s.depth,0),axis};
   };
   const h=()=>run("horizontal"),v=()=>run("vertical");let result=method==="horizontal"?h():method==="vertical"?v():null;
   if(!result){const x=h(),y=v();result=(y.overflow<x.overflow||(y.overflow===x.overflow&&(y.sheets.length<x.sheets.length||(y.sheets.length===x.sheets.length&&y.depth<x.depth))))?y:x;}
-  const first=result.sheets[0];const sheetPlans=result.sheets.map(s=>({w:s.w,h:s.h,placed:s.placed}));return {w:first?.w??fallback.w,h:first?.h??fallback.h,placed:first?.placed??[],sheetPlans,overflow:result.overflow,sheets:result.sheets.length,allPlaced:result.placed,mode:method,axis:result.axis};
+  const first=result.sheets[0];const sheetPlans=result.sheets.map(s=>({w:s.w,h:s.h,placed:s.placed}));return {w:first?.w??fallback.w,h:first?.h??fallback.h,placed:first?.placed??[],sheetPlans,overflow:result.overflow,unplaced:result.unplaced,sheets:result.sheets.length,allPlaced:result.placed,mode:method,axis:result.axis};
 }
 
 
@@ -337,6 +337,30 @@ export default function RozrysPage() {
             {boardSketch.overflow>0 && <div style={{background:"#fff4df",color:"#8a5a17",borderRadius:9,padding:11,fontSize:12,lineHeight:1.45}}>Część formatek nie mieści się na arkuszu nawet po sprawdzeniu dostępnego obrotu. Sprawdź wymiary lub podział elementu.</div>}
           </div>
         </div>
+        {boardSketch.unplaced.length>0 && <div style={{marginTop:16,background:"#fff",border:"1px solid #e8c98f",borderRadius:13,padding:16,boxShadow:"0 3px 12px #17243a0a"}}>
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap",marginBottom:12}}>
+            <div><strong style={{color:"#8a4b12",fontSize:16}}>Formatki, które się nie zmieściły</strong><div style={{fontSize:12,color:"#718098",marginTop:3}}>Podgląd elementów pominiętych przez algorytm na wszystkich dostępnych arkuszach.</div></div>
+            <div style={{background:"#fff2dc",color:"#9a570e",borderRadius:20,padding:"6px 11px",fontSize:12,fontWeight:800}}>{boardSketch.unplaced.length} szt.</div>
+          </div>
+          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(150px,1fr))",gap:10}}>
+            {boardSketch.unplaced.map((p,i)=><div key={p.id+"-"+i} style={{border:"1px solid #ead9bd",background:"#fffaf2",borderRadius:10,padding:10,minWidth:0}}>
+              <div style={{height:96,display:"flex",alignItems:"center",justifyContent:"center",background:"#f7f3ec",borderRadius:7,overflow:"hidden"}}>
+                <svg viewBox={"0 0 "+p.b+" "+p.a} preserveAspectRatio="xMidYMid meet" style={{width:"100%",height:"100%",maxWidth:"100%"}} role="img" aria-label={"Formatka "+p.a+" na "+p.b+" milimetrów"}>
+                  <rect x="2" y="2" width={Math.max(0,p.b-4)} height={Math.max(0,p.a-4)} fill="#fff" stroke="#9b6b36" strokeWidth={Math.max(2,Math.min(p.a,p.b)*.012)}/>
+                  {p.edgeA>0 && <path d={p.edgeA===1?"M0 0 V"+p.a:"M0 0 V"+p.a+" M"+p.b+" 0 V"+p.a} stroke="#d39a32" strokeWidth={Math.max(4,Math.min(p.a,p.b)*.035)} fill="none"/>}
+                  {p.edgeB>0 && <path d={p.edgeB===1?"M0 0 H"+p.b:"M0 0 H"+p.b+" M0 "+p.a+" H"+p.b} stroke="#347bb8" strokeWidth={Math.max(4,Math.min(p.a,p.b)*.035)} fill="none"/>}
+                </svg>
+              </div>
+              <div style={{fontSize:14,fontWeight:800,color:"#243b58",textAlign:"center",marginTop:8}}>{p.a} × {p.b} mm</div>
+              <div style={{fontSize:11,color:"#718098",textAlign:"center",marginTop:3}}>Formatka źródłowa #{p.id}</div>
+              <div style={{display:"flex",justifyContent:"center",gap:9,fontSize:11,marginTop:7,color:"#62718a"}}>
+                <span><b style={{color:"#b47b1c"}}>{p.edgeA===1?"|":p.edgeA===2?"||":"—"}</b> A</span>
+                <span><b style={{color:"#347bb8"}}>{p.edgeB===1?"|":p.edgeB===2?"||":"—"}</b> B</span>
+              </div>
+            </div>)}
+          </div>
+          <div style={{fontSize:11,color:"#718098",marginTop:11}}>Złoty kolor oznacza obrzeże A, niebieski obrzeże B. Każda karta to jedna sztuka; powtarzające się wymiary oznaczają kolejne egzemplarze z ilości w tabeli.</div>
+        </div>}
       </section>
 
       <section className="print-layout" aria-label="Karty produkcyjne do druku">
