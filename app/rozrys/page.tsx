@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 
-type Part = { id: number; a: number; edgeA: number; b: number; edgeB: number; qty: number; description: string; notes: string };
+type Part = { id: number; a: number; edgeA: number; b: number; edgeB: number; qty: number; description: string; notes: string; includeInCut: boolean };
 
 const sample = `284 | 2 | 400 | 2 | 1
 306 | 2 | 45 | 2 | 1
@@ -38,7 +38,7 @@ function parseSupplierCutlist(raw:string):Part[] {
     if(![qty,a,edgeA,b,edgeB].every(Number.isFinite)||qty<=0||a<=0||b<=0||![0,1,2].includes(edgeA)||![0,1,2].includes(edgeB))return null;
     const description=cells[cells.length-1]||"";
     if(/^opis$/i.test(description)||/^ilość$/i.test(cells[5])||/^liczba kontrolna$/i.test(cells[0]))return null;
-    return {id:i+1,a,edgeA,b,edgeB,qty:Math.min(999,Math.floor(qty)),description,notes:""};
+    return {id:i+1,a,edgeA,b,edgeB,qty:Math.min(999,Math.floor(qty)),description,notes:"",includeInCut:true};
   }).filter((p):p is Part=>p!==null);
 }
 
@@ -50,7 +50,7 @@ function parseRows(raw: string): Part[] {
     if (nums.some(n => !Number.isFinite(n))) return null;
     const [a, edgeA, b, edgeB, qty] = nums;
     if (a <= 0 || b <= 0 || qty <= 0 || ![0,1,2].includes(edgeA) || ![0,1,2].includes(edgeB)) return null;
-    return { id: i + 1, a, edgeA, b, edgeB, qty, description: cells[5] ?? "", notes: cells[6] ?? "" };
+    return { id: i + 1, a, edgeA, b, edgeB, qty, description: cells[5] ?? "", notes: cells[6] ?? "", includeInCut: true };
   }).filter((p): p is Part => p !== null);
 }
 type Remnant = { id:string; manufacturer:string; decor:string; thickness:number; a:number; edgeA:number; b:number; edgeB:number; qty:number; grain:string; useInCut?:boolean; locatedInStock?:boolean; deleteSelected?:boolean };
@@ -77,49 +77,9 @@ type StockSheet = { id:number; w:number; h:number; thickness:number; qty:number;
 type CutPlan = { w:number; h:number; placed:PlacedPart[]; sheetPlans:{w:number;h:number;placed:PlacedPart[];sourceType?:"manual"|"remnant";sourceId?:string;sourceLabel?:string}[]; overflow:number; unplaced:Part[]; sheets:number; allPlaced:number; mode:string; axis:"horizontal"|"vertical" };
 
 type DimensionCallout = { x:number; y:number; w:number; h:number; anchorX:number; anchorY:number; text:string };
-function buildDimensionCallouts(placed:PlacedPart[], boardW:number, boardH:number): (DimensionCallout|null)[] {
-  const labels:(DimensionCallout|null)[]=placed.map(()=>null);
-  const occupied: {x:number;y:number;w:number;h:number}[]=[];
-  placed.forEach((p,i)=>{
-    const pw=p.rotated?p.a:p.b, ph=p.rotated?p.b:p.a;
-    // Długie, wąskie pasy opisujemy bezpośrednio na elemencie — odnośniki poza nim
-    // tworzą tłok i zasłaniają sąsiednie formatki.
-    if((pw>=180 && ph>=180) || Math.max(pw,ph)>=500) return;
-    const text=`${p.a} × ${p.b}${p.rotated?" ↻":""}`;
-    const w=Math.max(150,text.length*18+24), h=48, gap=12;
-    const cx=p.x+pw/2, cy=p.y+ph/2;
-    const raw=[
-      {x:p.x-w-gap,y:cy-h/2},{x:p.x+pw+gap,y:cy-h/2},
-      {x:cx-w/2,y:p.y-h-gap},{x:cx-w/2,y:p.y+ph+gap},
-      {x:p.x-w-gap,y:p.y-h-gap},{x:p.x+pw+gap,y:p.y-h-gap},
-      {x:p.x-w-gap,y:p.y+ph+gap},{x:p.x+pw+gap,y:p.y+ph+gap}
-    ];
-    const candidates=raw.map(c=>({x:Math.max(0,Math.min(Math.max(0,boardW-w),c.x)),y:Math.max(0,Math.min(Math.max(0,boardH-h),c.y))}));
-    let best:{x:number;y:number;score:number}|null=null;
-    for(const c of candidates){
-      const labelRect={...c,w,h};
-      if(occupied.some(o=>c.x<o.x+o.w+5&&c.x+w+5>o.x&&c.y<o.y+o.h+5&&c.y+h+5>o.y)) continue;
-      let overlap=0;
-      let hitsPart=false;
-      placed.forEach((q,j)=>{
-        if(j===i)return;
-        const qw=q.rotated?q.a:q.b,qh=q.rotated?q.b:q.a;
-        const ix=Math.max(0,Math.min(c.x+w,q.x+qw)-Math.max(c.x,q.x));
-        const iy=Math.max(0,Math.min(c.y+h,q.y+qh)-Math.max(c.y,q.y));
-        if(ix>0&&iy>0)hitsPart=true;
-        overlap+=ix*iy;
-      });
-      // Etykieta musi mieć całkowicie wolne pole: nie może wejść na inną formatkę
-      // ani na wcześniejszą etykietę. W razie braku miejsca wymiar zostaje na detalu.
-      if(hitsPart || overlap>0) continue;
-      const distance=Math.hypot(c.x+w/2-cx,c.y+h/2-cy);
-      if(!best||distance<best.score)best={...c,score:distance};
-    }
-    if(!best) return;
-    const result={x:best.x,y:best.y,w,h,anchorX:cx,anchorY:cy,text};
-    labels[i]=result; occupied.push({x:result.x,y:result.y,w,h});
-  });
-  return labels;
+function buildDimensionCallouts(placed:PlacedPart[], _boardW:number, _boardH:number): (DimensionCallout|null)[] {
+  // Wymiary są nanoszone bezpośrednio wzdłuż dwóch krawędzi każdej formatki.
+  return placed.map(()=>null);
 }
 
 
@@ -226,6 +186,7 @@ export default function RozrysPage() {
   const [nextStockId,setNextStockId] = useState(1);
   const [notice, setNotice] = useState("Kliknij pierwszą komórkę i wklej zakres z Excela (Ctrl + V). Możesz też edytować każdą komórkę ręcznie.");
   const total = parts.reduce((s,p) => s + p.qty, 0);
+  const includedTotal = parts.reduce((s,p) => s + (p.includeInCut ? p.qty : 0), 0);
   const area = parts.reduce((s,p) => s + p.a*p.b*p.qty/1e6, 0);
   const edging = parts.reduce((s,p) => s + (p.a*p.edgeA+p.b*p.edgeB)*p.qty/1000, 0);
   const [allowRotate,setAllowRotate]=useState(false);
@@ -259,7 +220,7 @@ export default function RozrysPage() {
     const key=activeMaterialKeyFor(part.id,groupKey);
     return Object.prototype.hasOwnProperty.call(partAllocations,key)?Math.max(0,Math.min(part.qty,Math.floor(partAllocations[key]||0))):(groupIndex===0?part.qty:0);
   };
-  const activeParts=parts.map(part=>({...part,qty:allocationFor(part,activeMaterialIndex)})).filter(part=>part.qty>0);
+  const activeParts=parts.map(part=>({...part,qty:allocationFor(part,activeMaterialIndex)})).filter(part=>part.includeInCut && part.qty>0);
   const allocationSummary=parts.map(part=>({part,remaining:Math.max(0,part.qty-materialGroups.reduce((sum,_group,index)=>sum+allocationFor(part,index),0))}));
   const boardSketch=useMemo(()=>buildCutPlan(activeParts,activeMaterial?.stock??[],Number(thickness),Number(kerf),Number(margin),rotationAllowedForPlan,method,sortMode),[activeParts,activeMaterial,thickness,kerf,margin,rotationAllowedForPlan,method,sortMode,calcVersion]);
   const activeSheet=boardSketch.sheetPlans[Math.min(selectedSheet,Math.max(0,boardSketch.sheetPlans.length-1))]??{w:boardSketch.w,h:boardSketch.h,placed:[]};
@@ -289,7 +250,7 @@ export default function RozrysPage() {
           <div style={{fontSize:26,fontWeight:800,marginTop:4,whiteSpace:"nowrap"}}>KiM ROZRYS <span style={{color:"#76a9ed"}}>/</span> Rozkrój płyt</div>
         </div>
       </div>
-      <div style={{ border: "1px solid #496184", borderRadius: 30, padding: "8px 14px", color: "#d9e6f8", fontSize: 13 }}>BETA • 0,206</div>
+      <div style={{ border: "1px solid #496184", borderRadius: 30, padding: "8px 14px", color: "#d9e6f8", fontSize: 13 }}>BETA • 0,207</div>
     </header>
     <div style={{ maxWidth: 1440, margin: "0 auto", padding: "26px clamp(14px,3vw,38px) 60px" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "end", gap: 12, flexWrap: "wrap", marginBottom: 18 }}>
@@ -346,7 +307,9 @@ export default function RozrysPage() {
           <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,flexWrap:"wrap",marginBottom:10}}>
             <div><h2 style={{margin:0,fontSize:17}}>1. Lista formatek — arkusz edytowalny</h2><div style={{fontSize:12,color:"#718098",marginTop:4}}>Pierwsza kolumna wymiarowa A oznacza długość formatki i wyznacza kierunek słojów. Kolejność: długość A | obrzeże A | szerokość B | obrzeże B | ilość | opis | uwagi.</div></div>
             <div style={{display:"flex",gap:7,flexWrap:"wrap"}}>
-              <button onClick={()=>setParts(rows=>[...rows,{id:Math.max(0,...rows.map(p=>p.id))+1,a:600,edgeA:0,b:400,edgeB:0,qty:1,description:"",notes:""}])} style={{background:"#1d4f91",color:"#fff",border:0,borderRadius:8,padding:"9px 12px",fontWeight:700,cursor:"pointer"}}>＋ Dodaj wiersz</button>
+              <button onClick={()=>setParts(rows=>[...rows,{id:Math.max(0,...rows.map(p=>p.id))+1,a:600,edgeA:0,b:400,edgeB:0,qty:1,description:"",notes:"",includeInCut:true}])} style={{background:"#1d4f91",color:"#fff",border:0,borderRadius:8,padding:"9px 12px",fontWeight:700,cursor:"pointer"}}>＋ Dodaj wiersz</button>
+              <button type="button" onClick={()=>setParts(rows=>rows.map(p=>({...p,includeInCut:true})))} style={{background:"#edf7ef",color:"#21623d",border:"1px solid #b8d8c3",borderRadius:8,padding:"9px 10px",fontWeight:700,cursor:"pointer"}}>Zaznacz wszystkie</button>
+              <button type="button" onClick={()=>setParts(rows=>rows.map(p=>({...p,includeInCut:false})))} style={{background:"#fff",color:"#637895",border:"1px solid #d6deea",borderRadius:8,padding:"9px 10px",fontWeight:700,cursor:"pointer"}}>Odznacz wszystkie</button>
               <button onClick={()=>setParts([])} style={{background:"#fff",color:"#637895",border:"1px solid #d6deea",borderRadius:8,padding:"9px 12px",fontWeight:700,cursor:"pointer"}}>Wyczyść listę</button>
             </div>
           </div>
@@ -361,9 +324,10 @@ export default function RozrysPage() {
           </div>
           <div onPaste={e=>{const txt=e.clipboardData.getData("text");if(!txt)return;const rows=parseRows(txt);if(rows.length){e.preventDefault();setParts(rows.map((p,i)=>({...p,id:i+1})));setNotice("Wklejono "+rows.length+" pozycji i "+rows.reduce((n,p)=>n+p.qty,0)+" sztuk bezpośrednio do tabeli.");}else{e.preventDefault();setNotice("Nie rozpoznano danych. Wklej co najmniej 5 kolumn: A, obrzeże A, B, obrzeże B, ilość.");}}} style={{overflowX:"hidden",border:"1px solid #dce4ef",borderRadius:10}}>
             <table style={{width:"100%",borderCollapse:"separate",borderSpacing:0,fontSize:12,minWidth:0,tableLayout:"fixed"}}>
-              <thead><tr style={{background:"#eef3f9",color:"#526780",textAlign:"left"}}>{[["Lp.","30px"],["Długość A (mm)","76px"],["Obr. A","42px"],["B (mm)","68px"],["Obr. B","42px"],["Ilość","44px"],["Opis","auto"],["Uwagi","auto"],["Zamień","54px"],["","26px"]].map(([h,w])=><th key={h} style={{width:w,padding:"7px 2px",fontSize:10,textTransform:"uppercase",whiteSpace:"normal",lineHeight:1.1,borderBottom:"1px solid #dce4ef",textAlign:"center"}}>{h}</th>)}</tr></thead>
+              <thead><tr style={{background:"#eef3f9",color:"#526780",textAlign:"left"}}>{[["Lp.","30px"],["Rozkrój","52px"],["Długość A (mm)","76px"],["Obr. A","42px"],["B (mm)","68px"],["Obr. B","42px"],["Ilość","44px"],["Opis","auto"],["Uwagi","auto"],["Zamień","54px"],["","26px"]].map(([h,w])=><th key={h} style={{width:w,padding:"7px 2px",fontSize:10,textTransform:"uppercase",whiteSpace:"normal",lineHeight:1.1,borderBottom:"1px solid #dce4ef",textAlign:"center"}}>{h}</th>)}</tr></thead>
               <tbody>{parts.map((p,i)=><tr key={p.id} style={{background:i%2?"#fbfcfe":"#fff"}}>
                 <td style={{padding:"4px 7px",color:"#8190a4",borderBottom:"1px solid #edf1f6"}}>{i+1}</td>
+                <td style={{padding:"4px 3px",borderBottom:"1px solid #edf1f6",textAlign:"center"}}><input type="checkbox" aria-label={"Uwzględnij formatkę "+(i+1)+" w rozkroju"} checked={p.includeInCut} onChange={e=>setParts(rows=>rows.map(x=>x.id===p.id?{...x,includeInCut:e.target.checked}:x))} style={{width:18,height:18,accentColor:"#1d7a45",cursor:"pointer"}}/></td>
                 {(["a","edgeA","b","edgeB","qty"] as const).map(k=><td key={k} style={{padding:"4px 3px",borderBottom:"1px solid #edf1f6"}}>
                   <input aria-label={k+" wiersz "+(i+1)} type="number" min="0" max={k==="qty"?999:undefined} value={p[k]} onChange={e=>setParts(rows=>rows.map(x=>x.id===p.id?{...x,[k]:Math.min(k==="qty"?999:Number.MAX_SAFE_INTEGER,Math.max(0,Number(e.target.value)||0))}:x))} onFocus={e=>{e.currentTarget.select();if(k==="a"||k==="b"||k==="edgeA"||k==="edgeB"||k==="qty")focusPart(p.id);}} style={{width:k==="qty"?64:"100%",minWidth:k==="qty"?64:0,maxWidth:k==="edgeA"||k==="edgeB"?40:k==="qty"?64:undefined,boxSizing:"border-box",border:"1px solid #e0e7f0",borderRadius:6,padding:"6px 2px",fontSize:12,color:"#17243a",background:"#fff",textAlign:["edgeA","edgeB","qty"].includes(k)?"center":"left"}}/>
                 </td>)}
@@ -374,7 +338,7 @@ export default function RozrysPage() {
             </table>
           </div>
           <div style={{display:"flex",justifyContent:"space-between",gap:10,flexWrap:"wrap",marginTop:10,fontSize:12,color:"#718098"}}>
-            <span>{notice}</span><strong style={{color:"#294d78"}}>{parts.length} pozycji • {total} szt. • {area.toFixed(3)} m² • obrzeże {edging.toFixed(3)} mb</strong>
+            <span>{notice}</span><strong style={{color:"#294d78"}}>{parts.length} pozycji • {total} szt. łącznie • {includedTotal} szt. zaznaczonych do rozkroju • {area.toFixed(3)} m² • obrzeże {edging.toFixed(3)} mb</strong>
           </div>
           <div style={{fontSize:11,color:"#8a98aa",marginTop:7}}>Wskazówka: kliknięcie pola liczbowego podświetla odpowiadającą mu formatkę na podglądzie i przełącza na właściwy arkusz. Kliknij komórkę tabeli i wklej zakres z Excela. Wklejony zakres zastąpi aktualną listę formatek.</div>
         </div>
@@ -411,7 +375,7 @@ export default function RozrysPage() {
  </section>
  <section style={{marginTop:18,background:"#fff",border:"1px solid #d5dfeb",borderRadius:13,padding:18}}>
 <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,flexWrap:"wrap"}}><div><h2 style={{margin:0,fontSize:17,color:"#17365f"}}>4. Materiał załadowany do rozkroju</h2><div style={{fontSize:12,color:"#718098",marginTop:4}}>Źródła, z których algorytm rzeczywiście pobrał materiał, oraz resztki oczekujące lub niewykorzystane.</div></div><strong>{boardSketch.sheets} ark. wykorzystanych</strong></div>
-<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(170px,1fr))",gap:8,marginTop:12}}><div style={{background:"#edf4fc",borderRadius:9,padding:11}}>Zapotrzebowanie<div style={{fontSize:22,fontWeight:800}}>{total} szt.</div></div><div style={{background:"#edf7ef",borderRadius:9,padding:11}}>Rozmieszczono<div style={{fontSize:22,fontWeight:800}}>{boardSketch.allPlaced} szt.</div></div><div style={{background:"#fff4e5",borderRadius:9,padding:11}}>Niepokryte<div style={{fontSize:22,fontWeight:800}}>{boardSketch.unplaced.length} szt.</div></div></div>
+<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(170px,1fr))",gap:8,marginTop:12}}><div style={{background:"#edf4fc",borderRadius:9,padding:11}}>Zapotrzebowanie<div style={{fontSize:22,fontWeight:800}}>{includedTotal} szt.</div></div><div style={{background:"#edf7ef",borderRadius:9,padding:11}}>Rozmieszczono<div style={{fontSize:22,fontWeight:800}}>{boardSketch.allPlaced} szt.</div></div><div style={{background:"#fff4e5",borderRadius:9,padding:11}}>Niepokryte<div style={{fontSize:22,fontWeight:800}}>{boardSketch.unplaced.length} szt.</div></div></div>
 <div style={{marginTop:14,fontWeight:800,fontSize:12,color:"#526780"}}>ŹRÓDŁA FAKTYCZNIE UŻYTE W PLANIE</div>
 {boardSketch.sheetPlans.length===0?<div style={{fontSize:12,color:"#718098",padding:"10px 0"}}>Brak arkuszy wykorzystanych w aktualnym planie.</div>:<div style={{display:"grid",gap:6,marginTop:7}}>{boardSketch.sheetPlans.map((sh,i)=><div key={i} style={{display:"flex",justifyContent:"space-between",gap:10,alignItems:"center",background:"#f5f8fc",border:"1px solid #e1e8f1",borderRadius:8,padding:"9px 10px"}}><div><strong style={{fontSize:12,color:"#17365f"}}>{sh.sourceLabel??("Arkusz ręczny #"+(i+1))}</strong><div style={{fontSize:11,color:"#718098"}}>szer. {sh.w} × dł. {sh.h} mm · {sh.placed.length} formatek · arkusz planu {i+1}</div></div><span style={{fontSize:10,fontWeight:800,color:sh.sourceType==="remnant"?"#176b38":"#315d8c"}}>{sh.sourceType==="remnant"?"RESZTKA":"ARKUSZ"}</span></div>)}</div>}
 <div style={{marginTop:14,fontWeight:800,fontSize:12,color:"#526780"}}>RESZTKI WYBRANE Z MAGAZYNU</div>
@@ -496,7 +460,10 @@ export default function RozrysPage() {
                 {p.edgeA===2 && <path d={p.rotated?`M${p.x+4} ${p.y+5} H${p.x+p.a-4} M${p.x+4} ${p.y+p.b-5} H${p.x+p.a-4}`:`M${p.x+5} ${p.y+4} V${p.y+p.a-4} M${p.x+p.b-5} ${p.y+4} V${p.y+p.a-4}`} stroke="#d39a32" strokeWidth="9"/>}
                 {p.edgeB===1 && <path d={p.rotated?`M${p.x+5} ${p.y+4} V${p.y+p.b-4}`:`M${p.x+4} ${p.y+5} H${p.x+p.b-4}`} stroke="#347bb8" strokeWidth="9"/>}
                 {p.edgeB===2 && <path d={p.rotated?`M${p.x+5} ${p.y+4} V${p.y+p.b-4} M${p.x+p.a-5} ${p.y+4} V${p.y+p.b-4}`:`M${p.x+4} ${p.y+5} H${p.x+p.b-4} M${p.x+4} ${p.y+p.a-5} H${p.x+p.b-4}`} stroke="#347bb8" strokeWidth="9"/>}
-                {!activeCallouts[i] && <text x={p.x+(p.rotated?p.a:p.b)/2} y={p.y+(p.rotated?p.b:p.a)/2} transform={`rotate(${(p.rotated?p.b:p.a)>(p.rotated?p.a:p.b)?-90:0} ${p.x+(p.rotated?p.a:p.b)/2} ${p.y+(p.rotated?p.b:p.a)/2})`} textAnchor="middle" dominantBaseline="middle" fontSize={Math.min(34,Math.max(18,Math.min(p.a,p.b)*.18))} fontWeight="700" fill="#243b58">{p.a} × {p.b}{p.rotated?" ↻":""}</text>}{activeCallouts[i] && <g><path d={`M${activeCallouts[i]!.x+activeCallouts[i]!.w/2} ${activeCallouts[i]!.y+activeCallouts[i]!.h/2} L${activeCallouts[i]!.anchorX} ${activeCallouts[i]!.anchorY}`} stroke="#243b58" strokeWidth="5" fill="none"/><rect x={activeCallouts[i]!.x} y={activeCallouts[i]!.y} width={activeCallouts[i]!.w} height={activeCallouts[i]!.h} rx="9" fill="#fff" stroke="#244d7c" strokeWidth="4"/><text x={activeCallouts[i]!.x+activeCallouts[i]!.w/2} y={activeCallouts[i]!.y+activeCallouts[i]!.h/2} textAnchor="middle" dominantBaseline="middle" fontSize="30" fontWeight="800" fill="#172b45">{activeCallouts[i]!.text}</text></g>}
+                <g pointerEvents="none">
+                  <text x={p.x+(p.rotated?p.a:p.b)/2} y={p.y+Math.min(p.rotated?p.b:p.a,Math.max(22,Math.min(42,(p.rotated?p.b:p.a)*.28)))} textAnchor="middle" dominantBaseline="middle" fontSize={Math.min(42,Math.max(20,(p.rotated?p.a:p.b)*.34))} fontWeight="900" fill="#172b45" stroke="#fff" strokeWidth="6" paintOrder="stroke">{p.rotated?p.a:p.b}</text>
+                  <text x={p.x+(p.rotated?p.a:p.b)-Math.min(p.rotated?p.a:p.b,24)} y={p.y+(p.rotated?p.b:p.a)/2} transform={`rotate(-90 ${p.x+(p.rotated?p.a:p.b)-Math.min(p.rotated?p.a:p.b,24)} ${p.y+(p.rotated?p.b:p.a)/2})`} textAnchor="middle" dominantBaseline="middle" fontSize={Math.min(42,Math.max(20,(p.rotated?p.b:p.a)*.34))} fontWeight="900" fill="#172b45" stroke="#fff" strokeWidth="6" paintOrder="stroke">{p.rotated?p.b:p.a}</text>
+                </g>
               </g>)}
               {activeSectionDimensions.map((d,i)=>{
                 const pw=d.p.rotated?d.p.a:d.p.b, ph=d.p.rotated?d.p.b:d.p.a;
@@ -580,10 +547,12 @@ export default function RozrysPage() {
               <rect x={p.x} y={p.y} width={p.rotated?p.a:p.b} height={p.rotated?p.b:p.a} fill="#ffffff" stroke="#263b55" strokeWidth="5"/>
               {p.edgeA>0&&<path d={p.rotated?(p.edgeA===1?`M${p.x+4} ${p.y+5} H${p.x+p.a-4}`:`M${p.x+4} ${p.y+5} H${p.x+p.a-4} M${p.x+4} ${p.y+p.b-5} H${p.x+p.a-4}`):(p.edgeA===1?`M${p.x+5} ${p.y+4} V${p.y+p.a-4}`:`M${p.x+5} ${p.y+4} V${p.y+p.a-4} M${p.x+p.b-5} ${p.y+4} V${p.y+p.a-4}`)} stroke="#c58b22" strokeWidth="12" fill="none"/>}
               {p.edgeB>0&&<path d={p.rotated?(p.edgeB===1?`M${p.x+5} ${p.y+4} V${p.y+p.b-4}`:`M${p.x+5} ${p.y+4} V${p.y+p.b-4} M${p.x+p.a-5} ${p.y+4} V${p.y+p.b-4}`):(p.edgeB===1?`M${p.x+4} ${p.y+5} H${p.x+p.b-4}`:`M${p.x+4} ${p.y+5} H${p.x+p.b-4} M${p.x+4} ${p.y+p.a-5} H${p.x+p.b-4}`)} stroke="#2875ad" strokeWidth="12" fill="none"/>}
-              <text x={p.x+(p.rotated?p.a:p.b)/2} y={p.y+(p.rotated?p.b:p.a)/2} textAnchor="middle" dominantBaseline="middle" fontSize={Math.min(46,Math.max(20,Math.min(p.a,p.b)*.62))} fill="#172b45" stroke="#fff" strokeWidth="9" paintOrder="stroke" fontWeight="900">{i+1}</text>
+              <text x={p.x+(p.rotated?p.a:p.b)/2} y={p.y+(p.rotated?p.b:p.a)/2} textAnchor="middle" dominantBaseline="middle" fontSize={Math.min(34,Math.max(18,Math.min(p.a,p.b)*.45))} fill="#172b45" stroke="#fff" strokeWidth="7" paintOrder="stroke" fontWeight="900">{i+1}</text>
+              <text x={p.x+(p.rotated?p.a:p.b)/2} y={p.y+Math.min(p.rotated?p.b:p.a,Math.max(26,Math.min(48,(p.rotated?p.b:p.a)*.28)))} textAnchor="middle" dominantBaseline="middle" fontSize={Math.min(52,Math.max(22,(p.rotated?p.a:p.b)*.38))} fill="#172b45" stroke="#fff" strokeWidth="8" paintOrder="stroke" fontWeight="900">{p.rotated?p.a:p.b}</text>
+              <text x={p.x+(p.rotated?p.a:p.b)-Math.min(p.rotated?p.a:p.b,28)} y={p.y+(p.rotated?p.b:p.a)/2} transform={`rotate(-90 ${p.x+(p.rotated?p.a:p.b)-Math.min(p.rotated?p.a:p.b,28)} ${p.y+(p.rotated?p.b:p.a)/2})`} textAnchor="middle" dominantBaseline="middle" fontSize={Math.min(52,Math.max(22,(p.rotated?p.b:p.a)*.38))} fill="#172b45" stroke="#fff" strokeWidth="8" paintOrder="stroke" fontWeight="900">{p.rotated?p.b:p.a}</text>
             </g>)}
           </svg>
-          <div className="print-footer"><span><strong>Całe zlecenie:</strong> {total} formatek ({boardSketch.allPlaced} rozmieszczonych) • <strong>Wymagane arkusze:</strong> {boardSketch.sheets} • <strong>Na tym arkuszu:</strong> {sheet.placed.length} szt.</span><span>Obrzeże A: złote • Obrzeże B: niebieskie • ↻ obrót 90° • KiM Silesia</span></div>
+          <div className="print-footer"><span><strong>W zaznaczonych formatkach:</strong> {includedTotal} szt. ({boardSketch.allPlaced} rozmieszczonych) • <strong>Wymagane arkusze:</strong> {boardSketch.sheets} • <strong>Na tym arkuszu:</strong> {sheet.placed.length} szt.</span><span>Obrzeże A: złote • Obrzeże B: niebieskie • ↻ obrót 90° • KiM Silesia</span></div>
           <table className="print-parts"><thead><tr><th>Nr</th><th>A (mm)</th><th>Obrzeże A</th><th>B (mm)</th><th>Obrzeże B</th><th>Notatka / rozpoczęcie cięcia</th></tr></thead><tbody>
             {sheet.placed.map((p,i)=><tr key={i}><td className="print-part-no">{i+1}</td><td>{p.a}</td><td className="print-edge-symbol">{p.edgeA===1?"|":p.edgeA===2?"||":""}</td><td>{p.b}</td><td className="print-edge-symbol">{p.edgeB===1?"|":p.edgeB===2?"||":""}</td><td className="print-note">{parts.find(part=>part.id===p.id)?.notes || ""}</td></tr>)}
           </tbody></table>
@@ -648,7 +617,7 @@ export default function RozrysPage() {
       <div style={{ marginTop: 18, border: "1px dashed #9fb3ce", background: "#edf3fb", borderRadius: 13, padding: 17, display: "flex", gap: 12, alignItems: "flex-start" }}>
         <div style={{ background: "#dce9f8", color: "#28558d", borderRadius: 8, padding: 8, fontWeight: 900 }}>II</div><div><strong style={{ color: "#18365f" }}>Następny etap: właściwy plan cięcia</strong><p style={{ margin: "5px 0 0", color: "#657891", fontSize: 13, lineHeight: 1.55 }}>Generator pasowy działa w wersji roboczej: porównuje układ poziomy, pionowy lub oba w wariancie ekonomicznym, uwzględnia rzaz, margines i opcjonalny obrót 90°. To heurystyczny plan do weryfikacji przed produkcją; kolejne etapy to pełna symulacja kolejności cięć, resztki i karta PDF.</p></div>
       </div>
-      <footer style={{ textAlign: "center", color: "#98a5b7", fontSize: 11, padding: 24 }}>KiM ROZRYS • MODUŁ ROZKROJU • BETA • 0,204</footer>
+      <footer style={{ textAlign: "center", color: "#98a5b7", fontSize: 11, padding: 24 }}>KiM ROZRYS • MODUŁ ROZKROJU • BETA • 0,207</footer>
     </div>
   </main>;
 }
