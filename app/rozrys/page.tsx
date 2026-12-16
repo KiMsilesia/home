@@ -246,7 +246,7 @@ export default function RozrysPage() {
           <div style={{fontSize:26,fontWeight:800,marginTop:4,whiteSpace:"nowrap"}}>KiM ROZRYS <span style={{color:"#76a9ed"}}>/</span> Rozkrój płyt</div>
         </div>
       </div>
-      <div style={{ border: "1px solid #496184", borderRadius: 30, padding: "8px 14px", color: "#d9e6f8", fontSize: 13 }}>BETA • 0,208</div>
+      <div style={{ border: "1px solid #496184", borderRadius: 30, padding: "8px 14px", color: "#d9e6f8", fontSize: 13 }}>BETA • 0,209</div>
     </header>
     <div style={{ maxWidth: 1440, margin: "0 auto", padding: "26px clamp(14px,3vw,38px) 60px" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "end", gap: 12, flexWrap: "wrap", marginBottom: 18 }}>
@@ -466,11 +466,11 @@ export default function RozrysPage() {
                 const x1=d.p.x, x2=d.p.x+pw, y1=d.p.y, y2=d.p.y+ph;
                 return <g key={`section-dim-${i}`} pointerEvents="none">
                   {boardSketch.axis==="horizontal" ? <>
-                    <line x1={x1-34} y1={y1} x2={x1-34} y2={y2} stroke="#173b66" strokeWidth="2" markerStart="url(#kim-dim-arrow)" markerEnd="url(#kim-dim-arrow)"/>
-                    <text x={x1-45} y={(y1+y2)/2} transform={`rotate(-90 ${x1-45} ${(y1+y2)/2})`} textAnchor="middle" fontSize="17" fontWeight="700" fill="#173b66" stroke="#fff" strokeWidth="3" paintOrder="stroke">Najdłuższa: {d.longest} mm</text>
+                    <line x1={x1-42} y1={y1} x2={x1-42} y2={y2} stroke="#102f55" strokeWidth="4" markerStart="url(#kim-dim-arrow)" markerEnd="url(#kim-dim-arrow)"/>
+                    <text x={x1-58} y={(y1+y2)/2} transform={`rotate(-90 ${x1-58} ${(y1+y2)/2})`} textAnchor="middle" fontSize="25" fontWeight="900" fill="#102f55" stroke="#fff" strokeWidth="6" paintOrder="stroke">NAJDŁUŻSZY SEGMENT: {d.longest} mm</text>
                   </> : <>
-                    <line x1={x1} y1={y1-34} x2={x2} y2={y1-34} stroke="#173b66" strokeWidth="2" markerStart="url(#kim-dim-arrow)" markerEnd="url(#kim-dim-arrow)"/>
-                    <text x={(x1+x2)/2} y={y1-45} textAnchor="middle" fontSize="17" fontWeight="700" fill="#173b66" stroke="#fff" strokeWidth="3" paintOrder="stroke">Najdłuższa: {d.longest} mm</text>
+                    <line x1={x1} y1={y1-42} x2={x2} y2={y1-42} stroke="#102f55" strokeWidth="4" markerStart="url(#kim-dim-arrow)" markerEnd="url(#kim-dim-arrow)"/>
+                    <text x={(x1+x2)/2} y={y1-58} textAnchor="middle" fontSize="25" fontWeight="900" fill="#102f55" stroke="#fff" strokeWidth="6" paintOrder="stroke">NAJDŁUŻSZY SEGMENT: {d.longest} mm</text>
                   </>}
                 </g>;
               })}
@@ -524,11 +524,11 @@ export default function RozrysPage() {
               const x1=d.p.x, x2=d.p.x+pw, y1=d.p.y, y2=d.p.y+ph;
               return <g key={`print-group-dim-${i}`}>
                 {boardSketch.axis==="horizontal" ? <>
-                  <line x1={x1-34} y1={y1} x2={x1-34} y2={y2} stroke="#173b66" strokeWidth="2" markerStart={`url(#print-dim-arrow-${si})`} markerEnd={`url(#print-dim-arrow-${si})`}/>
-                  <text x={x1-47} y={(y1+y2)/2} transform={`rotate(-90 ${x1-47} ${(y1+y2)/2})`} textAnchor="middle" fontSize="23" fontWeight="700" fill="#173b66" stroke="#fff" strokeWidth="4" paintOrder="stroke">Najdłuższa: {d.longest} mm</text>
+                  <line x1={x1-42} y1={y1} x2={x1-42} y2={y2} stroke="#102f55" strokeWidth="4" markerStart={`url(#print-dim-arrow-${si})`} markerEnd={`url(#print-dim-arrow-${si})`}/>
+                  <text x={x1-62} y={(y1+y2)/2} transform={`rotate(-90 ${x1-62} ${(y1+y2)/2})`} textAnchor="middle" fontSize="32" fontWeight="900" fill="#102f55" stroke="#fff" strokeWidth="7" paintOrder="stroke">NAJDŁUŻSZY SEGMENT: {d.longest} mm</text>
                 </> : <>
-                  <line x1={x1} y1={y1-34} x2={x2} y2={y1-34} stroke="#173b66" strokeWidth="2" markerStart={`url(#print-dim-arrow-${si})`} markerEnd={`url(#print-dim-arrow-${si})`}/>
-                  <text x={(x1+x2)/2} y={y1-47} textAnchor="middle" fontSize="23" fontWeight="700" fill="#173b66" stroke="#fff" strokeWidth="4" paintOrder="stroke">Najdłuższa: {d.longest} mm</text>
+                  <line x1={x1} y1={y1-42} x2={x2} y2={y1-42} stroke="#102f55" strokeWidth="4" markerStart={`url(#print-dim-arrow-${si})`} markerEnd={`url(#print-dim-arrow-${si})`}/>
+                  <text x={(x1+x2)/2} y={y1-62} textAnchor="middle" fontSize="32" fontWeight="900" fill="#102f55" stroke="#fff" strokeWidth="7" paintOrder="stroke">NAJDŁUŻSZY SEGMENT: {d.longest} mm</text>
                 </>}
               </g>;
             })}
@@ -613,7 +613,7 @@ export default function RozrysPage() {
       <div style={{ marginTop: 18, border: "1px dashed #9fb3ce", background: "#edf3fb", borderRadius: 13, padding: 17, display: "flex", gap: 12, alignItems: "flex-start" }}>
         <div style={{ background: "#dce9f8", color: "#28558d", borderRadius: 8, padding: 8, fontWeight: 900 }}>II</div><div><strong style={{ color: "#18365f" }}>Następny etap: właściwy plan cięcia</strong><p style={{ margin: "5px 0 0", color: "#657891", fontSize: 13, lineHeight: 1.55 }}>Generator pasowy działa w wersji roboczej: porównuje układ poziomy, pionowy lub oba w wariancie ekonomicznym, uwzględnia rzaz, margines i opcjonalny obrót 90°. To heurystyczny plan do weryfikacji przed produkcją; kolejne etapy to pełna symulacja kolejności cięć, resztki i karta PDF.</p></div>
       </div>
-      <footer style={{ textAlign: "center", color: "#98a5b7", fontSize: 11, padding: 24 }}>KiM ROZRYS • MODUŁ ROZKROJU • BETA • 0,208</footer>
+      <footer style={{ textAlign: "center", color: "#98a5b7", fontSize: 11, padding: 24 }}>KiM ROZRYS • MODUŁ ROZKROJU • BETA • 0,209</footer>
     </div>
   </main>;
 }
