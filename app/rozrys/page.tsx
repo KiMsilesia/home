@@ -247,7 +247,7 @@ export default function RozrysPage() {
           <div style={{fontSize:26,fontWeight:800,marginTop:4,whiteSpace:"nowrap"}}>KiM ROZRYS <span style={{color:"#76a9ed"}}>/</span> Rozkrój płyt</div>
         </div>
       </div>
-      <div style={{ border: "1px solid #496184", borderRadius: 30, padding: "8px 14px", color: "#d9e6f8", fontSize: 13 }}>BETA • 0,210</div>
+      <div style={{ border: "1px solid #496184", borderRadius: 30, padding: "8px 14px", color: "#d9e6f8", fontSize: 13 }}>BETA • 0,211</div>
     </header>
     <div style={{ maxWidth: 1440, margin: "0 auto", padding: "26px clamp(14px,3vw,38px) 60px" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "end", gap: 12, flexWrap: "wrap", marginBottom: 18 }}>
@@ -467,8 +467,8 @@ export default function RozrysPage() {
                 {p.edgeB===1 && <path d={p.rotated?`M${p.x+5} ${p.y+4} V${p.y+p.b-4}`:`M${p.x+4} ${p.y+5} H${p.x+p.b-4}`} stroke="#347bb8" strokeWidth="9"/>}
                 {p.edgeB===2 && <path d={p.rotated?`M${p.x+5} ${p.y+4} V${p.y+p.b-4} M${p.x+p.a-5} ${p.y+4} V${p.y+p.b-4}`:`M${p.x+4} ${p.y+5} H${p.x+p.b-4} M${p.x+4} ${p.y+p.a-5} H${p.x+p.b-4}`} stroke="#347bb8" strokeWidth="9"/>}
                 <g pointerEvents="none">
-                  <text x={p.x+(p.rotated?p.a:p.b)/2} y={p.y+Math.min(p.rotated?p.b:p.a,Math.max(28,Math.min(52,(p.rotated?p.b:p.a)*.3)))} textAnchor="middle" dominantBaseline="middle" fontSize={Math.min(48,Math.max(23,(p.rotated?p.a:p.b)*.38))} fontWeight="900" fill="#101820" stroke="#fff" strokeWidth="8" paintOrder="stroke">B: {p.rotated?p.a:p.b} mm</text>
-                  <text x={p.x+(p.rotated?p.a:p.b)-Math.min(p.rotated?p.a:p.b,30)} y={p.y+(p.rotated?p.b:p.a)/2} transform={`rotate(-90 ${p.x+(p.rotated?p.a:p.b)-Math.min(p.rotated?p.a:p.b,30)} ${p.y+(p.rotated?p.b:p.a)/2})`} textAnchor="middle" dominantBaseline="middle" fontSize={Math.min(48,Math.max(23,(p.rotated?p.b:p.a)*.38))} fontWeight="900" fill="#101820" stroke="#fff" strokeWidth="8" paintOrder="stroke">A: {p.rotated?p.b:p.a} mm</text>
+                  <text x={p.x+(p.rotated?p.a:p.b)/2} y={p.y+Math.min(p.rotated?p.b:p.a,Math.max(28,Math.min(52,(p.rotated?p.b:p.a)*.3)))} textAnchor="middle" dominantBaseline="middle" fontSize={Math.min(48,Math.max(23,(p.rotated?p.a:p.b)*.38))} fontWeight="900" fill="#101820" stroke="#fff" strokeWidth="8" paintOrder="stroke">{p.rotated?p.a:p.b} mm</text>
+                  <text x={p.x+(p.rotated?p.a:p.b)-Math.min(p.rotated?p.a:p.b,30)} y={p.y+(p.rotated?p.b:p.a)/2} transform={`rotate(-90 ${p.x+(p.rotated?p.a:p.b)-Math.min(p.rotated?p.a:p.b,30)} ${p.y+(p.rotated?p.b:p.a)/2})`} textAnchor="middle" dominantBaseline="middle" fontSize={Math.min(48,Math.max(23,(p.rotated?p.b:p.a)*.38))} fontWeight="900" fill="#101820" stroke="#fff" strokeWidth="8" paintOrder="stroke">{p.rotated?p.b:p.a} mm</text>
                 </g>
               </g>)}
               {activeSectionDimensions.map((d,i)=>{
@@ -555,8 +555,8 @@ export default function RozrysPage() {
               {p.edgeA>0&&<path d={p.rotated?(p.edgeA===1?`M${p.x+4} ${p.y+5} H${p.x+p.a-4}`:`M${p.x+4} ${p.y+5} H${p.x+p.a-4} M${p.x+4} ${p.y+p.b-5} H${p.x+p.a-4}`):(p.edgeA===1?`M${p.x+5} ${p.y+4} V${p.y+p.a-4}`:`M${p.x+5} ${p.y+4} V${p.y+p.a-4} M${p.x+p.b-5} ${p.y+4} V${p.y+p.a-4}`)} stroke="#202020" strokeWidth="20" strokeDasharray="28 12" strokeLinecap="butt" fill="none"/>}
               {p.edgeB>0&&<path d={p.rotated?(p.edgeB===1?`M${p.x+5} ${p.y+4} V${p.y+p.b-4}`:`M${p.x+5} ${p.y+4} V${p.y+p.b-4} M${p.x+p.a-5} ${p.y+4} V${p.y+p.b-4}`):(p.edgeB===1?`M${p.x+4} ${p.y+5} H${p.x+p.b-4}`:`M${p.x+4} ${p.y+5} H${p.x+p.b-4} M${p.x+4} ${p.y+p.a-5} H${p.x+p.b-4}`)} stroke="#555555" strokeWidth="20" strokeDasharray="8 10" strokeLinecap="butt" fill="none"/>}
               <text x={p.x+(p.rotated?p.a:p.b)/2} y={p.y+(p.rotated?p.b:p.a)/2} textAnchor="middle" dominantBaseline="middle" fontSize={Math.min(34,Math.max(18,Math.min(p.a,p.b)*.45))} fill="#172b45" stroke="#fff" strokeWidth="7" paintOrder="stroke" fontWeight="900">{i+1}</text>
-              <text x={p.x+(p.rotated?p.a:p.b)/2} y={p.y+Math.min(p.rotated?p.b:p.a,Math.max(32,Math.min(58,(p.rotated?p.b:p.a)*.32)))} textAnchor="middle" dominantBaseline="middle" fontSize={Math.min(56,Math.max(25,(p.rotated?p.a:p.b)*.42))} fill="#101820" stroke="#fff" strokeWidth="9" paintOrder="stroke" fontWeight="900">B: {p.rotated?p.a:p.b} mm</text>
-              <text x={p.x+(p.rotated?p.a:p.b)-Math.min(p.rotated?p.a:p.b,34)} y={p.y+(p.rotated?p.b:p.a)/2} transform={`rotate(-90 ${p.x+(p.rotated?p.a:p.b)-Math.min(p.rotated?p.a:p.b,34)} ${p.y+(p.rotated?p.b:p.a)/2})`} textAnchor="middle" dominantBaseline="middle" fontSize={Math.min(56,Math.max(25,(p.rotated?p.b:p.a)*.42))} fill="#101820" stroke="#fff" strokeWidth="9" paintOrder="stroke" fontWeight="900">A: {p.rotated?p.b:p.a} mm</text>
+              <text x={p.x+(p.rotated?p.a:p.b)/2} y={p.y+Math.min(p.rotated?p.b:p.a,Math.max(32,Math.min(58,(p.rotated?p.b:p.a)*.32)))} textAnchor="middle" dominantBaseline="middle" fontSize={Math.min(56,Math.max(25,(p.rotated?p.a:p.b)*.42))} fill="#101820" stroke="#fff" strokeWidth="9" paintOrder="stroke" fontWeight="900">{p.rotated?p.a:p.b} mm</text>
+              <text x={p.x+(p.rotated?p.a:p.b)-Math.min(p.rotated?p.a:p.b,34)} y={p.y+(p.rotated?p.b:p.a)/2} transform={`rotate(-90 ${p.x+(p.rotated?p.a:p.b)-Math.min(p.rotated?p.a:p.b,34)} ${p.y+(p.rotated?p.b:p.a)/2})`} textAnchor="middle" dominantBaseline="middle" fontSize={Math.min(56,Math.max(25,(p.rotated?p.b:p.a)*.42))} fill="#101820" stroke="#fff" strokeWidth="9" paintOrder="stroke" fontWeight="900">{p.rotated?p.b:p.a} mm</text>
             </g>)}
           </svg>
           <div className="print-footer"><span><strong>W zaznaczonych formatkach tego okna:</strong> {activeIncludedTotal} szt. ({boardSketch.allPlaced} rozmieszczonych) • <strong>Wymagane arkusze:</strong> {boardSketch.sheets} • <strong>Na tym arkuszu:</strong> {sheet.placed.length} szt.</span><span>Obrzeże A: kreski długie • Obrzeże B: kreski krótkie • ↻ obrót 90° • KiM Silesia</span></div>
@@ -624,7 +624,7 @@ export default function RozrysPage() {
       <div style={{ marginTop: 18, border: "1px dashed #9fb3ce", background: "#edf3fb", borderRadius: 13, padding: 17, display: "flex", gap: 12, alignItems: "flex-start" }}>
         <div style={{ background: "#dce9f8", color: "#28558d", borderRadius: 8, padding: 8, fontWeight: 900 }}>II</div><div><strong style={{ color: "#18365f" }}>Następny etap: właściwy plan cięcia</strong><p style={{ margin: "5px 0 0", color: "#657891", fontSize: 13, lineHeight: 1.55 }}>Generator pasowy działa w wersji roboczej: porównuje układ poziomy, pionowy lub oba w wariancie ekonomicznym, uwzględnia rzaz, margines i opcjonalny obrót 90°. To heurystyczny plan do weryfikacji przed produkcją; kolejne etapy to pełna symulacja kolejności cięć, resztki i karta PDF.</p></div>
       </div>
-      <footer style={{ textAlign: "center", color: "#98a5b7", fontSize: 11, padding: 24 }}>KiM ROZRYS • MODUŁ ROZKROJU • BETA • 0,210</footer>
+      <footer style={{ textAlign: "center", color: "#98a5b7", fontSize: 11, padding: 24 }}>KiM ROZRYS • MODUŁ ROZKROJU • BETA • 0,211</footer>
     </div>
   </main>;
 }
