@@ -188,7 +188,7 @@ export default function RozrysPage() {
   const [allowRotate,setAllowRotate]=useState(false);
   const [calcVersion,setCalcVersion]=useState(0);
   const [selectedSheet,setSelectedSheet]=useState(0);
-  const [previewZoom,setPreviewZoom]=useState(0.7);
+  const [previewZoom,setPreviewZoom]=useState(0.5);
   const [activeMaterialKey,setActiveMaterialKey]=useState("");
   const [partAllocations,setPartAllocations]=useState<Record<string,number>>({});
   const [selectedPartId,setSelectedPartId]=useState<number|null>(null);
@@ -247,7 +247,7 @@ export default function RozrysPage() {
           <div style={{fontSize:26,fontWeight:800,marginTop:4,whiteSpace:"nowrap"}}>KiM ROZRYS <span style={{color:"#76a9ed"}}>/</span> Rozkrój płyt</div>
         </div>
       </div>
-      <div style={{ border: "1px solid #496184", borderRadius: 30, padding: "8px 14px", color: "#d9e6f8", fontSize: 13 }}>BETA • 0,212</div>
+      <div style={{ border: "1px solid #496184", borderRadius: 30, padding: "8px 14px", color: "#d9e6f8", fontSize: 13 }}>BETA • 0,213</div>
     </header>
     <div style={{ maxWidth: 1440, margin: "0 auto", padding: "26px clamp(14px,3vw,38px) 60px" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "end", gap: 12, flexWrap: "wrap", marginBottom: 18 }}>
@@ -448,11 +448,11 @@ export default function RozrysPage() {
               <div style={{display:"flex",gap:6,alignItems:"center"}}>
                 <button type="button" onClick={()=>setPreviewZoom(z=>Math.max(0.25,Math.round((z-0.25)*100)/100))} disabled={previewZoom<=0.25} style={{border:"1px solid #b8c7d9",background:previewZoom<=0.25?"#e1e7ef":"#fff",color:"#18365f",borderRadius:8,padding:"7px 12px",fontSize:18,fontWeight:800,cursor:previewZoom<=0.25?"not-allowed":"pointer"}} aria-label="Pomniejsz podgląd">−</button>
                 <button type="button" onClick={()=>setPreviewZoom(z=>Math.min(3,Math.round((z+0.25)*100)/100))} disabled={previewZoom>=3} style={{border:"1px solid #b8c7d9",background:previewZoom>=3?"#e1e7ef":"#fff",color:"#18365f",borderRadius:8,padding:"7px 12px",fontSize:18,fontWeight:800,cursor:previewZoom>=3?"not-allowed":"pointer"}} aria-label="Powiększ podgląd">+</button>
-                <button type="button" onClick={()=>setPreviewZoom(0.7)} style={{border:"1px solid #b8c7d9",background:"#fff",color:"#18365f",borderRadius:8,padding:"8px 11px",fontSize:12,fontWeight:700,cursor:"pointer"}}>Reset</button>
+                <button type="button" onClick={()=>setPreviewZoom(0.5)} style={{border:"1px solid #b8c7d9",background:"#fff",color:"#18365f",borderRadius:8,padding:"8px 11px",fontSize:12,fontWeight:700,cursor:"pointer"}}>Reset</button>
               </div>
             </div>
             <div style={{overflow:"auto",maxHeight:780,minHeight:300,width:"100%",borderRadius:8,background:"#e5eaf0",padding:8,boxSizing:"border-box"}}>
-            <svg key={`active-sheet-${selectedSheet}-${activeSheet.w}-${activeSheet.h}-${activeSheet.placed.length}`} width={activeSheet.w+600} height={activeSheet.h+600} viewBox={`-300 -300 ${activeSheet.w+600} ${activeSheet.h+600}`} preserveAspectRatio="xMidYMid meet" role="img" aria-label="Poglądowy arkusz płyty z formatkami i wymiarami sekcji cięcia" style={{display:"block",width:`${previewZoom*100}%`,maxWidth:previewZoom===1?1100:"none",height:"auto",maxHeight:"none",minWidth:0,minHeight:1,flex:"0 0 auto",filter:"drop-shadow(0 7px 9px #152b451f)"}}>
+            <svg key={`active-sheet-${selectedSheet}-${activeSheet.w}-${activeSheet.h}-${activeSheet.placed.length}`} width={activeSheet.w+600} height={activeSheet.h+600} viewBox={`-300 -300 ${activeSheet.w+600} ${activeSheet.h+600}`} preserveAspectRatio="xMidYMid meet" role="img" aria-label="Poglądowy arkusz płyty z formatkami i wymiarami sekcji cięcia" style={{display:"block",width:"100%",maxWidth:1100,height:"auto",maxHeight:"none",minWidth:0,minHeight:1,flex:"0 0 auto",transform:`scale(${previewZoom})`,transformOrigin:"top left",filter:"drop-shadow(0 7px 9px #152b451f)"}}>
               <defs>
                 <marker id="kim-dim-arrow" markerWidth="3.5" markerHeight="3.5" refX="1.75" refY="1.75" orient="auto-start-reverse"><path d="M0 0 L3.5 1.75 L0 3.5" fill="none" stroke="#173b66" strokeWidth=".7"/></marker>
                 
