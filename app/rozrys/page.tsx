@@ -188,7 +188,7 @@ export default function RozrysPage() {
   const [allowRotate,setAllowRotate]=useState(false);
   const [calcVersion,setCalcVersion]=useState(0);
   const [selectedSheet,setSelectedSheet]=useState(0);
-  const [previewZoom,setPreviewZoom]=useState(1);
+  const [previewZoom,setPreviewZoom]=useState(0.7);
   const [activeMaterialKey,setActiveMaterialKey]=useState("");
   const [partAllocations,setPartAllocations]=useState<Record<string,number>>({});
   const [selectedPartId,setSelectedPartId]=useState<number|null>(null);
@@ -247,7 +247,7 @@ export default function RozrysPage() {
           <div style={{fontSize:26,fontWeight:800,marginTop:4,whiteSpace:"nowrap"}}>KiM ROZRYS <span style={{color:"#76a9ed"}}>/</span> Rozkrój płyt</div>
         </div>
       </div>
-      <div style={{ border: "1px solid #496184", borderRadius: 30, padding: "8px 14px", color: "#d9e6f8", fontSize: 13 }}>BETA • 0,211</div>
+      <div style={{ border: "1px solid #496184", borderRadius: 30, padding: "8px 14px", color: "#d9e6f8", fontSize: 13 }}>BETA • 0,212</div>
     </header>
     <div style={{ maxWidth: 1440, margin: "0 auto", padding: "26px clamp(14px,3vw,38px) 60px" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "end", gap: 12, flexWrap: "wrap", marginBottom: 18 }}>
@@ -446,9 +446,9 @@ export default function RozrysPage() {
             <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,flexWrap:"wrap",background:"#edf1f6"}}>
               <strong style={{fontSize:12,color:"#18365f"}}>Powiększenie podglądu: {Math.round(previewZoom*100)}%</strong>
               <div style={{display:"flex",gap:6,alignItems:"center"}}>
-                <button type="button" onClick={()=>setPreviewZoom(z=>Math.max(1,Math.round((z-0.25)*100)/100))} disabled={previewZoom<=1} style={{border:"1px solid #b8c7d9",background:previewZoom<=1?"#e1e7ef":"#fff",color:"#18365f",borderRadius:8,padding:"7px 12px",fontSize:18,fontWeight:800,cursor:previewZoom<=1?"not-allowed":"pointer"}} aria-label="Pomniejsz podgląd">−</button>
+                <button type="button" onClick={()=>setPreviewZoom(z=>Math.max(0.25,Math.round((z-0.25)*100)/100))} disabled={previewZoom<=0.25} style={{border:"1px solid #b8c7d9",background:previewZoom<=0.25?"#e1e7ef":"#fff",color:"#18365f",borderRadius:8,padding:"7px 12px",fontSize:18,fontWeight:800,cursor:previewZoom<=0.25?"not-allowed":"pointer"}} aria-label="Pomniejsz podgląd">−</button>
                 <button type="button" onClick={()=>setPreviewZoom(z=>Math.min(3,Math.round((z+0.25)*100)/100))} disabled={previewZoom>=3} style={{border:"1px solid #b8c7d9",background:previewZoom>=3?"#e1e7ef":"#fff",color:"#18365f",borderRadius:8,padding:"7px 12px",fontSize:18,fontWeight:800,cursor:previewZoom>=3?"not-allowed":"pointer"}} aria-label="Powiększ podgląd">+</button>
-                <button type="button" onClick={()=>setPreviewZoom(1)} style={{border:"1px solid #b8c7d9",background:"#fff",color:"#18365f",borderRadius:8,padding:"8px 11px",fontSize:12,fontWeight:700,cursor:"pointer"}}>Reset</button>
+                <button type="button" onClick={()=>setPreviewZoom(0.7)} style={{border:"1px solid #b8c7d9",background:"#fff",color:"#18365f",borderRadius:8,padding:"8px 11px",fontSize:12,fontWeight:700,cursor:"pointer"}}>Reset</button>
               </div>
             </div>
             <div style={{overflow:"auto",maxHeight:780,minHeight:300,width:"100%",borderRadius:8,background:"#e5eaf0",padding:8,boxSizing:"border-box"}}>
@@ -624,7 +624,7 @@ export default function RozrysPage() {
       <div style={{ marginTop: 18, border: "1px dashed #9fb3ce", background: "#edf3fb", borderRadius: 13, padding: 17, display: "flex", gap: 12, alignItems: "flex-start" }}>
         <div style={{ background: "#dce9f8", color: "#28558d", borderRadius: 8, padding: 8, fontWeight: 900 }}>II</div><div><strong style={{ color: "#18365f" }}>Następny etap: właściwy plan cięcia</strong><p style={{ margin: "5px 0 0", color: "#657891", fontSize: 13, lineHeight: 1.55 }}>Generator pasowy działa w wersji roboczej: porównuje układ poziomy, pionowy lub oba w wariancie ekonomicznym, uwzględnia rzaz, margines i opcjonalny obrót 90°. To heurystyczny plan do weryfikacji przed produkcją; kolejne etapy to pełna symulacja kolejności cięć, resztki i karta PDF.</p></div>
       </div>
-      <footer style={{ textAlign: "center", color: "#98a5b7", fontSize: 11, padding: 24 }}>KiM ROZRYS • MODUŁ ROZKROJU • BETA • 0,211</footer>
+      <footer style={{ textAlign: "center", color: "#98a5b7", fontSize: 11, padding: 24 }}>KiM ROZRYS • MODUŁ ROZKROJU • BETA • 0,212</footer>
     </div>
   </main>;
 }
