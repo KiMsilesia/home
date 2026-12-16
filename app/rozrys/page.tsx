@@ -76,11 +76,7 @@ type PlacedPart = { id:number; a:number; b:number; x:number; y:number; edgeA:num
 type StockSheet = { id:number; w:number; h:number; thickness:number; qty:number; selected:boolean; sourceType?:"manual"|"remnant"; sourceId?:string; sourceLabel?:string; materialLabel?:string };
 type CutPlan = { w:number; h:number; placed:PlacedPart[]; sheetPlans:{w:number;h:number;placed:PlacedPart[];sourceType?:"manual"|"remnant";sourceId?:string;sourceLabel?:string}[]; overflow:number; unplaced:Part[]; sheets:number; allPlaced:number; mode:string; axis:"horizontal"|"vertical" };
 
-type DimensionCallout = { x:number; y:number; w:number; h:number; anchorX:number; anchorY:number; text:string };
-function buildDimensionCallouts(placed:PlacedPart[], _boardW:number, _boardH:number): (DimensionCallout|null)[] {
-  // Wymiary są nanoszone bezpośrednio wzdłuż dwóch krawędzi każdej formatki.
-  return placed.map(()=>null);
-}
+
 
 
 function getSectionDimensions(placed:PlacedPart[], axis:"horizontal"|"vertical") {
@@ -237,7 +233,6 @@ export default function RozrysPage() {
   });
   const areaM2=(value:number)=>(value/1e6).toFixed(3);
 
-  const activeCallouts=useMemo(()=>buildDimensionCallouts(activeSheet.placed,activeSheet.w,activeSheet.h),[activeSheet]);
   const activeSectionDimensions=useMemo(()=>getSectionDimensions(activeSheet.placed,boardSketch.axis),[activeSheet,boardSketch.axis,margin]);
 
 
