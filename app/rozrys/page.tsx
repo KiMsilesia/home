@@ -112,7 +112,7 @@ function buildCutPlan(parts:Part[], stock:StockSheet[], thickness:number, kerf:n
   };
   const h=()=>run("horizontal"),v=()=>run("vertical");let result=method==="horizontal"?h():method==="vertical"?v():null;
   if(!result){const x=h(),y=v();result=(y.overflow<x.overflow||(y.overflow===x.overflow&&(y.sheets.length<x.sheets.length||(y.sheets.length===x.sheets.length&&y.depth<x.depth))))?y:x;}
-  const emptySheets=available.map(z=>({w:z.w,h:z.h,placed:[] as PlacedPart[],sourceType:z.sourceType,sourceId:z.sourceId,sourceLabel:z.sourceLabel}));const finalSheets=result.sheets.length?result.sheets:emptySheets;const first=finalSheets[0];const sheetPlans=finalSheets.map(s=>({w:s.w,h:s.h,placed:s.placed,sourceType:s.sourceType,sourceId:s.sourceId,sourceLabel:s.sourceLabel}));return {w:first?.w??fallback.w,h:first?.h??fallback.h,placed:first?.placed??[],sheetPlans,overflow:result.overflow,unplaced:result.unplaced,sheets:finalSheets.length,allPlaced:result.placed,mode:method,axis:result.axis};
+  const emptySheets=available.map(z=>({w:z.w,h:z.h,placed:[] as PlacedPart[],sourceType:z.sourceType,sourceId:z.sourceId,sourceLabel:z.sourceLabel}));const finalSheets=result.sheets.length?result.sheets:(emptySheets.length?emptySheets:[{w:fallback.w,h:fallback.h,placed:[] as PlacedPart[],sourceType:"manual" as const,sourceId:"preview-empty",sourceLabel:"Pusty arkusz podglądu"}]);const first=finalSheets[0];const sheetPlans=finalSheets.map(s=>({w:s.w,h:s.h,placed:s.placed,sourceType:s.sourceType,sourceId:s.sourceId,sourceLabel:s.sourceLabel}));return {w:first?.w??fallback.w,h:first?.h??fallback.h,placed:first?.placed??[],sheetPlans,overflow:result.overflow,unplaced:result.unplaced,sheets:finalSheets.length,allPlaced:result.placed,mode:method,axis:result.axis};
 }
 
 
@@ -214,7 +214,7 @@ export default function RozrysPage() {
           <div style={{fontSize:26,fontWeight:800,marginTop:4,whiteSpace:"nowrap"}}>KiM ROZRYS <span style={{color:"#76a9ed"}}>/</span> Rozkrój płyt</div>
         </div>
       </div>
-      <div style={{ border: "1px solid #496184", borderRadius: 30, padding: "8px 14px", color: "#d9e6f8", fontSize: 13 }}>BETA • 0,220</div>
+      <div style={{ border: "1px solid #496184", borderRadius: 30, padding: "8px 14px", color: "#d9e6f8", fontSize: 13 }}>BETA • 0,221</div>
     </header>
     <div style={{ maxWidth: 1440, margin: "0 auto", padding: "26px clamp(14px,3vw,38px) 60px" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "end", gap: 12, flexWrap: "wrap", marginBottom: 18 }}>
@@ -593,7 +593,7 @@ export default function RozrysPage() {
       <div style={{ marginTop: 18, border: "1px dashed #9fb3ce", background: "#edf3fb", borderRadius: 13, padding: 17, display: "flex", gap: 12, alignItems: "flex-start" }}>
         <div style={{ background: "#dce9f8", color: "#28558d", borderRadius: 8, padding: 8, fontWeight: 900 }}>II</div><div><strong style={{ color: "#18365f" }}>Następny etap: właściwy plan cięcia</strong><p style={{ margin: "5px 0 0", color: "#657891", fontSize: 13, lineHeight: 1.55 }}>Generator pasowy działa w wersji roboczej: porównuje układ poziomy, pionowy lub oba w wariancie ekonomicznym, uwzględnia rzaz, margines i opcjonalny obrót 90°. To heurystyczny plan do weryfikacji przed produkcją; kolejne etapy to pełna symulacja kolejności cięć, resztki i karta PDF.</p></div>
       </div>
-      <footer style={{ textAlign: "center", color: "#98a5b7", fontSize: 11, padding: 24 }}>KiM ROZRYS • MODUŁ ROZKROJU • BETA • 0,220</footer>
+      <footer style={{ textAlign: "center", color: "#98a5b7", fontSize: 11, padding: 24 }}>KiM ROZRYS • MODUŁ ROZKROJU • BETA • 0,221</footer>
     </div>
   </main>;
 }
