@@ -4,20 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 
 type Part = { id: number; a: number; edgeA: number; b: number; edgeB: number; qty: number; description: string; notes: string; includeInCut: boolean };
 
-const sample = `284 | 2 | 400 | 2 | 1
-306 | 2 | 45 | 2 | 1
-130 | 0 | 65 | 0 | 2
-1128 | 0 | 65 | 2 | 2
-450 | 0 | 65 | 0 | 1
-468 | 0 | 65 | 1 | 1
-397 | 0 | 65 | 1 | 1
-604 | 0 | 65 | 0 | 2
-489 | 0 | 65 | 1 | 1
-673 | 0 | 65 | 0 | 1
-471 | 0 | 65 | 0 | 1
-450 | 0 | 65 | 1 | 1
-148 | 0 | 65 | 0 | 2
-600 | 2 | 45 | 1 | 1`;
+
 
 function parseSupplierCutlist(raw:string):Part[] {
   return raw.split(/\r\n|\n|\r/).map((line,i)=>{
@@ -135,7 +122,7 @@ const label: React.CSSProperties = { display: "block", color: "#62718a", fontSiz
 
 export default function RozrysPage() {
   const [materialName, setMaterialName] = useState("");
-  const [parts, setParts] = useState<Part[]>(parseRows(sample));
+  const [parts, setParts] = useState<Part[]>([{id:1,a:0,edgeA:0,b:0,edgeB:0,qty:0,description:"",notes:"",includeInCut:false}]);
   const [boardW, setBoardW] = useState("2070");
   const [boardH, setBoardH] = useState("2800");
   const [thickness, setThickness] = useState("18");
@@ -227,7 +214,7 @@ export default function RozrysPage() {
           <div style={{fontSize:26,fontWeight:800,marginTop:4,whiteSpace:"nowrap"}}>KiM ROZRYS <span style={{color:"#76a9ed"}}>/</span> Rozkrój płyt</div>
         </div>
       </div>
-      <div style={{ border: "1px solid #496184", borderRadius: 30, padding: "8px 14px", color: "#d9e6f8", fontSize: 13 }}>BETA • 0,219</div>
+      <div style={{ border: "1px solid #496184", borderRadius: 30, padding: "8px 14px", color: "#d9e6f8", fontSize: 13 }}>BETA • 0,220</div>
     </header>
     <div style={{ maxWidth: 1440, margin: "0 auto", padding: "26px clamp(14px,3vw,38px) 60px" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "end", gap: 12, flexWrap: "wrap", marginBottom: 18 }}>
@@ -292,10 +279,10 @@ export default function RozrysPage() {
           <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,flexWrap:"wrap",marginBottom:10}}>
             <div><h2 style={{margin:0,fontSize:17}}>1. Lista formatek — arkusz edytowalny</h2><div style={{fontSize:12,color:"#718098",marginTop:4}}>Pierwsza kolumna wymiarowa A oznacza długość formatki i wyznacza kierunek słojów. Kolejność: długość A | obrzeże A | szerokość B | obrzeże B | ilość | opis | uwagi.</div></div>
             <div style={{display:"flex",gap:7,flexWrap:"wrap"}}>
-              <button onClick={()=>setParts(rows=>[...rows,{id:Math.max(0,...rows.map(p=>p.id))+1,a:600,edgeA:0,b:400,edgeB:0,qty:1,description:"",notes:"",includeInCut:true}])} style={{background:"#1d4f91",color:"#fff",border:0,borderRadius:8,padding:"9px 12px",fontWeight:700,cursor:"pointer"}}>＋ Dodaj wiersz</button>
+              <button onClick={()=>setParts(rows=>[...rows,{id:Math.max(0,...rows.map(p=>p.id))+1,a:0,edgeA:0,b:0,edgeB:0,qty:0,description:"",notes:"",includeInCut:false}])} style={{background:"#1d4f91",color:"#fff",border:0,borderRadius:8,padding:"9px 12px",fontWeight:700,cursor:"pointer"}}>＋ Dodaj wiersz</button>
               <button type="button" onClick={()=>setParts(rows=>rows.map(p=>({...p,includeInCut:true})))} style={{background:"#edf7ef",color:"#21623d",border:"1px solid #b8d8c3",borderRadius:8,padding:"9px 10px",fontWeight:700,cursor:"pointer"}}>Zaznacz wszystkie</button>
               <button type="button" onClick={()=>setParts(rows=>rows.map(p=>({...p,includeInCut:false})))} style={{background:"#fff",color:"#637895",border:"1px solid #d6deea",borderRadius:8,padding:"9px 10px",fontWeight:700,cursor:"pointer"}}>Odznacz wszystkie</button>
-              <button onClick={()=>setParts([])} style={{background:"#fff",color:"#637895",border:"1px solid #d6deea",borderRadius:8,padding:"9px 12px",fontWeight:700,cursor:"pointer"}}>Wyczyść listę</button>
+              <button onClick={()=>setParts([{id:Math.max(0,...parts.map(p=>p.id))+1,a:0,edgeA:0,b:0,edgeB:0,qty:0,description:"",notes:"",includeInCut:false}])} style={{background:"#fff",color:"#637895",border:"1px solid #d6deea",borderRadius:8,padding:"9px 12px",fontWeight:700,cursor:"pointer"}}>Wyczyść listę</button>
             </div>
           </div>
           <div style={{border:"1px solid #cbd8e8",background:"#f7faff",borderRadius:10,padding:12,marginBottom:10}}>
@@ -314,7 +301,7 @@ export default function RozrysPage() {
                 <td style={{padding:"4px 7px",color:"#8190a4",borderBottom:"1px solid #edf1f6"}}>{i+1}</td>
                 <td style={{padding:"4px 3px",borderBottom:"1px solid #edf1f6",textAlign:"center"}}><input type="checkbox" aria-label={"Uwzględnij formatkę "+(i+1)+" w rozkroju"} checked={p.includeInCut} onChange={e=>setParts(rows=>rows.map(x=>x.id===p.id?{...x,includeInCut:e.target.checked}:x))} style={{width:18,height:18,accentColor:"#1d7a45",cursor:"pointer"}}/></td>
                 {(["a","edgeA","b","edgeB","qty"] as const).map(k=><td key={k} style={{padding:"4px 3px",borderBottom:"1px solid #edf1f6"}}>
-                  <input aria-label={k+" wiersz "+(i+1)} type="number" min="0" max={k==="qty"?999:undefined} value={p[k]} onChange={e=>setParts(rows=>rows.map(x=>x.id===p.id?{...x,[k]:Math.min(k==="qty"?999:Number.MAX_SAFE_INTEGER,Math.max(0,Number(e.target.value)||0))}:x))} onFocus={e=>{e.currentTarget.select();if(k==="a"||k==="b"||k==="edgeA"||k==="edgeB"||k==="qty")focusPart(p.id);}} style={{width:k==="qty"?64:"100%",minWidth:k==="qty"?64:0,maxWidth:k==="edgeA"||k==="edgeB"?40:k==="qty"?64:undefined,boxSizing:"border-box",border:"1px solid #e0e7f0",borderRadius:6,padding:"6px 2px",fontSize:12,color:"#17243a",background:"#fff",textAlign:["edgeA","edgeB","qty"].includes(k)?"center":"left"}}/>
+                  <input aria-label={k+" wiersz "+(i+1)} type="number" min="0" max={k==="qty"?999:undefined} value={p[k]||""} onChange={e=>setParts(rows=>rows.map(x=>x.id===p.id?{...x,[k]:Math.min(k==="qty"?999:Number.MAX_SAFE_INTEGER,Math.max(0,Number(e.target.value)||0))}:x))} onFocus={e=>{e.currentTarget.select();if(k==="a"||k==="b"||k==="edgeA"||k==="edgeB"||k==="qty")focusPart(p.id);}} style={{width:k==="qty"?64:"100%",minWidth:k==="qty"?64:0,maxWidth:k==="edgeA"||k==="edgeB"?40:k==="qty"?64:undefined,boxSizing:"border-box",border:"1px solid #e0e7f0",borderRadius:6,padding:"6px 2px",fontSize:12,color:"#17243a",background:"#fff",textAlign:["edgeA","edgeB","qty"].includes(k)?"center":"left"}}/>
                 </td>)}
                 {(["description","notes"] as const).map(k=><td key={k} style={{padding:"4px 3px",borderBottom:"1px solid #edf1f6"}}><input aria-label={(k==="description"?"Opis":"Uwagi")+" wiersz "+(i+1)} type="text" value={p[k]} onChange={e=>setParts(rows=>rows.map(x=>x.id===p.id?{...x,[k]:e.target.value}:x))} style={{width:"100%",minWidth:0,boxSizing:"border-box",border:"1px solid #e0e7f0",borderRadius:6,padding:"6px 5px",fontSize:12,color:"#17243a",background:"#fff"}}/></td>)}
                 <td style={{padding:"4px 3px",borderBottom:"1px solid #edf1f6",textAlign:"center"}}><button type="button" title="Zamień długość A z szerokością B oraz przypisane obrzeża" aria-label={"Zamień A i B w wierszu "+(i+1)} onClick={()=>{setParts(rows=>rows.map(x=>x.id===p.id?{...x,a:x.b,b:x.a,edgeA:x.edgeB,edgeB:x.edgeA}:x));focusPart(p.id);}} style={{border:"1px solid #b8c9dd",background:"#edf3fa",color:"#244d7c",borderRadius:6,padding:"6px 7px",fontSize:12,fontWeight:700,cursor:"pointer",whiteSpace:"nowrap"}}>A ⇄ B</button></td>
@@ -606,7 +593,7 @@ export default function RozrysPage() {
       <div style={{ marginTop: 18, border: "1px dashed #9fb3ce", background: "#edf3fb", borderRadius: 13, padding: 17, display: "flex", gap: 12, alignItems: "flex-start" }}>
         <div style={{ background: "#dce9f8", color: "#28558d", borderRadius: 8, padding: 8, fontWeight: 900 }}>II</div><div><strong style={{ color: "#18365f" }}>Następny etap: właściwy plan cięcia</strong><p style={{ margin: "5px 0 0", color: "#657891", fontSize: 13, lineHeight: 1.55 }}>Generator pasowy działa w wersji roboczej: porównuje układ poziomy, pionowy lub oba w wariancie ekonomicznym, uwzględnia rzaz, margines i opcjonalny obrót 90°. To heurystyczny plan do weryfikacji przed produkcją; kolejne etapy to pełna symulacja kolejności cięć, resztki i karta PDF.</p></div>
       </div>
-      <footer style={{ textAlign: "center", color: "#98a5b7", fontSize: 11, padding: 24 }}>KiM ROZRYS • MODUŁ ROZKROJU • BETA • 0,219</footer>
+      <footer style={{ textAlign: "center", color: "#98a5b7", fontSize: 11, padding: 24 }}>KiM ROZRYS • MODUŁ ROZKROJU • BETA • 0,220</footer>
     </div>
   </main>;
 }
