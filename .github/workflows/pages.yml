@@ -27,6 +27,10 @@ jobs:
         env:
           GITHUB_PAGES: 'true'
           NEXT_PUBLIC_GITHUB_PAGES: 'true'
+      - name: Include Building C viewer
+        run: |
+          mkdir -p out/budynek-c
+          cp -R budynek-c/. out/budynek-c/
       - name: Include standalone LightLab app
         run: |
           mkdir -p out/lightlab
