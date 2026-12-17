@@ -54,7 +54,8 @@ const fill=new THREE.DirectionalLight(0xffffff,.8);fill.position.set(20,15,-20);
 const root=new THREE.Group();scene.add(root);
 const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();
 let selected=null,drag=false,px=0,py=0,ry=-.65,rx=.22,dist=35,auto=false,showYards=true,showLabels=true;
-let center=new THREE.Vector3(),baseDistance=35,modelMeshes=[],originalMeshes=[],maskedMeshes=[],maskMode=false;\nconst originalGroup=new THREE.Group(),maskedGroup=new THREE.Group();root.add(originalGroup,maskedGroup);maskedGroup.visible=false;
+let center=new THREE.Vector3(),baseDistance=35,modelMeshes=[],originalMeshes=[],maskedMeshes=[],maskMode=false;
+const originalGroup=new THREE.Group(),maskedGroup=new THREE.Group();root.add(originalGroup,maskedGroup);maskedGroup.visible=false;
 function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
 const ro=new ResizeObserver(resize);ro.observe(canvas);resize();
 function showMessage(html){document.querySelector('#info').innerHTML=html}
