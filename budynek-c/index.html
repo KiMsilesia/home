@@ -23,7 +23,7 @@ button.wide{width:100%;margin-top:6px}
 hr{border:0;border-top:1px solid var(--line);margin:14px 0}
 @media(max-width:850px){main{grid-template-columns:1fr;padding:7px}.viewer{height:60vh;min-height:430px}.panel{max-height:none}header{padding:12px}}
 </style></head><body>
-<header><div><b>Na Tysiącleciu · Budynek C</b><small>Piętro 1 — dokładne maski lokali z modelu poglądowego</small></div><small>MODEL ROBOCZY · TYLKO ZEWNĘTRZE</small></header>
+<header><div><b>Na Tysiącleciu · Budynek C</b><small>Piętro 1 — maski lokali, także mieszkania pośrednie</small></div><small>MODEL ROBOCZY · TYLKO ZEWNĘTRZE</small></header>
 <main><section class="viewer"><canvas id="view3d"></canvas><div class="tools">
 <button id="home">Widok początkowy</button><button id="spin">Obrót 360°</button><button id="masks" class="active">Maski mieszkań</button>
 </div></section>
@@ -61,7 +61,7 @@ const ro=new ResizeObserver(resize);ro.observe(canvas);resize();
 function showMessage(html){document.querySelector('#info').innerHTML=html}
 function describeMesh(mesh){return mesh.userData.maskLabel||mesh.name||'Element modelu 3D'}
 function refreshMaskAppearance(){
- for(const m of maskMeshes){const active=m===selectedMask;const status=m.userData.status||'free';m.material.color.set(statusColors[status]);m.material.color.lerp(new THREE.Color('#ffffff'),active?.22:0);m.material.opacity=active?.96:(selectedMask?.24:maskOpacity);if(m.userData.outline)m.userData.outline.visible=active;}
+ for(const m of maskMeshes){const active=m===selectedMask;const status=m.userData.status||'free';m.material.color.set(statusColors[status]);m.material.color.lerp(new THREE.Color('#ffffff'),active?.48:0);m.material.opacity=active?.99:(selectedMask?.14:maskOpacity);if(m.userData.outline){m.userData.outline.visible=active;m.userData.outline.material.color.set('#ffffff');}}
 }
 function setSelected(mesh){
  selectedMask=mesh&&mesh.userData.isApartmentMask?mesh:null;selected=mesh||null;
@@ -74,7 +74,7 @@ function applyStatus(){if(!selectedMask)return;const s=document.querySelector('#
 function pick(e){const r=canvas.getBoundingClientRect();mouse.x=((e.clientX-r.left)/r.width)*2-1;mouse.y=-((e.clientY-r.top)/r.height)*2+1;ray.setFromCamera(mouse,camera);const hits=ray.intersectObjects(showMasks?maskMeshes:[],false);if(hits.length){setSelected(hits[0].object);return}const other=ray.intersectObjects(modelMeshes,false);if(other.length)setSelected(other[0].object)}
 function buildApartmentMasks(sourceScene){
  const created=[];
- for(const nodeName of ['P1_0','P1_1']){
+ for(const nodeName of ['P1_0','P1_1','P1_2']){
   const node=sourceScene.getObjectByName(nodeName);if(!node||!node.isMesh)continue;
   node.updateWorldMatrix(true,false);
   const src=node.geometry,pos=src.attributes.position,index=src.index;
@@ -91,9 +91,9 @@ function buildApartmentMasks(sourceScene){
   major.forEach((triangles,part)=>{const values=[];for(const t of triangles)for(let j=0;j<3;j++){const v=new THREE.Vector3().fromBufferAttribute(pos,index.getX(t*3+j)).applyMatrix4(node.matrixWorld);values.push(v.x,v.y,v.z)}
    const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(values,3));geometry.computeVertexNormals();
    const id=nodeName+'_'+(part+1),status=savedStatuses[id]||'free';
-   const material=new THREE.MeshBasicMaterial({color:statusColors[status],transparent:true,opacity:maskOpacity,side:THREE.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
+   const material=new THREE.MeshBasicMaterial({color:statusColors[status],transparent:true,opacity:maskOpacity,side:THREE.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4});
    const mask=new THREE.Mesh(geometry,material);mask.name='Maska '+(created.length+1);
-   const outlineGeometry=new THREE.EdgesGeometry(geometry,18);const outline=new THREE.LineSegments(outlineGeometry,new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:1,depthTest:false}));outline.visible=false;outline.renderOrder=20;mask.add(outline);mask.userData.outline=outline;
+   const outlineGeometry=new THREE.EdgesGeometry(geometry,18);const outline=new THREE.LineSegments(outlineGeometry,new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:1,depthTest:false,linewidth:2}));outline.visible=false;outline.renderOrder=20;mask.add(outline);mask.userData.outline=outline;
    mask.userData.isApartmentMask=true;mask.userData.maskId=id;mask.userData.maskLabel='Lokal testowy '+(created.length+1);mask.userData.status=status;mask.renderOrder=5;root.add(mask);maskMeshes.push(mask);created.push(mask);
   });
  }
