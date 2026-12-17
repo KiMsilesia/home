@@ -52,7 +52,7 @@ const fill=new THREE.DirectionalLight(0xffffff,.8);fill.position.set(20,15,-20);
 const root=new THREE.Group();scene.add(root);
 const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();
 let selected=null,selectedMask=null,drag=false,px=0,py=0,ry=-.65,rx=.22,dist=35,auto=false,showMasks=true;
-let center=new THREE.Vector3(),baseDistance=35,modelMeshes=[],maskMeshes=[];
+let center=new THREE.Vector3(),baseDistance=35,modelMeshes=[],maskMeshes=[],maskOpacity=.48;
 const statusColors={free:'#35a66b',sold:'#d94b4b',reserved:'#e8b52f',community:'#3984d6'};
 const statusNames={free:'Wolne',sold:'Sprzedane',reserved:'Zarezerwowane',community:'Członek wspólnoty'};
 const savedStatuses=(()=>{try{return JSON.parse(localStorage.getItem('kim-building-c-mask-status')||'{}')}catch(e){return {}}})();
@@ -60,13 +60,17 @@ function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)ret
 const ro=new ResizeObserver(resize);ro.observe(canvas);resize();
 function showMessage(html){document.querySelector('#info').innerHTML=html}
 function describeMesh(mesh){return mesh.userData.maskLabel||mesh.name||'Element modelu 3D'}
+function refreshMaskAppearance(){
+ for(const m of maskMeshes){const active=m===selectedMask;const status=m.userData.status||'free';m.material.color.set(statusColors[status]);m.material.color.lerp(new THREE.Color('#ffffff'),active?.22:0);m.material.opacity=active?.96:(selectedMask?.24:maskOpacity);if(m.userData.outline)m.userData.outline.visible=active;}
+}
 function setSelected(mesh){
  selectedMask=mesh&&mesh.userData.isApartmentMask?mesh:null;selected=mesh||null;
+ refreshMaskAppearance();
  if(!mesh){document.querySelector('#status').disabled=true;showMessage('<b>Nie wybrano lokalu</b><br>Kliknij jedną z masek na pierwszym piętrze.');return}
  if(selectedMask){const id=mesh.userData.maskId,status=mesh.userData.status||'free';document.querySelector('#status').disabled=false;document.querySelector('#status').value=status;showMessage('<b>'+describeMesh(mesh)+'</b><br>Status: <b>'+statusNames[status]+'</b><br>Wybierz nowy status z listy.');}
  else showMessage('<b>'+describeMesh(mesh)+'</b><br>To element modelu budynku, nie maska lokalu.');
 }
-function applyStatus(){if(!selectedMask)return;const s=document.querySelector('#status').value;selectedMask.userData.status=s;selectedMask.material.color.set(statusColors[s]);savedStatuses[selectedMask.userData.maskId]=s;try{localStorage.setItem('kim-building-c-mask-status',JSON.stringify(savedStatuses))}catch(e){}setSelected(selectedMask)}
+function applyStatus(){if(!selectedMask)return;const s=document.querySelector('#status').value;selectedMask.userData.status=s;savedStatuses[selectedMask.userData.maskId]=s;try{localStorage.setItem('kim-building-c-mask-status',JSON.stringify(savedStatuses))}catch(e){}setSelected(selectedMask)}
 function pick(e){const r=canvas.getBoundingClientRect();mouse.x=((e.clientX-r.left)/r.width)*2-1;mouse.y=-((e.clientY-r.top)/r.height)*2+1;ray.setFromCamera(mouse,camera);const hits=ray.intersectObjects(showMasks?maskMeshes:[],false);if(hits.length){setSelected(hits[0].object);return}const other=ray.intersectObjects(modelMeshes,false);if(other.length)setSelected(other[0].object)}
 function buildApartmentMasks(sourceScene){
  const created=[];
@@ -87,8 +91,10 @@ function buildApartmentMasks(sourceScene){
   major.forEach((triangles,part)=>{const values=[];for(const t of triangles)for(let j=0;j<3;j++){const v=new THREE.Vector3().fromBufferAttribute(pos,index.getX(t*3+j)).applyMatrix4(node.matrixWorld);values.push(v.x,v.y,v.z)}
    const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(values,3));geometry.computeVertexNormals();
    const id=nodeName+'_'+(part+1),status=savedStatuses[id]||'free';
-   const material=new THREE.MeshBasicMaterial({color:statusColors[status],transparent:true,opacity:.48,side:THREE.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
-   const mask=new THREE.Mesh(geometry,material);mask.name='Maska '+(created.length+1);mask.userData.isApartmentMask=true;mask.userData.maskId=id;mask.userData.maskLabel='Lokal testowy '+(created.length+1);mask.userData.status=status;mask.renderOrder=5;root.add(mask);maskMeshes.push(mask);created.push(mask);
+   const material=new THREE.MeshBasicMaterial({color:statusColors[status],transparent:true,opacity:maskOpacity,side:THREE.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
+   const mask=new THREE.Mesh(geometry,material);mask.name='Maska '+(created.length+1);
+   const outlineGeometry=new THREE.EdgesGeometry(geometry,18);const outline=new THREE.LineSegments(outlineGeometry,new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:1,depthTest:false}));outline.visible=false;outline.renderOrder=20;mask.add(outline);mask.userData.outline=outline;
+   mask.userData.isApartmentMask=true;mask.userData.maskId=id;mask.userData.maskLabel='Lokal testowy '+(created.length+1);mask.userData.status=status;mask.renderOrder=5;root.add(mask);maskMeshes.push(mask);created.push(mask);
   });
  }
  document.querySelector('#maskCount').textContent=created.length+' masek wydzielonych';
@@ -102,7 +108,7 @@ canvas.addEventListener('pointermove',e=>{if(!drag)return;ry+=(e.clientX-px)*.00
 canvas.addEventListener('pointerup',e=>{if(drag&&Math.abs(e.clientX-px)+Math.abs(e.clientY-py)<4)pick(e);drag=false});
 canvas.addEventListener('pointercancel',()=>drag=false);
 canvas.addEventListener('wheel',e=>{dist=Math.max(baseDistance*.35,Math.min(baseDistance*3,dist+e.deltaY*.035))},{passive:true});
-document.querySelector('#opacity').addEventListener('input',()=>{const v=Number(document.querySelector('#opacity').value)/100;maskMeshes.forEach(m=>m.material.opacity=v)});
+document.querySelector('#opacity').addEventListener('input',()=>{maskOpacity=Number(document.querySelector('#opacity').value)/100;refreshMaskAppearance()});
 document.querySelector('#home').onclick=()=>{ry=-.65;rx=.22;dist=baseDistance};
 document.querySelector('#spin').onclick=e=>{auto=!auto;e.target.classList.toggle('active',auto);e.target.textContent=auto?'Zatrzymaj obrót':'Obrót 360°'};
 document.querySelector('#status').disabled=true;showMessage('<b>Automatyczne ładowanie modeli…</b><br>Właściwy model i źródło masek z GitHuba.');
