@@ -76,7 +76,7 @@ document.querySelector('#home').onclick=()=>{ry=-.65;rx=.22;dist=baseDistance};
 document.querySelector('#spin').onclick=e=>{auto=!auto;e.target.classList.toggle('active',auto);e.target.textContent=auto?'Zatrzymaj obrót':'Obrót 360°'};
 showMessage('<b>Automatyczne ładowanie modelu…</b><br>BLOK_C_model_polaczony.glb');
 const loader=new GLTFLoader();
-const modelUrl=new URL('./BLOK_C_model_polaczony.glb',import.meta.url).href;
+const modelUrl='https://raw.githubusercontent.com/KiMsilesia/home/main/budynek-c/BLOK_C_model_polaczony.glb';
 loader.load(modelUrl,gltf=>{
  const model=gltf.scene;root.add(model);
  model.traverse(o=>{if(o.isMesh){modelMeshes.push(o);o.castShadow=true;o.receiveShadow=true;if(o.material)o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone()}});
