@@ -37,6 +37,9 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
 <div class="selected">Wysokość ścian: <b>260 cm</b><br>Strop: <b>40 cm</b> (ukryty)<br>Łączna wysokość kondygnacji: <b>300 cm</b><br>Zakres: <b>wyłącznie parter</b></div>
 <div class="hint" style="margin-top:12px">Uwaga: granice lokali i ogródków na tej wersji są podziałem poglądowym wyprowadzonym z obrysu rzutu. Rzut zawiera oznaczenia pomieszczeń, a nie jednoznaczne numery mieszkań ani wymiarowane granice ogródków. Przed publikacją sprzedażową trzeba je potwierdzić na dokumentacji lokali.</div>
 </aside></main>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+</script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
@@ -72,7 +75,8 @@ document.querySelector('#clear').onclick=()=>{if(!selected)return;setSelected(nu
 document.querySelector('#home').onclick=()=>{ry=-.65;rx=.22;dist=baseDistance};
 document.querySelector('#spin').onclick=e=>{auto=!auto;e.target.classList.toggle('active',auto);e.target.textContent=auto?'Zatrzymaj obrót':'Obrót 360°'};
 showMessage('<b>Ładowanie modelu…</b><br>Plik: BLOK_C_model_polaczony.glb');
-new GLTFLoader().load('./BLOK_C_model_polaczony.glb',gltf=>{const model=gltf.scene;root.add(model);model.traverse(o=>{if(o.isMesh){modelMeshes.push(o);o.castShadow=true;o.receiveShadow=true;if(o.material)o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone()}});const box=new THREE.Box3().setFromObject(model);if(!box.isEmpty()){center.copy(box.getCenter(new THREE.Vector3()));const size=box.getSize(new THREE.Vector3());const maxDim=Math.max(size.x,size.y,size.z);baseDistance=Math.max(maxDim*1.65,5);dist=baseDistance;camera.near=Math.max(maxDim/10000,.001);camera.far=maxDim*100;camera.updateProjectionMatrix()}showMessage('<b>Model GLB załadowany</b><br>Elementy modelu: '+modelMeshes.length+'<br>Kliknij dowolny element, aby go zaznaczyć.')},undefined,error=>{console.error(error);showMessage('<b>Nie udało się załadować modelu.</b><br>Sprawdź, czy plik GLB jest dostępny pod ścieżką budynek-c/BLOK_C_model_polaczony.glb.')});
+const modelUrl=new URL('./BLOK_C_model_polaczony.glb',import.meta.url).href;
+new GLTFLoader().load(modelUrl,gltf=>{const model=gltf.scene;root.add(model);model.traverse(o=>{if(o.isMesh){modelMeshes.push(o);o.castShadow=true;o.receiveShadow=true;if(o.material)o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone()}});const box=new THREE.Box3().setFromObject(model);if(!box.isEmpty()){center.copy(box.getCenter(new THREE.Vector3()));const size=box.getSize(new THREE.Vector3());const maxDim=Math.max(size.x,size.y,size.z);baseDistance=Math.max(maxDim*1.65,5);dist=baseDistance;camera.near=Math.max(maxDim/10000,.001);camera.far=maxDim*100;camera.updateProjectionMatrix()}showMessage('<b>Model GLB załadowany</b><br>Elementy modelu: '+modelMeshes.length+'<br>Kliknij dowolny element, aby go zaznaczyć.')},undefined,error=>{console.error(error);showMessage('<b>Nie udało się załadować modelu.</b><br>Adres: '+modelUrl+'<br>Szczegóły: '+(error?.message||error)+'')});
 function animate(){requestAnimationFrame(animate);if(auto&&!drag)ry+=.003;const target=new THREE.Vector3(center.x+Math.sin(ry)*dist,center.y+Math.max(.08,Math.cos(rx))*dist*.48,center.z+Math.cos(ry)*dist);camera.position.copy(target);camera.lookAt(center);renderer.render(scene,camera)}
 animate();
 </script></body></html>
