@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Na Tysiącleciu — parter, elewacje i ogródki</title>
+<title>Na Tysiącleciu — Budynek C, maski mieszkań</title>
 <style>
 :root{--navy:#071d3c;--blue:#174b82;--bg:#edf2f6;--ink:#172b43;--line:#d8e1e9}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Inter,system-ui,Arial;color:var(--ink)}
@@ -23,19 +23,17 @@ button.wide{width:100%;margin-top:6px}
 hr{border:0;border-top:1px solid var(--line);margin:14px 0}
 @media(max-width:850px){main{grid-template-columns:1fr;padding:7px}.viewer{height:60vh;min-height:430px}.panel{max-height:none}header{padding:12px}}
 </style></head><body>
-<header><div><b>Na Tysiącleciu · Budynek C</b><small>Parter — elewacje, okna, granice lokali i ogródki</small></div><small>MODEL ROBOCZY · TYLKO ZEWNĘTRZE</small></header>
+<header><div><b>Na Tysiącleciu · Budynek C</b><small>Piętro 1 — dokładne maski lokali z modelu poglądowego</small></div><small>MODEL ROBOCZY · TYLKO ZEWNĘTRZE</small></header>
 <main><section class="viewer"><canvas id="view3d"></canvas><div class="tools">
-<button id="home">Widok początkowy</button><button id="spin">Obrót 360°</button><button id="yards" class="active">Granice ogródków</button><button id="labels" class="active">Oznaczenia lokali</button>
+<button id="home">Widok początkowy</button><button id="spin">Obrót 360°</button><button id="masks" class="active">Maski mieszkań</button>
 </div></section>
-<aside class="panel"><h2>Parter — elewacje</h2><div class="hint">Wybierz kolor, a następnie kliknij fragment elewacji lub ogródek. Kolor zaznaczenia można zmieniać. Przeciągnij model, aby obejrzeć każdą stronę; kółko myszy przybliża.</div>
-<div class="legend"><span><i class="swatch" style="background:#d9e0e5"></i>Elewacja</span><span><i class="swatch" style="background:#283e54"></i>Okna</span><span><i class="swatch" style="background:#55a879"></i>Ogródki</span></div>
-<hr><div class="field"><label>Kolor wybranego mieszkania / ogródka</label><input id="color" type="color" value="#e7a33e"></div>
+<aside class="panel"><h2>Piętro 1 — lokale</h2><div class="hint">Maski są pobierane z modelu poglądowego i nakładane na właściwy model budynku. Kliknij jedną z masek, aby przypisać jej status. Granice pochodzą z geometrii źródłowej — nie są rysowane na oko.</div>
+<div class="legend"><span><i class="swatch" style="background:#35a66b"></i>Wolne</span><span><i class="swatch" style="background:#d94b4b"></i>Sprzedane</span><span><i class="swatch" style="background:#e8b52f"></i>Zarezerwowane</span><span><i class="swatch" style="background:#3984d6"></i>Wspólnota</span></div>
+<hr><div class="field"><label>Status wybranego lokalu</label><select id="status"><option value="free">Wolne</option><option value="sold">Sprzedane</option><option value="reserved">Zarezerwowane</option><option value="community">Członek wspólnoty</option></select></div>
 <div class="field"><label>Przezroczystość podświetlenia</label><input id="opacity" type="range" min="20" max="100" value="85"></div>
-<div class="selected" id="info"><b>Nic nie wybrano</b><br>Kliknij kolorowy obszar elewacji lub ogródek w modelu.</div>
-<button class="wide" id="clear">Usuń podświetlenie</button>
-<hr><h2 style="font-size:14px">Parametry kondygnacji</h2>
-<div class="selected">Wysokość ścian: <b>260 cm</b><br>Strop: <b>40 cm</b> (ukryty)<br>Łączna wysokość kondygnacji: <b>300 cm</b><br>Zakres: <b>wyłącznie parter</b></div>
-<div class="hint" style="margin-top:12px">Uwaga: granice lokali i ogródków na tej wersji są podziałem poglądowym wyprowadzonym z obrysu rzutu. Rzut zawiera oznaczenia pomieszczeń, a nie jednoznaczne numery mieszkań ani wymiarowane granice ogródków. Przed publikacją sprzedażową trzeba je potwierdzić na dokumentacji lokali.</div>
+<div class="selected" id="info"><b>Przygotowanie masek…</b><br>Ładowanie modelu budynku i geometrii podziału.</div>
+<button class="wide" id="clear">Odznacz lokal</button>
+<hr><h2 style="font-size:14px">Zakres testu</h2><div class="selected">Kondygnacja: <b>pierwsze piętro</b><br>Źródło granic: <b>zamaskowany GLB</b><br>Model wyświetlany: <b>właściwy GLB z GitHuba</b><br>Maski: <b id="maskCount">oczekują na załadowanie</b></div><div class="hint" style="margin-top:12px">To test geometrii masek. Nazwy i numery mieszkań uzupełnimy po potwierdzeniu podziału. Statusy są zapamiętywane w tej przeglądarce.</div>
 </aside></main>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
@@ -53,36 +51,71 @@ const sun=new THREE.DirectionalLight(0xffffff,2.1);sun.position.set(-18,30,20);s
 const fill=new THREE.DirectionalLight(0xffffff,.8);fill.position.set(20,15,-20);scene.add(fill);
 const root=new THREE.Group();scene.add(root);
 const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();
-let selected=null,drag=false,px=0,py=0,ry=-.65,rx=.22,dist=35,auto=false,showYards=true,showLabels=true;
-let center=new THREE.Vector3(),baseDistance=35,modelMeshes=[];
+let selected=null,selectedMask=null,drag=false,px=0,py=0,ry=-.65,rx=.22,dist=35,auto=false,showMasks=true;
+let center=new THREE.Vector3(),baseDistance=35,modelMeshes=[],maskMeshes=[];
+const statusColors={free:'#35a66b',sold:'#d94b4b',reserved:'#e8b52f',community:'#3984d6'};
+const statusNames={free:'Wolne',sold:'Sprzedane',reserved:'Zarezerwowane',community:'Członek wspólnoty'};
+const savedStatuses=(()=>{try{return JSON.parse(localStorage.getItem('kim-building-c-mask-status')||'{}')}catch(e){return {}}})();
 function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
 const ro=new ResizeObserver(resize);ro.observe(canvas);resize();
 function showMessage(html){document.querySelector('#info').innerHTML=html}
-function describeMesh(mesh){const n=(mesh.name||'').trim();if(n)return n;const p=[];let o=mesh;while(o&&o!==root){if(o.name)p.unshift(o.name);o=o.parent}return p.length?p.join(' / '):'Element modelu 3D'}
-function setSelected(mesh){if(selected&&selected.userData.originalMaterial)selected.material=selected.userData.originalMaterial;selected=mesh;if(!mesh){showMessage('<b>Nic nie wybrano</b><br>Kliknij element modelu, aby go zaznaczyć.');return}if(!mesh.userData.originalMaterial)mesh.userData.originalMaterial=mesh.material;const mats=Array.isArray(mesh.material)?mesh.material:[mesh.material];const mat=mats[0];if(mat&&mat.color)document.querySelector('#color').value='#'+mat.color.getHexString();showMessage('<b>'+describeMesh(mesh)+'</b><br>Element modelu GLB<br>Możesz zmienić kolor zaznaczonego elementu.')}
-function applyColor(){if(!selected)return;const hex=document.querySelector('#color').value;const mats=Array.isArray(selected.material)?selected.material:[selected.material];mats.forEach(m=>{if(m&&m.color)m.color.set(hex)})}
-function pick(e){const r=canvas.getBoundingClientRect();mouse.x=((e.clientX-r.left)/r.width)*2-1;mouse.y=-((e.clientY-r.top)/r.height)*2+1;ray.setFromCamera(mouse,camera);const hits=ray.intersectObjects(modelMeshes,false);if(hits.length)setSelected(hits[0].object)}
+function describeMesh(mesh){return mesh.userData.maskLabel||mesh.name||'Element modelu 3D'}
+function setSelected(mesh){
+ selectedMask=mesh&&mesh.userData.isApartmentMask?mesh:null;selected=mesh||null;
+ if(!mesh){document.querySelector('#status').disabled=true;showMessage('<b>Nie wybrano lokalu</b><br>Kliknij jedną z masek na pierwszym piętrze.');return}
+ if(selectedMask){const id=mesh.userData.maskId,status=mesh.userData.status||'free';document.querySelector('#status').disabled=false;document.querySelector('#status').value=status;showMessage('<b>'+describeMesh(mesh)+'</b><br>Status: <b>'+statusNames[status]+'</b><br>Wybierz nowy status z listy.');}
+ else showMessage('<b>'+describeMesh(mesh)+'</b><br>To element modelu budynku, nie maska lokalu.');
+}
+function applyStatus(){if(!selectedMask)return;const s=document.querySelector('#status').value;selectedMask.userData.status=s;selectedMask.material.color.set(statusColors[s]);savedStatuses[selectedMask.userData.maskId]=s;try{localStorage.setItem('kim-building-c-mask-status',JSON.stringify(savedStatuses))}catch(e){}setSelected(selectedMask)}
+function pick(e){const r=canvas.getBoundingClientRect();mouse.x=((e.clientX-r.left)/r.width)*2-1;mouse.y=-((e.clientY-r.top)/r.height)*2+1;ray.setFromCamera(mouse,camera);const hits=ray.intersectObjects(showMasks?maskMeshes:[],false);if(hits.length){setSelected(hits[0].object);return}const other=ray.intersectObjects(modelMeshes,false);if(other.length)setSelected(other[0].object)}
+function buildApartmentMasks(sourceScene){
+ const created=[];
+ for(const nodeName of ['P1_0','P1_1']){
+  const node=sourceScene.getObjectByName(nodeName);if(!node||!node.isMesh)continue;
+  node.updateWorldMatrix(true,false);
+  const src=node.geometry,pos=src.attributes.position,index=src.index;
+  if(!pos||!index)continue;
+  const triCount=index.count/3,parent=Array.from({length:triCount},(_,i)=>i);
+  const find=x=>parent[x]===x?x:(parent[x]=find(parent[x]));
+  const join=(a,b)=>{a=find(a);b=find(b);if(a!==b)parent[b]=a};
+  const vertexOwner=new Map();
+  const keyAt=i=>{const v=new THREE.Vector3().fromBufferAttribute(pos,i).applyMatrix4(node.matrixWorld);return [v.x,v.y,v.z].map(x=>Math.round(x*100000)).join(',')};
+  const triKeys=[];
+  for(let t=0;t<triCount;t++){const keys=[];for(let j=0;j<3;j++){const k=keyAt(index.getX(t*3+j));keys.push(k);const old=vertexOwner.get(k);if(old!==undefined)join(t,old);else vertexOwner.set(k,t)}triKeys.push(keys)}
+  const groups=new Map();for(let t=0;t<triCount;t++){const rootId=find(t);if(!groups.has(rootId))groups.set(rootId,[]);groups.get(rootId).push(t)}
+  const major=[...groups.values()].filter(a=>a.length>=100).sort((a,b)=>b.length-a.length);
+  major.forEach((triangles,part)=>{const values=[];for(const t of triangles)for(let j=0;j<3;j++){const v=new THREE.Vector3().fromBufferAttribute(pos,index.getX(t*3+j)).applyMatrix4(node.matrixWorld);values.push(v.x,v.y,v.z)}
+   const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(values,3));geometry.computeVertexNormals();
+   const id=nodeName+'_'+(part+1),status=savedStatuses[id]||'free';
+   const material=new THREE.MeshBasicMaterial({color:statusColors[status],transparent:true,opacity:.48,side:THREE.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
+   const mask=new THREE.Mesh(geometry,material);mask.name='Maska '+(created.length+1);mask.userData.isApartmentMask=true;mask.userData.maskId=id;mask.userData.maskLabel='Lokal testowy '+(created.length+1);mask.userData.status=status;mask.renderOrder=5;root.add(mask);maskMeshes.push(mask);created.push(mask);
+  });
+ }
+ document.querySelector('#maskCount').textContent=created.length+' masek wydzielonych';
+ return created.length;
+}
+document.querySelector('#status').addEventListener('change',applyStatus);
+document.querySelector('#masks').onclick=e=>{showMasks=!showMasks;e.target.classList.toggle('active',showMasks);maskMeshes.forEach(m=>m.visible=showMasks);if(!showMasks)setSelected(null)};
+document.querySelector('#clear').onclick=()=>setSelected(null);
 canvas.addEventListener('pointerdown',e=>{drag=true;px=e.clientX;py=e.clientY;canvas.setPointerCapture(e.pointerId)});
 canvas.addEventListener('pointermove',e=>{if(!drag)return;ry+=(e.clientX-px)*.008;rx=Math.max(-1.2,Math.min(1.2,rx+(e.clientY-py)*.005));px=e.clientX;py=e.clientY});
 canvas.addEventListener('pointerup',e=>{if(drag&&Math.abs(e.clientX-px)+Math.abs(e.clientY-py)<4)pick(e);drag=false});
 canvas.addEventListener('pointercancel',()=>drag=false);
 canvas.addEventListener('wheel',e=>{dist=Math.max(baseDistance*.35,Math.min(baseDistance*3,dist+e.deltaY*.035))},{passive:true});
-document.querySelector('#color').addEventListener('input',applyColor);
-document.querySelector('#opacity').addEventListener('input',()=>{if(!selected)return;const v=Number(document.querySelector('#opacity').value)/100;const mats=Array.isArray(selected.material)?selected.material:[selected.material];mats.forEach(m=>{if(m){m.transparent=v<1;m.opacity=v}})});
-document.querySelector('#yards').onclick=e=>{showYards=!showYards;e.target.classList.toggle('active',showYards);modelMeshes.forEach(m=>{if(/ogr[oó]dek|yard|garden/i.test(describeMesh(m)))m.visible=showYards})};
-document.querySelector('#labels').onclick=e=>{showLabels=!showLabels;e.target.classList.toggle('active',showLabels);e.target.textContent=showLabels?'Oznaczenia lokali':'Oznaczenia wyłączone'};
-document.querySelector('#clear').onclick=()=>{if(!selected)return;setSelected(null)};
+document.querySelector('#opacity').addEventListener('input',()=>{const v=Number(document.querySelector('#opacity').value)/100;maskMeshes.forEach(m=>m.material.opacity=v)});
 document.querySelector('#home').onclick=()=>{ry=-.65;rx=.22;dist=baseDistance};
 document.querySelector('#spin').onclick=e=>{auto=!auto;e.target.classList.toggle('active',auto);e.target.textContent=auto?'Zatrzymaj obrót':'Obrót 360°'};
-showMessage('<b>Automatyczne ładowanie modelu…</b><br>BLOK_C_model_polaczony.glb');
+document.querySelector('#status').disabled=true;showMessage('<b>Automatyczne ładowanie modeli…</b><br>Właściwy model i źródło masek z GitHuba.');
 const loader=new GLTFLoader();
 const modelUrl='https://raw.githubusercontent.com/KiMsilesia/home/main/budynek-c/BLOK_C_model_polaczony.glb';
+const maskSourceUrl='https://raw.githubusercontent.com/KiMsilesia/home/main/budynek-c/BLOK_C_model_polaczony_zamaskowany.glb';
 loader.load(modelUrl,gltf=>{
  const model=gltf.scene;root.add(model);
  model.traverse(o=>{if(o.isMesh){modelMeshes.push(o);o.castShadow=true;o.receiveShadow=true;if(o.material)o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone()}});
  const box=new THREE.Box3().setFromObject(model);
  if(!box.isEmpty()){center.copy(box.getCenter(new THREE.Vector3()));const size=box.getSize(new THREE.Vector3());const maxDim=Math.max(size.x,size.y,size.z);baseDistance=Math.max(maxDim*1.65,5);dist=baseDistance;camera.near=Math.max(maxDim/10000,.001);camera.far=maxDim*100;camera.updateProjectionMatrix()}
- showMessage('<b>Model budynku załadowany automatycznie</b><br>Elementy: '+modelMeshes.length);
+ showMessage('<b>Właściwy model budynku załadowany</b><br>Teraz pobieram geometrię masek…');
+ const sourceLoader=new GLTFLoader();sourceLoader.load(maskSourceUrl,src=>{const count=buildApartmentMasks(src.scene);showMessage('<b>Model i maski załadowane</b><br>Wydzielone maski: '+count+'. Kliknij maskę, aby ustawić status.');},undefined,err=>{console.error('Błąd źródła masek',err);showMessage('<b>Model budynku załadowany, ale nie udało się pobrać źródła masek.</b><br>'+maskSourceUrl)});
 },undefined,error=>{console.error('Błąd ładowania GLB',error);showMessage('<b>Nie udało się automatycznie załadować modelu.</b><br>'+modelUrl+'<br>'+((error&&error.message)||error))});
 function animate(){requestAnimationFrame(animate);if(auto&&!drag)ry+=.003;const target=new THREE.Vector3(center.x+Math.sin(ry)*dist,center.y+Math.max(.08,Math.cos(rx))*dist*.48,center.z+Math.cos(ry)*dist);camera.position.copy(target);camera.lookAt(center);renderer.render(scene,camera)}
 animate();
