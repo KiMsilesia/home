@@ -247,7 +247,7 @@ export default function RozrysPage() {
           <div style={{fontSize:26,fontWeight:800,marginTop:4,whiteSpace:"nowrap"}}>KiM ROZRYS <span style={{color:"#76a9ed"}}>/</span> Rozkrój płyt</div>
         </div>
       </div>
-      <div style={{ border: "1px solid #496184", borderRadius: 30, padding: "8px 14px", color: "#d9e6f8", fontSize: 13 }}>BETA • 0,217</div>
+      <div style={{ border: "1px solid #496184", borderRadius: 30, padding: "8px 14px", color: "#d9e6f8", fontSize: 13 }}>BETA • 0,218</div>
     </header>
     <div style={{ maxWidth: 1440, margin: "0 auto", padding: "26px clamp(14px,3vw,38px) 60px" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "end", gap: 12, flexWrap: "wrap", marginBottom: 18 }}>
@@ -255,7 +255,13 @@ export default function RozrysPage() {
         <div style={{ fontSize: 13, color: "#75839a" }}>Jedna grubość w rozkroju; kolor/dekor nie wpływa na dobór płyt</div>
       </div>
       <section style={{margin:"18px 0",background:"#fff",border:"1px solid #d5dfeb",borderRadius:15,padding:18,boxShadow:"0 3px 14px #1c355408"}}>
-        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}>
+        <details>
+          <summary style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap",cursor:"pointer",listStyle:"none",color:"#17365f"}}>
+            <span><span style={{display:"block",color:"#6680a5",fontSize:11,fontWeight:800,letterSpacing:".1em"}}>BAZA MATERIAŁU</span><strong style={{display:"block",marginTop:4,fontSize:19}}>Magazyn resztek płyt</strong><span style={{display:"block",fontSize:12,color:"#718098",marginTop:4}}>Kliknij, aby rozwinąć magazyn • {remnants.length} pozycji • {remnants.reduce((n,r)=>n+r.qty,0)} szt.</span></span>
+            <span style={{background:"#edf4fc",border:"1px solid #cbd9eb",borderRadius:8,padding:"9px 12px",fontSize:12,fontWeight:800,color:"#1d4f91"}}>⌄ Rozwiń / zwiń</span>
+          </summary>
+          <div style={{marginTop:16}}>
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}>
           <div><div style={{color:"#6680a5",fontSize:11,fontWeight:800,letterSpacing:".1em"}}>BAZA MATERIAŁU</div><h2 style={{margin:"4px 0 0",fontSize:19}}>Magazyn resztek płyt</h2><div style={{fontSize:12,color:"#718098",marginTop:4}}>Wyłącznie prostokątne, częściowe resztki — bez pełnych arkuszy.</div></div>
           <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
             <button type="button" onClick={()=>setRemnants(rows=>[...rows,{id:"R-"+String(Math.max(0,...rows.map(x=>Number(x.id.replace(/\\D/g,""))||0))+1).padStart(3,"0"),manufacturer:"",decor:"",thickness:18,a:600,edgeA:0,b:400,edgeB:0,qty:1,grain:"A"}])} style={{background:"#1d4f91",color:"#fff",border:0,borderRadius:8,padding:"9px 12px",fontWeight:700,cursor:"pointer"}}>＋ Dodaj resztkę</button>
@@ -293,6 +299,8 @@ export default function RozrysPage() {
           </table>
         </div>
         <div style={{fontSize:11,color:"#718098",marginTop:8}}>A = długość wzdłuż usłojenia, B = szerokość. Resztka wejdzie do rozkroju dopiero po zaznaczeniu „Użyj w rozkroju” oraz „Zlokalizowano”. Przy wyłączonym trybie mieszanych dekorów wykorzystywane są tylko pozycje zgodne z pierwszym wybranym materiałem. Nadal wymagane są: zgodna grubość, słój A i brak istniejących obrzeży. Zaznaczenie do usunięcia nie wpływa na użycie w rozkroju.</div>
+          </div>
+        </details>
       </section>
       <section style={{background:"#fff",border:"1px solid #d5dfeb",borderRadius:13,padding:"14px 18px",boxShadow:"0 3px 14px #1c355408"}}>
         <label style={{display:"block",fontSize:12,fontWeight:800,color:"#526780",letterSpacing:".05em",textTransform:"uppercase",marginBottom:7}}>Materiał / dekor — nazwa do karty produkcyjnej</label>
@@ -625,7 +633,7 @@ export default function RozrysPage() {
       <div style={{ marginTop: 18, border: "1px dashed #9fb3ce", background: "#edf3fb", borderRadius: 13, padding: 17, display: "flex", gap: 12, alignItems: "flex-start" }}>
         <div style={{ background: "#dce9f8", color: "#28558d", borderRadius: 8, padding: 8, fontWeight: 900 }}>II</div><div><strong style={{ color: "#18365f" }}>Następny etap: właściwy plan cięcia</strong><p style={{ margin: "5px 0 0", color: "#657891", fontSize: 13, lineHeight: 1.55 }}>Generator pasowy działa w wersji roboczej: porównuje układ poziomy, pionowy lub oba w wariancie ekonomicznym, uwzględnia rzaz, margines i opcjonalny obrót 90°. To heurystyczny plan do weryfikacji przed produkcją; kolejne etapy to pełna symulacja kolejności cięć, resztki i karta PDF.</p></div>
       </div>
-      <footer style={{ textAlign: "center", color: "#98a5b7", fontSize: 11, padding: 24 }}>KiM ROZRYS • MODUŁ ROZKROJU • BETA • 0,217</footer>
+      <footer style={{ textAlign: "center", color: "#98a5b7", fontSize: 11, padding: 24 }}>KiM ROZRYS • MODUŁ ROZKROJU • BETA • 0,218</footer>
     </div>
   </main>;
 }
