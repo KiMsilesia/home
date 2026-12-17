@@ -25,7 +25,7 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
 </style></head><body>
 <header><div><b>Na Tysiącleciu · Budynek C</b><small>Parter — elewacje, okna, granice lokali i ogródki</small></div><small>MODEL ROBOCZY · TYLKO ZEWNĘTRZE</small></header>
 <main><section class="viewer"><canvas id="view3d"></canvas><div class="tools">
-<button id="home">Widok początkowy</button><button id="maskMode">Pokaż model z maskami</button><button id="spin">Obrót 360°</button><button id="yards" class="active">Granice ogródków</button><button id="labels" class="active">Oznaczenia lokali</button>
+<button id="home">Widok początkowy</button><button id="spin">Obrót 360°</button><button id="yards" class="active">Granice ogródków</button><button id="labels" class="active">Oznaczenia lokali</button>
 </div></section>
 <aside class="panel"><h2>Parter — elewacje</h2><div class="hint">Wybierz kolor, a następnie kliknij fragment elewacji lub ogródek. Kolor zaznaczenia można zmieniać. Przeciągnij model, aby obejrzeć każdą stronę; kółko myszy przybliża.</div>
 <div class="legend"><span><i class="swatch" style="background:#d9e0e5"></i>Elewacja</span><span><i class="swatch" style="background:#283e54"></i>Okna</span><span><i class="swatch" style="background:#55a879"></i>Ogródki</span></div>
@@ -54,8 +54,7 @@ const fill=new THREE.DirectionalLight(0xffffff,.8);fill.position.set(20,15,-20);
 const root=new THREE.Group();scene.add(root);
 const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();
 let selected=null,drag=false,px=0,py=0,ry=-.65,rx=.22,dist=35,auto=false,showYards=true,showLabels=true;
-let center=new THREE.Vector3(),baseDistance=35,modelMeshes=[],originalMeshes=[],maskedMeshes=[],maskMode=false;
-const originalGroup=new THREE.Group(),maskedGroup=new THREE.Group();root.add(originalGroup,maskedGroup);maskedGroup.visible=false;
+let center=new THREE.Vector3(),baseDistance=35,modelMeshes=[];
 function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
 const ro=new ResizeObserver(resize);ro.observe(canvas);resize();
 function showMessage(html){document.querySelector('#info').innerHTML=html}
@@ -75,17 +74,16 @@ document.querySelector('#labels').onclick=e=>{showLabels=!showLabels;e.target.cl
 document.querySelector('#clear').onclick=()=>{if(!selected)return;setSelected(null)};
 document.querySelector('#home').onclick=()=>{ry=-.65;rx=.22;dist=baseDistance};
 document.querySelector('#spin').onclick=e=>{auto=!auto;e.target.classList.toggle('active',auto);e.target.textContent=auto?'Zatrzymaj obrót':'Obrót 360°'};
-showMessage('<b>Ładowanie modeli…</b><br>Wczytuję model bazowy i wersję z maskami.');
+showMessage('<b>Automatyczne ładowanie modelu…</b><br>BLOK_C_model_polaczony.glb');
 const loader=new GLTFLoader();
-const baseUrl=new URL('./BLOK_C_model_polaczony.glb',import.meta.url).href;
-const maskUrl=new URL('./BLOK_C_model_polaczony_zamaskowany.glb',import.meta.url).href;
-function prepareModel(gltf,group,list){const model=gltf.scene;group.add(model);model.traverse(o=>{if(o.isMesh){list.push(o);o.castShadow=true;o.receiveShadow=true;if(o.material)o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone()}});return model}
-function fitModel(model){const box=new THREE.Box3().setFromObject(model);if(!box.isEmpty()){center.copy(box.getCenter(new THREE.Vector3()));const size=box.getSize(new THREE.Vector3());const maxDim=Math.max(size.x,size.y,size.z);baseDistance=Math.max(maxDim*1.65,5);dist=baseDistance;camera.near=Math.max(maxDim/10000,.001);camera.far=maxDim*100;camera.updateProjectionMatrix()}}
-let baseLoaded=false,maskLoaded=false;
-loader.load(baseUrl,gltf=>{const model=prepareModel(gltf,originalGroup,originalMeshes);fitModel(model);baseLoaded=true;modelMeshes=originalMeshes;showMessage('<b>Model bazowy załadowany</b><br>Elementy: '+originalMeshes.length+'<br>Ładuję teraz wersję z maskami…')},undefined,error=>{console.error('Błąd modelu bazowego',error);showMessage('<b>Błąd modelu bazowego</b><br>'+baseUrl+'<br>'+((error&&error.message)||error))});
-loader.load(maskUrl,gltf=>{prepareModel(gltf,maskedGroup,maskedMeshes);maskLoaded=true;document.querySelector('#maskMode').disabled=false;document.querySelector('#maskMode').textContent='Pokaż model z maskami';showMessage('<b>Oba modele załadowane</b><br>Bazowy: '+originalMeshes.length+' elementów<br>Zamaskowany: '+maskedMeshes.length+' elementów<br>Użyj przycisku „Pokaż model z maskami”, aby porównać.')},undefined,error=>{console.error('Błąd modelu zamaskowanego',error);showMessage('<b>Model bazowy działa, ale wersja z maskami nie została wczytana.</b><br>'+maskUrl+'<br>'+((error&&error.message)||error))});
-document.querySelector('#maskMode').disabled=true;
-document.querySelector('#maskMode').onclick=()=>{if(!maskLoaded)return;maskMode=!maskMode;originalGroup.visible=!maskMode;maskedGroup.visible=maskMode;modelMeshes=maskMode?maskedMeshes:originalMeshes;setSelected(null);document.querySelector('#maskMode').textContent=maskMode?'Pokaż model bazowy':'Pokaż model z maskami';showMessage(maskMode?'<b>Wersja zamaskowana</b><br>Elementy modelu: '+maskedMeshes.length:'<b>Model bazowy</b><br>Elementy modelu: '+originalMeshes.length)};
+const modelUrl=new URL('./BLOK_C_model_polaczony.glb',import.meta.url).href;
+loader.load(modelUrl,gltf=>{
+ const model=gltf.scene;root.add(model);
+ model.traverse(o=>{if(o.isMesh){modelMeshes.push(o);o.castShadow=true;o.receiveShadow=true;if(o.material)o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone()}});
+ const box=new THREE.Box3().setFromObject(model);
+ if(!box.isEmpty()){center.copy(box.getCenter(new THREE.Vector3()));const size=box.getSize(new THREE.Vector3());const maxDim=Math.max(size.x,size.y,size.z);baseDistance=Math.max(maxDim*1.65,5);dist=baseDistance;camera.near=Math.max(maxDim/10000,.001);camera.far=maxDim*100;camera.updateProjectionMatrix()}
+ showMessage('<b>Model budynku załadowany automatycznie</b><br>Elementy: '+modelMeshes.length);
+},undefined,error=>{console.error('Błąd ładowania GLB',error);showMessage('<b>Nie udało się automatycznie załadować modelu.</b><br>'+modelUrl+'<br>'+((error&&error.message)||error))});
 function animate(){requestAnimationFrame(animate);if(auto&&!drag)ry+=.003;const target=new THREE.Vector3(center.x+Math.sin(ry)*dist,center.y+Math.max(.08,Math.cos(rx))*dist*.48,center.z+Math.cos(ry)*dist);camera.position.copy(target);camera.lookAt(center);renderer.render(scene,camera)}
 animate();
 </script></body></html>
