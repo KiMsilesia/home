@@ -25,9 +25,9 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
 </style></head><body>
 <header><div><b>Na Tysiącleciu · Budynek C</b><small>Piętro 1 — maski lokali, także mieszkania pośrednie</small></div><small>MODEL ROBOCZY · TYLKO ZEWNĘTRZE</small></header>
 <main><section class="viewer"><canvas id="view3d"></canvas><div class="tools">
-<button id="home">Widok początkowy</button><button id="spin">Obrót 360°</button><button id="masks" class="active">Maski mieszkań</button>
+<button id="home">Cały budynek</button><select id="floorSelect" aria-label="Wybierz kondygnację" style="width:auto;max-width:145px;padding:8px;border:1px solid #d5dfe8;border-radius:8px;background:#fff;color:#173554"><option value="all">Wszystkie piętra</option><option value="0">Parter</option><option value="1">Piętro 1</option><option value="2">Piętro 2</option><option value="3">Piętro 3</option><option value="4">Piętro 4</option><option value="5">Piętro 5</option><option value="6">Piętro 6</option><option value="7">Piętro 7</option><option value="8">Piętro 8</option><option value="9">Piętro 9</option><option value="10">Piętro 10</option><option value="11">Piętro 11</option><option value="12">Piętro 12</option><option value="13">Piętro 13</option><option value="14">Piętro 14</option><option value="15">Piętro 15</option></select><button id="topView">Widok z góry</button><button id="orbitView" class="active">Obrót 3D</button><button id="spin">Obrót 360°</button><button id="masks" class="active">Maski mieszkań</button>
 </div></section>
-<aside class="panel"><h2>Piętro 1 — lokale</h2><div class="hint">Maski są pobierane z modelu poglądowego i nakładane na właściwy model budynku. Kliknij jedną z masek, aby przypisać jej status. Granice pochodzą z geometrii źródłowej — nie są rysowane na oko.</div>
+<aside class="panel"><h2 id="panelTitle">Budynek C — kondygnacje</h2><div class="hint" id="panelHint">Wybierz kondygnację z listy. Pozostałe poziomy zostaną odcięte wizualnie. Wybrane piętro można oglądać z góry albo obracać w 3D. Powrót do pełnego modelu jest dostępny jednym kliknięciem.</div>
 <div class="legend"><span><i class="swatch" style="background:#35a66b"></i>Wolne</span><span><i class="swatch" style="background:#d94b4b"></i>Sprzedane</span><span><i class="swatch" style="background:#e8b52f"></i>Zarezerwowane</span><span><i class="swatch" style="background:#3984d6"></i>Wspólnota</span></div>
 <hr><div class="field"><label>Status wybranego lokalu</label><select id="status"><option value="free">Wolne</option><option value="sold">Sprzedane</option><option value="reserved">Zarezerwowane</option><option value="community">Członek wspólnoty</option></select></div>
 <div class="field"><label>Przezroczystość podświetlenia</label><input id="opacity" type="range" min="20" max="100" value="85"></div>
@@ -52,13 +52,32 @@ const fill=new THREE.DirectionalLight(0xffffff,.8);fill.position.set(20,15,-20);
 const root=new THREE.Group();scene.add(root);
 const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();
 let selected=null,selectedMask=null,drag=false,px=0,py=0,ry=-.65,rx=.22,dist=35,auto=false,showMasks=true;
-let center=new THREE.Vector3(),baseDistance=35,modelMeshes=[],maskMeshes=[],maskOpacity=.48;
+let center=new THREE.Vector3(),baseDistance=35,modelMeshes=[],maskMeshes=[],maskOpacity=.48,modelBounds=null,floorIndex=null,floorCenter=new THREE.Vector3(),floorDistance=35,viewMode="orbit";
+renderer.localClippingEnabled=true;
 const statusColors={free:'#35a66b',sold:'#d94b4b',reserved:'#e8b52f',community:'#3984d6'};
 const statusNames={free:'Wolne',sold:'Sprzedane',reserved:'Zarezerwowane',community:'Członek wspólnoty'};
 const savedStatuses=(()=>{try{return JSON.parse(localStorage.getItem('kim-building-c-mask-status')||'{}')}catch(e){return {}}})();
 function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
 const ro=new ResizeObserver(resize);ro.observe(canvas);resize();
 function showMessage(html){document.querySelector('#info').innerHTML=html}
+function setClippingForFloor(index){
+ const planes=index===null?null:(()=>{const h=(modelBounds.max.y-modelBounds.min.y)/16;const lo=modelBounds.min.y+h*index,hi=index===15?modelBounds.max.y:modelBounds.min.y+h*(index+1);return [new THREE.Plane(new THREE.Vector3(0,1,0),-lo),new THREE.Plane(new THREE.Vector3(0,-1,0),hi)]})();
+ for(const mesh of modelMeshes){const mats=Array.isArray(mesh.material)?mesh.material:[mesh.material];for(const mat of mats){mat.clippingPlanes=planes;mat.needsUpdate=true}}
+ for(const mesh of maskMeshes){const mats=[mesh.material,mesh.userData.outline?.material].filter(Boolean);for(const mat of mats){mat.clippingPlanes=planes;mat.needsUpdate=true}mesh.visible=index===1||index===null}
+}
+function selectFloor(value){
+ floorIndex=value==="all"?null:Number(value);
+ if(floorIndex===null){setClippingForFloor(null);center.copy(modelBounds.getCenter(new THREE.Vector3()));dist=baseDistance;document.querySelector('#panelTitle').textContent='Budynek C — cały model';document.querySelector('#panelHint').textContent='Widoczny jest cały budynek. Możesz obracać model, przybliżać go i wybrać dowolną kondygnację z listy.';setSelected(null)}
+ else{
+  const h=(modelBounds.max.y-modelBounds.min.y)/16;const lo=modelBounds.min.y+h*floorIndex,hi=floorIndex===15?modelBounds.max.y:modelBounds.min.y+h*(floorIndex+1);
+  floorCenter.set(center.x,(lo+hi)/2,center.z);center.copy(floorCenter);floorDistance=Math.max(modelBounds.getSize(new THREE.Vector3()).x,modelBounds.getSize(new THREE.Vector3()).z)*1.55;dist=floorDistance;
+  setClippingForFloor(floorIndex);viewMode='top';document.querySelector('#topView').classList.add('active');document.querySelector('#orbitView').classList.remove('active');
+  document.querySelector('#panelTitle').textContent=floorIndex===0?'Parter — widok kondygnacji':'Piętro '+floorIndex+' — widok kondygnacji';
+  document.querySelector('#panelHint').textContent='Wyizolowana kondygnacja. Przełącz widok z góry na obrót 3D. Maski mieszkań są obecnie dostępne dla pierwszego piętra.';
+ }
+ refreshMaskAppearance();
+}
+
 function describeMesh(mesh){return mesh.userData.maskLabel||mesh.name||'Element modelu 3D'}
 function refreshMaskAppearance(){
  for(const m of maskMeshes){const active=m===selectedMask;const status=m.userData.status||'free';m.material.color.set(statusColors[status]);m.material.color.lerp(new THREE.Color('#ffffff'),active?.48:0);m.material.opacity=active?.99:(selectedMask?.14:maskOpacity);if(m.userData.outline){m.userData.outline.visible=active;m.userData.outline.material.color.set('#ffffff');}}
@@ -101,6 +120,10 @@ function buildApartmentMasks(sourceScene){
  return created.length;
 }
 document.querySelector('#status').addEventListener('change',applyStatus);
+document.querySelector('#floorSelect').addEventListener('change',e=>selectFloor(e.target.value));
+document.querySelector('#home').onclick=()=>{document.querySelector('#floorSelect').value='all';selectFloor('all');viewMode='orbit';rx=.22;ry=-.65;dist=baseDistance;document.querySelector('#orbitView').classList.add('active');document.querySelector('#topView').classList.remove('active')};
+document.querySelector('#topView').onclick=()=>{if(floorIndex===null){showMessage('<b>Najpierw wybierz piętro</b><br>Widok z góry dotyczy pojedynczej kondygnacji.');return}viewMode='top';dist=floorDistance;document.querySelector('#topView').classList.add('active');document.querySelector('#orbitView').classList.remove('active')};
+document.querySelector('#orbitView').onclick=()=>{if(floorIndex===null){viewMode='orbit';dist=baseDistance}else{viewMode='orbit';dist=floorDistance*1.25}document.querySelector('#orbitView').classList.add('active');document.querySelector('#topView').classList.remove('active')};
 document.querySelector('#masks').onclick=e=>{showMasks=!showMasks;e.target.classList.toggle('active',showMasks);maskMeshes.forEach(m=>m.visible=showMasks);if(!showMasks)setSelected(null)};
 document.querySelector('#clear').onclick=()=>setSelected(null);
 canvas.addEventListener('pointerdown',e=>{drag=true;px=e.clientX;py=e.clientY;canvas.setPointerCapture(e.pointerId)});
@@ -121,8 +144,8 @@ loader.load(modelUrl,gltf=>{
  const box=new THREE.Box3().setFromObject(model);
  if(!box.isEmpty()){center.copy(box.getCenter(new THREE.Vector3()));const size=box.getSize(new THREE.Vector3());const maxDim=Math.max(size.x,size.y,size.z);baseDistance=Math.max(maxDim*1.65,5);dist=baseDistance;camera.near=Math.max(maxDim/10000,.001);camera.far=maxDim*100;camera.updateProjectionMatrix()}
  showMessage('<b>Właściwy model budynku załadowany</b><br>Teraz pobieram geometrię masek…');
- const sourceLoader=new GLTFLoader();sourceLoader.load(maskSourceUrl,src=>{const count=buildApartmentMasks(src.scene);showMessage('<b>Model i maski załadowane</b><br>Wydzielone maski: '+count+'. Kliknij maskę, aby ustawić status.');},undefined,err=>{console.error('Błąd źródła masek',err);showMessage('<b>Model budynku załadowany, ale nie udało się pobrać źródła masek.</b><br>'+maskSourceUrl)});
+ const sourceLoader=new GLTFLoader();sourceLoader.load(maskSourceUrl,src=>{const count=buildApartmentMasks(src.scene);setClippingForFloor(null);document.querySelector('#floorSelect').value='all';showMessage('<b>Model i maski załadowane</b><br>Wydzielone maski: '+count+'. Wybierz piętro z listy, aby je odizolować.');},undefined,err=>{console.error('Błąd źródła masek',err);showMessage('<b>Model budynku załadowany, ale nie udało się pobrać źródła masek.</b><br>'+maskSourceUrl)});
 },undefined,error=>{console.error('Błąd ładowania GLB',error);showMessage('<b>Nie udało się automatycznie załadować modelu.</b><br>'+modelUrl+'<br>'+((error&&error.message)||error))});
-function animate(){requestAnimationFrame(animate);if(auto&&!drag)ry+=.003;const target=new THREE.Vector3(center.x+Math.sin(ry)*dist,center.y+Math.max(.08,Math.cos(rx))*dist*.48,center.z+Math.cos(ry)*dist);camera.position.copy(target);camera.lookAt(center);renderer.render(scene,camera)}
+function animate(){requestAnimationFrame(animate);if(auto&&!drag)ry+=.003;if(viewMode==='top'&&floorIndex!==null){camera.up.set(0,0,-1);camera.position.set(center.x,center.y+dist,center.z);camera.lookAt(center)}else{camera.up.set(0,1,0);const target=new THREE.Vector3(center.x+Math.sin(ry)*dist,center.y+Math.max(.08,Math.cos(rx))*dist*.48,center.z+Math.cos(ry)*dist);camera.position.copy(target);camera.lookAt(center)}renderer.render(scene,camera)}
 animate();
 </script></body></html>
