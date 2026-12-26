@@ -39,9 +39,13 @@ async function exportShapeToGlb(shape) {
   new oc.BRepMesh_IncrementalMesh_2(shape, 0.15, false, 0.15, false);
   const writer = new oc.RWGltf_CafWriter(new oc.TCollection_AsciiString_2('./kim-result.glb'), true);
   const progressRange = new oc.Message_ProgressRange_1();
-  writer.Perform_2(new oc.Handle_TDocStd_Document_2(doc), new oc.TColStd_IndexedDataMapOfStringString_1(), progressRange);
-  const bytes = oc.FS.readFile('./kim-result.glb');
-  return URL.createObjectURL(new Blob([bytes], { type: 'model/gltf-binary' }));
+  const written = writer.Perform_2(new oc.Handle_TDocStd_Document_2(doc), new oc.TColStd_IndexedDataMapOfStringString_1(), progressRange);
+  if (written === false) throw new Error('Eksporter RWGltf_CafWriter zwrócił FALSE — zapis GLB nie powiódł się.');
+  let bytes;
+  try { bytes = oc.FS.readFile('./kim-result.glb', { encoding: 'binary' }); }
+  catch (e) { throw new Error('OCCT nie utworzył pliku kim-result.glb: ' + (e?.message || e)); }
+  if (!bytes || bytes.length < 20) throw new Error('Plik GLB jest pusty lub niekompletny.');
+  return URL.createObjectURL(new Blob([bytes.buffer], { type: 'model/gltf-binary' }));
 }
 
 async function calculate() {
@@ -51,20 +55,26 @@ async function calculate() {
   const hx = Math.max(d / 2, Math.min(x - d / 2, val('holeX')));
   const hy = Math.max(d / 2, Math.min(y - d / 2, val('holeY')));
   $('build').disabled = true;
-  $('result').textContent = 'OCCT: wykonywanie Boolean Cut…';
+  let stage = 'MakeBox — tworzenie bryły bazowej';
+  $('result').textContent = 'OCCT: ' + stage;
   try {
     // All dimensions and the final solid are calculated by the Open CASCADE B-Rep kernel.
     const boxMaker = new oc.BRepPrimAPI_MakeBox_2(x, y, z);
+    stage = 'MakeCylinder — tworzenie narzędzia otworu'; $('result').textContent = 'OCCT: ' + stage;
     const toolMaker = new oc.BRepPrimAPI_MakeCylinder_2(d / 2, z + 2);
+    stage = 'gp_Trsf — pozycjonowanie otworu'; $('result').textContent = 'OCCT: ' + stage;
     const transform = new oc.gp_Trsf_1();
     transform.SetTranslation_1(new oc.gp_Vec_4(hx, hy, -1));
     const location = new oc.TopLoc_Location_2(transform);
     const cutter = toolMaker.Shape().Moved(location, false);
+    stage = 'BRepAlgoAPI_Cut — odejmowanie brył'; $('result').textContent = 'OCCT: ' + stage;
     const cut = new oc.BRepAlgoAPI_Cut_3(boxMaker.Shape(), cutter, new oc.Message_ProgressRange_1());
     cut.Build(new oc.Message_ProgressRange_1());
     if (!cut.IsDone()) throw new Error('OCCT nie zakończył operacji BRepAlgoAPI_Cut.');
+    stage = 'RWGltf_CafWriter — eksport do GLB'; $('result').textContent = 'OCCT: ' + stage;
     const resultShape = cut.Shape();
     const url = await exportShapeToGlb(resultShape);
+    stage = 'GLTFLoader — wczytywanie modelu'; $('result').textContent = 'OCCT: ' + stage;
     await new Promise((resolve, reject) => gltfLoader.load(url, gltf => {
       if (model) scene.remove(model);
       model = gltf.scene;
@@ -80,8 +90,9 @@ async function calculate() {
     }, undefined, reject));
   } catch (error) {
     console.error(error);
-    setStatus('BŁĄD GEOMETRII / EKSPORTU', 'error', error?.message || String(error));
-    $('result').textContent = 'Błąd OCCT — sprawdź komunikat';
+    const message = (error?.message || String(error));
+    setStatus('BŁĄD: ' + stage, 'error', message + (error?.stack ? '\\n\\n' + error.stack : ''));
+    $('result').textContent = 'Awaria na etapie: ' + stage + ' — ' + message;
     $('build').disabled = false;
     $('loading').style.display = 'none';
   }
