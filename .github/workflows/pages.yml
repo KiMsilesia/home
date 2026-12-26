@@ -43,6 +43,13 @@ jobs:
         run: |
           mkdir -p out/kim-cas-cad
           cp -R kim-cas-cad/. out/kim-cas-cad/
+      - name: Build OCCT WebAssembly prototype
+        run: |
+          cd kim-cas-cad-occt
+          npm install --no-audit --no-fund
+          npm run build
+          mkdir -p ../out/kim-cas-cad
+          cp -R dist/. ../out/kim-cas-cad/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
