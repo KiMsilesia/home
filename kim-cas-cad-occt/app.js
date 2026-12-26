@@ -1,0 +1,108 @@
+import initOpenCascade from 'opencascade.js';
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const $ = id => document.getElementById(id);
+const viewport = $('viewport');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x091d37);
+const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 10000);
+camera.position.set(900, 750, 900);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+viewport.appendChild(renderer.domElement);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.target.set(300, 200, 60);
+scene.add(new THREE.HemisphereLight(0xc5e4ff, 0x20344c, 2.0));
+const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(500, 900, 700); scene.add(key);
+const fill = new THREE.DirectionalLight(0x3c9fff, 1.0); fill.position.set(-500, 300, -400); scene.add(fill);
+const grid = new THREE.GridHelper(1800, 36, 0x2a5b84, 0x173b5d); grid.position.y = -2; scene.add(grid);
+let model = null, oc = null, currentUrl = null;
+const progress = new THREE.LoadingManager();
+const gltfLoader = new GLTFLoader(progress);
+
+function setStatus(text, kind, detail) {
+  $('kernelStatus').textContent = text;
+  $('kernelStatus').className = 'state ' + kind;
+  $('kernelInfo').textContent = detail;
+}
+function val(id) { return Number($(id).value); }
+
+async function exportShapeToGlb(shape) {
+  const doc = new oc.TDocStd_Document(new oc.TCollection_ExtendedString_1());
+  const shapeTool = oc.XCAFDoc_DocumentTool.ShapeTool(doc.Main()).get();
+  shapeTool.SetShape(shapeTool.NewShape(), shape);
+  new oc.BRepMesh_IncrementalMesh_2(shape, 0.15, false, 0.15, false);
+  const writer = new oc.RWGltf_CafWriter(new oc.TCollection_AsciiString_2('./kim-result.glb'), true);
+  const progressRange = new oc.Message_ProgressRange_1();
+  writer.Perform_2(new oc.Handle_TDocStd_Document_2(doc), new oc.TColStd_IndexedDataMapOfStringString_1(), progressRange);
+  const bytes = oc.FS.readFile('./kim-result.glb');
+  return URL.createObjectURL(new Blob([bytes], { type: 'model/gltf-binary' }));
+}
+
+async function calculate() {
+  if (!oc) return;
+  const x = Math.max(20, val('length')), y = Math.max(20, val('width')), z = Math.max(10, val('height'));
+  const d = Math.max(1, Math.min(val('diameter'), Math.min(x, y) - 2));
+  const hx = Math.max(d / 2, Math.min(x - d / 2, val('holeX')));
+  const hy = Math.max(d / 2, Math.min(y - d / 2, val('holeY')));
+  $('build').disabled = true;
+  $('result').textContent = 'OCCT: wykonywanie Boolean Cut…';
+  try {
+    // All dimensions and the final solid are calculated by the Open CASCADE B-Rep kernel.
+    const boxMaker = new oc.BRepPrimAPI_MakeBox_2(x, y, z);
+    const toolMaker = new oc.BRepPrimAPI_MakeCylinder_2(d / 2, z + 2);
+    const transform = new oc.gp_Trsf_1();
+    transform.SetTranslation_1(new oc.gp_Vec_4(hx, hy, -1));
+    const location = new oc.TopLoc_Location_2(transform);
+    const cutter = toolMaker.Shape().Moved(location, false);
+    const cut = new oc.BRepAlgoAPI_Cut_3(boxMaker.Shape(), cutter, new oc.Message_ProgressRange_1());
+    cut.Build(new oc.Message_ProgressRange_1());
+    if (!cut.IsDone()) throw new Error('OCCT nie zakończył operacji BRepAlgoAPI_Cut.');
+    const resultShape = cut.Shape();
+    const url = await exportShapeToGlb(resultShape);
+    gltfLoader.load(url, gltf => {
+      if (model) scene.remove(model);
+      model = gltf.scene;
+      model.traverse(o => { if (o.isMesh) { o.material = new THREE.MeshStandardMaterial({ color: 0x2d8ed0, metalness: .24, roughness: .32, side: THREE.DoubleSide }); o.castShadow = true; } });
+      scene.add(model);
+      if (currentUrl) URL.revokeObjectURL(currentUrl);
+      currentUrl = url;
+      $('loading').style.display = 'none';
+      $('result').textContent = 'Boolean Cut: OK · ' + x + ' × ' + y + ' × ' + z + ' mm · Ø' + d;
+      setStatus('KERNEL GOTOWY · OPERACJA OK', 'ok', 'Wynik B-Rep został utworzony przez Open CASCADE i przekazany do Three.js jako GLB.');
+      $('build').disabled = false;
+    }, undefined, err => { throw err; });
+  } catch (error) {
+    console.error(error);
+    setStatus('BŁĄD GEOMETRII / EKSPORTU', 'error', error?.message || String(error));
+    $('result').textContent = 'Błąd OCCT — sprawdź komunikat';
+    $('build').disabled = false;
+    $('loading').style.display = 'none';
+  }
+}
+
+async function start() {
+  try {
+    setStatus('ŁADOWANIE WASM…', 'loading', 'Pobieranie i kompilowanie kernela Open CASCADE. Pierwsze uruchomienie może potrwać.');
+    oc = await initOpenCascade();
+    setStatus('KERNEL GOTOWY', 'ok', 'Open CASCADE WebAssembly został uruchomiony. Tworzenie brył odbywa się w kernelu.');
+    $('build').disabled = false;
+    await calculate();
+  } catch (error) {
+    console.error(error);
+    setStatus('NIE UDAŁO SIĘ URUCHOMIĆ OCCT', 'error', error?.message || String(error));
+    $('loading').textContent = 'Nie udało się załadować OCCT. Sprawdź połączenie i komunikat statusu.';
+  }
+}
+function resize() { const w = viewport.clientWidth, h = viewport.clientHeight; camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h, false); }
+function animate() { requestAnimationFrame(animate); controls.update(); renderer.render(scene, camera); }
+$('build').addEventListener('click', calculate);
+$('reset').addEventListener('click', () => { Object.entries({length:600,width:400,height:120,diameter:80,holeX:300,holeY:200}).forEach(([k,v]) => $(k).value = v); calculate(); });
+$('home').addEventListener('click', () => { camera.position.set(900,750,900); controls.target.set(300,200,60); controls.update(); });
+['length','width','height','diameter','holeX','holeY'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') calculate(); }));
+new ResizeObserver(resize).observe(viewport);
+resize(); animate(); start();
