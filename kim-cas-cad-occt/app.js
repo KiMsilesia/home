@@ -61,7 +61,7 @@ async function calculate() {
     // All dimensions and the final solid are calculated by the Open CASCADE B-Rep kernel.
     const boxMaker = new oc.BRepPrimAPI_MakeBox_2(x, y, z);
     stage = 'MakeCylinder — tworzenie narzędzia otworu'; $('result').textContent = 'OCCT: ' + stage;
-    const toolMaker = new oc.BRepPrimAPI_MakeCylinder_2(d / 2, z + 2);
+    const toolMaker = new oc.BRepPrimAPI_MakeCylinder_2(d / 2, z + 2, 2 * Math.PI);
     stage = 'gp_Trsf — pozycjonowanie otworu'; $('result').textContent = 'OCCT: ' + stage;
     const transform = new oc.gp_Trsf_1();
     transform.SetTranslation_1(new oc.gp_Vec_4(hx, hy, -1));
