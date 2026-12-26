@@ -43,6 +43,13 @@ jobs:
         run: |
           mkdir -p out/kim-cas-cad
           cp -R kim-cas-cad/. out/kim-cas-cad/
+      - name: Build KiM CAS &CAD Studio
+        run: |
+          cd kim-cas-cad-studio
+          npm install --no-audit --no-fund
+          npm run build
+          mkdir -p ../out/kim-cas-cad-studio
+          cp -R dist/. ../out/kim-cas-cad-studio/
       - name: Build OCCT WebAssembly prototype
         run: |
           cd kim-cas-cad-occt
