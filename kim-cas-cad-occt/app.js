@@ -1,4 +1,5 @@
-import initOpenCascade from 'opencascade.js';
+import openCascadeFactory from 'opencascade.js/dist/opencascade.full.js';
+import openCascadeWasmUrl from 'opencascade.js/dist/opencascade.full.wasm?url';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -64,7 +65,7 @@ async function calculate() {
     if (!cut.IsDone()) throw new Error('OCCT nie zakończył operacji BRepAlgoAPI_Cut.');
     const resultShape = cut.Shape();
     const url = await exportShapeToGlb(resultShape);
-    gltfLoader.load(url, gltf => {
+    await new Promise((resolve, reject) => gltfLoader.load(url, gltf => {
       if (model) scene.remove(model);
       model = gltf.scene;
       model.traverse(o => { if (o.isMesh) { o.material = new THREE.MeshStandardMaterial({ color: 0x2d8ed0, metalness: .24, roughness: .32, side: THREE.DoubleSide }); o.castShadow = true; } });
@@ -75,7 +76,8 @@ async function calculate() {
       $('result').textContent = 'Boolean Cut: OK · ' + x + ' × ' + y + ' × ' + z + ' mm · Ø' + d;
       setStatus('KERNEL GOTOWY · OPERACJA OK', 'ok', 'Wynik B-Rep został utworzony przez Open CASCADE i przekazany do Three.js jako GLB.');
       $('build').disabled = false;
-    }, undefined, err => { throw err; });
+      resolve();
+    }, undefined, reject));
   } catch (error) {
     console.error(error);
     setStatus('BŁĄD GEOMETRII / EKSPORTU', 'error', error?.message || String(error));
@@ -88,7 +90,11 @@ async function calculate() {
 async function start() {
   try {
     setStatus('ŁADOWANIE WASM…', 'loading', 'Pobieranie i kompilowanie kernela Open CASCADE. Pierwsze uruchomienie może potrwać.');
-    oc = await initOpenCascade();
+    // Explicit WASM URL is required for reliable Vite + GitHub Pages deployment.
+    // Without locateFile, Emscripten may request the .wasm from the wrong relative path.
+    oc = await openCascadeFactory({
+      locateFile: (path) => path.endsWith('.wasm') ? openCascadeWasmUrl : path
+    });
     setStatus('KERNEL GOTOWY', 'ok', 'Open CASCADE WebAssembly został uruchomiony. Tworzenie brył odbywa się w kernelu.');
     $('build').disabled = false;
     await calculate();
