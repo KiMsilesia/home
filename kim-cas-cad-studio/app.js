@@ -25,8 +25,8 @@ scene.add(grid);
 const fixedMat = new THREE.MeshStandardMaterial({ color: 0x4789bd, metalness: .25, roughness: .4 });
 const movingMat = new THREE.MeshStandardMaterial({ color: 0x43b9a2, metalness: .2, roughness: .38 });
 const pinMat = new THREE.MeshStandardMaterial({ color: 0xd5e1ed, metalness: .85, roughness: .2 });
-const fixed = new THREE.Mesh(new THREE.BoxGeometry(240, 24, 54), fixedMat);
-fixed.position.set(-120, 0, 0);
+const fixed = new THREE.Mesh(new THREE.BoxGeometry(210, 24, 54), fixedMat);
+fixed.position.set(-135, 0, 0);
 fixed.name = 'Element A · zakotwiony';
 scene.add(fixed);
 
@@ -34,7 +34,7 @@ const hinge = new THREE.Group();
 hinge.position.set(0, 0, 0);
 scene.add(hinge);
 const moving = new THREE.Mesh(new THREE.BoxGeometry(240, 24, 54), movingMat);
-moving.position.set(120, 0, 0);
+moving.position.set(135, 0, 0);
 moving.name = 'Element B · ruchomy';
 hinge.add(moving);
 
@@ -128,7 +128,7 @@ function setAngle(next, report = true) {
     ? 'Ruch zatrzymany: elementy weszłyby w kolizję.'
     : 'Ruch dozwolony · punkt zawiasu pozostaje nieruchomy.';
   $('status').className = blocked ? 'status warning' : 'status good';
-  if (report && blocked) playing = false;
+  if (report && blocked) { playing = false; $('play').textContent = 'Uruchom ruch'; }
 }
 $('angleSlider').addEventListener('input', e => { playing = false; setAngle(e.target.value); });
 $('play').addEventListener('click', () => { playing = !playing; $('play').textContent = playing ? 'Pauza' : 'Uruchom ruch'; });
