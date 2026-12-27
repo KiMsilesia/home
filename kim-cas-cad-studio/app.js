@@ -132,13 +132,20 @@ renderer.domElement.addEventListener('pointerdown',e=>{
   if(dragMode==='rotate' && ((activeJoint && body===activeJoint.child) || body.mesh===leaf)){
     dragging=true;dragStartX=e.clientX;dragStartAngle=activeJoint && body!==bodies[1] ? activeJoint.angle : hingeAngle;
     renderer.domElement.setPointerCapture(e.pointerId);orbit.enabled=false;
-  } else if(dragMode==='move' && body && !body.root){
-    dragging=true;dragStartX=e.clientX;renderer.domElement.setPointerCapture(e.pointerId);orbit.enabled=false;
+  } else if(dragMode==='move' && body){
+    const hitPoint=new THREE.Vector3();
+    if(raycaster.ray.intersectPlane(dragPlane,hitPoint)){
+      dragging=true;dragOffset.copy(assembly.position).sub(hitPoint);
+      renderer.domElement.setPointerCapture(e.pointerId);orbit.enabled=false;
+    }
   }
 });
 renderer.domElement.addEventListener('pointermove',e=>{
   if(!dragging)return;
-  if(dragMode==='rotate') {
+  if(dragMode==='move') {
+    updatePointer(e);const hitPoint=new THREE.Vector3();
+    if(raycaster.ray.intersectPlane(dragPlane,hitPoint)) assembly.position.copy(hitPoint.add(dragOffset));
+  } else if(dragMode==='rotate') {
     const next=dragStartAngle+(e.clientX-dragStartX)*.65;
     if(activeJoint && activeJoint.pivot && selected.includes(activeJoint.child)) {
       const clamped=THREE.MathUtils.clamp(next,activeJoint.min,activeJoint.max);
