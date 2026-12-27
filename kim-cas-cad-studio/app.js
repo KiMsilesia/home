@@ -16,214 +16,248 @@ orbit.enableDamping = true;
 orbit.target.set(0, 0, 0);
 scene.add(new THREE.HemisphereLight(0xc5e4ff, 0x20344c, 2));
 const light = new THREE.DirectionalLight(0xffffff, 2.2);
-light.position.set(300, 500, 400);
-scene.add(light);
+light.position.set(300, 500, 400); scene.add(light);
 const grid = new THREE.GridHelper(900, 30, 0x2a5b84, 0x173b5d);
-grid.position.y = -18;
-scene.add(grid);
+grid.position.y = -18; scene.add(grid);
 
-const fixedMat = new THREE.MeshStandardMaterial({ color: 0x4789bd, metalness: .25, roughness: .4 });
-const movingMat = new THREE.MeshStandardMaterial({ color: 0x43b9a2, metalness: .2, roughness: .38 });
-const pinMat = new THREE.MeshStandardMaterial({ color: 0xd5e1ed, metalness: .85, roughness: .2 });
-const assembly = new THREE.Group();
-scene.add(assembly);
-const fixed = new THREE.Mesh(new THREE.BoxGeometry(210, 24, 54), fixedMat);
-fixed.position.set(-135, 0, 0);
-fixed.name = 'Element A · zakotwiony';
-assembly.add(fixed);
-
-const hinge = new THREE.Group();
-hinge.position.set(0, 0, 0);
-assembly.add(hinge);
-const moving = new THREE.Mesh(new THREE.BoxGeometry(240, 24, 54), movingMat);
-moving.position.set(135, 0, 0);
-moving.name = 'Element B · ruchomy';
-hinge.add(moving);
-
-const pin = new THREE.Mesh(new THREE.CylinderGeometry(11, 11, 62, 32), pinMat);
-pin.position.set(0, 0, 0);
+const materials = [
+  new THREE.MeshStandardMaterial({ color: 0x4789bd, metalness: .2, roughness: .42 }),
+  new THREE.MeshStandardMaterial({ color: 0x43b9a2, metalness: .2, roughness: .4 }),
+  new THREE.MeshStandardMaterial({ color: 0xd9a85d, metalness: .15, roughness: .45 }),
+  new THREE.MeshStandardMaterial({ color: 0x9b86d8, metalness: .15, roughness: .45 })
+];
+const assembly = new THREE.Group(); scene.add(assembly);
+const bodies = [];
+let selected = [];
+let activeJoint = null;
+let dragMode = 'rotate', dragging = false, dragStartX = 0, dragStartAngle = 0;
+const raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2();
+const hingeRoot = new THREE.Group(); assembly.add(hingeRoot);
+const base = new THREE.Mesh(new THREE.BoxGeometry(210,24,54), materials[0]);
+base.position.set(-135,0,0); base.name='Element A · baza'; hingeRoot.add(base);
+const leaf = new THREE.Mesh(new THREE.BoxGeometry(240,24,54), materials[1]);
+leaf.position.set(135,0,0); leaf.name='Element B · ruchomy'; hingeRoot.add(leaf);
+bodies.push({mesh:base,name:'Element A · baza',kind:'przykładowy',root:hingeRoot});
+bodies.push({mesh:leaf,name:'Element B · ruchomy',kind:'przykładowy',root:hingeRoot});
+const pin = new THREE.Mesh(new THREE.CylinderGeometry(11,11,62,32), new THREE.MeshStandardMaterial({color:0xd5e1ed,metalness:.85,roughness:.2}));
 assembly.add(pin);
-const capTop = new THREE.Mesh(new THREE.CylinderGeometry(14, 14, 5, 32), pinMat);
-capTop.position.y = 33.5;
-assembly.add(capTop);
-const capBottom = capTop.clone();
-capBottom.position.y = -33.5;
-assembly.add(capBottom);
+const axis = new THREE.AxesHelper(90); axis.position.set(0,28,0); assembly.add(axis);
+const marker = new THREE.Mesh(new THREE.SphereGeometry(5,16,12),new THREE.MeshBasicMaterial({color:0xffc857})); assembly.add(marker);
+let hingeAngle=0, minAngle=-90, maxAngle=90, playing=false;
 
-const anchorMarker = new THREE.Mesh(
-  new THREE.SphereGeometry(5, 20, 12),
-  new THREE.MeshBasicMaterial({ color: 0xffc857 })
-);
-anchorMarker.position.set(0, 0, 0);
-assembly.add(anchorMarker);
-
-const axes = new THREE.AxesHelper(90);
-axes.position.set(0, 28, 0);
-assembly.add(axes);
-
-const EPS = 0.015;
-function obbIntersects(a, b) {
-  a.updateMatrixWorld(true);
-  b.updateMatrixWorld(true);
-  const qa = new THREE.Quaternion();
-  const qb = new THREE.Quaternion();
-  a.getWorldQuaternion(qa);
-  b.getWorldQuaternion(qb);
-  const ca = new THREE.Vector3();
-  const cb = new THREE.Vector3();
-  a.getWorldPosition(ca);
-  b.getWorldPosition(cb);
-  const ha = a.geometry.parameters;
-  const hb = b.geometry.parameters;
-  const ea = [ha.width / 2, ha.height / 2, ha.depth / 2];
-  const eb = [hb.width / 2, hb.height / 2, hb.depth / 2];
-  const unit = [
-    new THREE.Vector3(1, 0, 0),
-    new THREE.Vector3(0, 1, 0),
-    new THREE.Vector3(0, 0, 1)
-  ];
-  const aa = unit.map(v => v.clone().applyQuaternion(qa));
-  const ab = unit.map(v => v.clone().applyQuaternion(qb));
-  const delta = cb.sub(ca);
-  const candidates = [...aa, ...ab];
-  for (const x of aa) for (const y of ab) candidates.push(new THREE.Vector3().crossVectors(x, y));
-  for (const raw of candidates) {
-    if (raw.lengthSq() < 1e-10) continue;
-    const axis = raw.normalize();
-    let ra = 0, rb = 0;
-    for (let i = 0; i < 3; i++) {
-      ra += ea[i] * Math.abs(axis.dot(aa[i]));
-      rb += eb[i] * Math.abs(axis.dot(ab[i]));
+function selectBody(body, additive=false) {
+  if (!additive) selected=[];
+  if (body && !selected.includes(body)) selected.push(body);
+  bodies.forEach(b=>{ b.mesh.material.emissive.setHex(selected.includes(b)?0x173c62:0x000000); });
+  $('selectionInfo').textContent=selected.length ? selected.map(b=>b.name).join(' + ') : 'Nie wybrano elementu';
+  $('bindButton').disabled=selected.length!==2;
+}
+function setStatus(message,warning=false) {
+  $('status').textContent=message;
+  $('status').className='status '+(warning?'warning':'good');
+}
+function setHingeAngle(deg) {
+  const target=THREE.MathUtils.clamp(Number(deg)||0,minAngle,maxAngle);
+  const start=hingeAngle, steps=Math.max(1,Math.ceil(Math.abs(target-start)/.5));
+  let blocked=false;
+  for(let i=1;i<=steps;i++){
+    const v=start+(target-start)*i/steps;
+    hingeRoot.rotation.y=THREE.MathUtils.degToRad(v);
+    hingeRoot.updateMatrixWorld(true);
+    // Keep a small physical clearance at the hinge; the two sample bodies are
+    // checked with oriented bounding boxes by the SAT test below.
+    if (obbIntersects(base,leaf)) {
+      blocked=true;
+      hingeAngle=start+(target-start)*(i-1)/steps;
+      hingeRoot.rotation.y=THREE.MathUtils.degToRad(hingeAngle);
+      break;
     }
-    const overlap = ra + rb - Math.abs(delta.dot(axis));
-    if (overlap <= EPS) return false;
+    hingeAngle=v;
+  }
+  $('angleSlider').value=hingeAngle;
+  $('angleValue').textContent=hingeAngle.toFixed(1)+'°';
+  if(blocked) { playing=false; $('play').textContent='Uruchom ruch'; setStatus('Mechaniczny opór: bryły nie mogą przejść przez siebie.',true); }
+  else setStatus('Połączenie zachowane · ruch w dozwolonym zakresie.');
+}
+function obbIntersects(a,b) {
+  a.updateMatrixWorld(true); b.updateMatrixWorld(true);
+  const qa=new THREE.Quaternion(), qb=new THREE.Quaternion(), ca=new THREE.Vector3(), cb=new THREE.Vector3();
+  a.getWorldQuaternion(qa); b.getWorldQuaternion(qb); a.getWorldPosition(ca); b.getWorldPosition(cb);
+  const pa=a.geometry.parameters, pb=b.geometry.parameters;
+  if(!pa?.width||!pb?.width) return false;
+  const ea=[pa.width/2,pa.height/2,pa.depth/2], eb=[pb.width/2,pb.height/2,pb.depth/2];
+  const unit=[new THREE.Vector3(1,0,0),new THREE.Vector3(0,1,0),new THREE.Vector3(0,0,1)];
+  const aa=unit.map(v=>v.clone().applyQuaternion(qa)), ab=unit.map(v=>v.clone().applyQuaternion(qb));
+  const delta=cb.sub(ca), axes=[...aa,...ab];
+  for(const x of aa) for(const y of ab) axes.push(new THREE.Vector3().crossVectors(x,y));
+  for(const raw of axes){
+    if(raw.lengthSq()<1e-10) continue;
+    const n=raw.normalize(); let ra=0,rb=0;
+    for(let i=0;i<3;i++){ra+=ea[i]*Math.abs(n.dot(aa[i]));rb+=eb[i]*Math.abs(n.dot(ab[i]));}
+    if(ra+rb-Math.abs(delta.dot(n))<=.015) return false;
   }
   return true;
 }
+$('angleSlider').addEventListener('input',e=>{playing=false;setHingeAngle(e.target.value);});
+$('play').addEventListener('click',()=>{playing=!playing;$('play').textContent=playing?'Pauza':'Uruchom ruch';});
+$('reset').addEventListener('click',()=>{playing=false;$('play').textContent='Uruchom ruch';setHingeAngle(0);});
+$('limitsApply').addEventListener('click',()=>{
+  minAngle=THREE.MathUtils.clamp(Number($('minAngle').value)||-90,-180,0);
+  maxAngle=THREE.MathUtils.clamp(Number($('maxAngle').value)||90,0,180);
+  if(minAngle>=maxAngle){setStatus('Zakres jest nieprawidłowy: minimum musi być mniejsze od maksimum.',true);return;}
+  setHingeAngle(THREE.MathUtils.clamp(hingeAngle,minAngle,maxAngle));
+  $('rangeText').textContent=minAngle+'° do '+maxAngle+'°';
+});
 
-let angle = 0;
-let playing = false;
-let dragMode = 'rotate';
-let dragging = false;
-let dragStartX = 0;
-let dragStartAngle = 0;
-let dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
-let dragOffset = new THREE.Vector3();
-const raycaster = new THREE.Raycaster();
-const pointer = new THREE.Vector2();
-const selectable = [fixed, moving];
-function setMode(mode) {
-  dragMode = mode;
-  $('modeMove').classList.toggle('active', mode === 'move');
-  $('modeRotate').classList.toggle('active', mode === 'rotate');
-  $('interactionHint').textContent = mode === 'move'
-    ? 'Chwyć dowolny element i przeciągnij, aby przesunąć cały połączony układ.'
-    : 'Chwyć element B i przeciągnij w lewo lub w prawo, aby obracać go wokół zawiasu.';
+function setMode(mode){
+  dragMode=mode;
+  $('modeMove').classList.toggle('active',mode==='move');
+  $('modeRotate').classList.toggle('active',mode==='rotate');
+  $('interactionHint').textContent=mode==='move'?'Tryb przesuwania: przeciągnij zaznaczoną bryłę.':'Tryb obrotu: przeciągnij ruchomy element zawiasu; działa w obie strony.';
 }
-$('modeMove').addEventListener('click', () => setMode('move'));
-$('modeRotate').addEventListener('click', () => setMode('rotate'));
-function updatePointer(event) {
-  const rect = renderer.domElement.getBoundingClientRect();
-  pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-  pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
-  raycaster.setFromCamera(pointer, camera);
+$('modeMove').addEventListener('click',()=>setMode('move'));
+$('modeRotate').addEventListener('click',()=>setMode('rotate'));
+function updatePointer(e){
+  const r=renderer.domElement.getBoundingClientRect();
+  pointer.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);
+  raycaster.setFromCamera(pointer,camera);
 }
-renderer.domElement.addEventListener('pointerdown', event => {
-  if (event.button !== 0) return;
-  updatePointer(event);
-  const hits = raycaster.intersectObjects(selectable, false);
-  if (!hits.length) return;
-  const picked = hits[0].object;
-  dragging = true;
-  renderer.domElement.setPointerCapture(event.pointerId);
-  orbit.enabled = false;
-  renderer.domElement.style.cursor = 'grabbing';
-  dragStartX = event.clientX;
-  dragStartAngle = angle;
-  if (dragMode === 'move') {
-    const hit = new THREE.Vector3();
-    raycaster.ray.intersectPlane(dragPlane, hit);
-    dragOffset.copy(assembly.position).sub(hit);
-  } else if (picked === fixed) {
-    dragging = false;
-    orbit.enabled = true;
-    renderer.domElement.releasePointerCapture(event.pointerId);
+renderer.domElement.addEventListener('pointerdown',e=>{
+  if(e.button!==0)return;
+  updatePointer(e);
+  const hit=raycaster.intersectObjects(bodies.map(b=>b.mesh),false)[0];
+  if(!hit)return;
+  const body=bodies.find(b=>b.mesh===hit.object);
+  selectBody(body,e.shiftKey);
+  if(dragMode==='rotate' && body.mesh===leaf){
+    dragging=true;dragStartX=e.clientX;dragStartAngle=hingeAngle;
+    renderer.domElement.setPointerCapture(e.pointerId);orbit.enabled=false;
+  } else if(dragMode==='move' && body && !body.root){
+    dragging=true;dragStartX=e.clientX;renderer.domElement.setPointerCapture(e.pointerId);orbit.enabled=false;
   }
 });
-renderer.domElement.addEventListener('pointermove', event => {
-  if (!dragging) return;
-  if (dragMode === 'rotate') {
-    setAngle(dragStartAngle + (event.clientX - dragStartX) * 0.65);
-  } else {
-    updatePointer(event);
-    const hit = new THREE.Vector3();
-    if (raycaster.ray.intersectPlane(dragPlane, hit)) {
-      assembly.position.copy(hit.add(dragOffset));
-    }
-  }
+renderer.domElement.addEventListener('pointermove',e=>{
+  if(!dragging)return;
+  if(dragMode==='rotate') setHingeAngle(dragStartAngle+(e.clientX-dragStartX)*.65);
 });
-function stopDrag(event) {
-  if (!dragging) return;
-  dragging = false;
-  orbit.enabled = true;
-  renderer.domElement.style.cursor = 'grab';
-  if (event && renderer.domElement.hasPointerCapture(event.pointerId)) {
-    renderer.domElement.releasePointerCapture(event.pointerId);
-  }
-}
-renderer.domElement.addEventListener('pointerup', stopDrag);
-renderer.domElement.addEventListener('pointercancel', stopDrag);
-renderer.domElement.style.cursor = 'grab';
+function endDrag(e){if(!dragging)return;dragging=false;orbit.enabled=true;if(renderer.domElement.hasPointerCapture(e.pointerId))renderer.domElement.releasePointerCapture(e.pointerId);}
+renderer.domElement.addEventListener('pointerup',endDrag);
+renderer.domElement.addEventListener('pointercancel',endDrag);
+renderer.domElement.style.cursor='grab';
 setMode('rotate');
-let lastFrame = 0;
-function setAngle(next, report = true) {
-  const target = THREE.MathUtils.clamp(Number(next) || 0, 0, 180);
-  const direction = Math.sign(target - angle);
-  if (!direction) return;
-  const start = angle;
-  const steps = Math.max(1, Math.ceil(Math.abs(target - start) / 0.5));
-  let blocked = false;
-  for (let i = 1; i <= steps; i++) {
-    const candidate = start + (target - start) * i / steps;
-    hinge.rotation.y = THREE.MathUtils.degToRad(candidate);
-    hinge.updateMatrixWorld(true);
-    if (obbIntersects(fixed, moving)) {
-      blocked = true;
-      angle = start + (target - start) * (i - 1) / steps;
-      hinge.rotation.y = THREE.MathUtils.degToRad(angle);
-      hinge.updateMatrixWorld(true);
-      break;
-    }
-    angle = candidate;
+
+// --- 2D sketch tools: draw rectangle, circle or polygon, then extrude to a 3D solid.
+const svg=$('sketchSvg'), NS='http://www.w3.org/2000/svg';
+let sketchTool='rect', drawing=false, start=null, preview=null, polygonPoints=[];
+function svgPoint(e){
+  const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;
+  const m=svg.getScreenCTM().inverse();const q=p.matrixTransform(m);
+  return {x:q.x,y:q.y};
+}
+function addSvg(tag,attrs,parent=svg){
+  const el=document.createElementNS(NS,tag);Object.entries(attrs).forEach(([k,v])=>el.setAttribute(k,v));parent.appendChild(el);return el;
+}
+function clearPreview(){if(preview){preview.remove();preview=null;}}
+function finishPolygon(){
+  if(polygonPoints.length<3)return;
+  const poly=addSvg('polygon',{points:polygonPoints.map(p=>p.x+','+p.y).join(' '),class:'sketch-shape'});
+  poly.dataset.kind='polygon';poly.dataset.points=JSON.stringify(polygonPoints);
+  polygonPoints=[];clearPreview();$('sketchInfo').textContent='Kontur zamknięta. Podaj wysokość i utwórz bryłę.';
+}
+$('finishPolygon').addEventListener('click',finishPolygon);
+document.querySelectorAll('[data-tool]').forEach(btn=>btn.addEventListener('click',()=>{
+  sketchTool=btn.dataset.tool;document.querySelectorAll('[data-tool]').forEach(x=>x.classList.toggle('active',x===btn));
+  polygonPoints=[];clearPreview();$('sketchInfo').textContent='Rysuj kontur na siatce.';
+}));
+svg.addEventListener('pointerdown',e=>{
+  if(e.target!==svg && !e.target.classList.contains('sketch-grid'))return;
+  const p=svgPoint(e);
+  if(sketchTool==='polygon'){
+    polygonPoints.push(p);
+    clearPreview();
+    if(polygonPoints.length>1) preview=addSvg('polyline',{points:polygonPoints.map(v=>v.x+','+v.y).join(' '),class:'sketch-preview'});
+    return;
   }
-  $('angleValue').textContent = angle.toFixed(1) + '°';
-  $('angleSlider').value = angle;
-  $('status').textContent = blocked
-    ? 'Ruch zatrzymany: elementy weszłyby w kolizję.'
-    : 'Ruch dozwolony · punkt zawiasu pozostaje nieruchomy.';
-  $('status').className = blocked ? 'status warning' : 'status good';
-  if (report && blocked) { playing = false; $('play').textContent = 'Uruchom ruch'; }
+  drawing=true;start=p;clearPreview();
+});
+svg.addEventListener('pointermove',e=>{
+  if(!drawing)return;
+  const p=svgPoint(e);clearPreview();
+  if(sketchTool==='rect') preview=addSvg('rect',{x:Math.min(start.x,p.x),y:Math.min(start.y,p.y),width:Math.abs(p.x-start.x),height:Math.abs(p.y-start.y),class:'sketch-preview'});
+  else preview=addSvg('ellipse',{cx:(start.x+p.x)/2,cy:(start.y+p.y)/2,rx:Math.abs(p.x-start.x)/2,ry:Math.abs(p.y-start.y)/2,class:'sketch-preview'});
+});
+svg.addEventListener('pointerup',e=>{
+  if(!drawing)return;drawing=false;const p=svgPoint(e);clearPreview();
+  if(sketchTool==='rect'&&Math.abs(p.x-start.x)>4&&Math.abs(p.y-start.y)>4){
+    const el=addSvg('rect',{x:Math.min(start.x,p.x),y:Math.min(start.y,p.y),width:Math.abs(p.x-start.x),height:Math.abs(p.y-start.y),class:'sketch-shape'});
+    el.dataset.kind='rect';
+  } else if(sketchTool==='circle'&&Math.abs(p.x-start.x)>4&&Math.abs(p.y-start.y)>4){
+    const el=addSvg('ellipse',{cx:(start.x+p.x)/2,cy:(start.y+p.y)/2,rx:Math.abs(p.x-start.x)/2,ry:Math.abs(p.y-start.y)/2,class:'sketch-shape'});
+    el.dataset.kind='ellipse';
+  }
+  $('sketchInfo').textContent='Kontur gotowa. Podaj wysokość i kliknij „Wyciągnij bryłę”.';
+});
+$('clearSketch').addEventListener('click',()=>{svg.querySelectorAll('.sketch-shape,.sketch-preview').forEach(x=>x.remove());polygonPoints=[];clearPreview();$('sketchInfo').textContent='Pusta płaszczyzna szkicu.';});
+function shapeFromElement(el){
+  const s=new THREE.Shape(),kind=el.dataset.kind;
+  if(kind==='rect'){
+    const x=Number(el.getAttribute('x')),y=Number(el.getAttribute('y')),w=Number(el.getAttribute('width')),h=Number(el.getAttribute('height'));
+    s.moveTo(x-300,200-y);s.lineTo(x+w-300,200-y);s.lineTo(x+w-300,200-y-h);s.lineTo(x-300,200-y-h);s.closePath();
+  } else if(kind==='ellipse'){
+    const cx=Number(el.getAttribute('cx'))-300,cy=200-Number(el.getAttribute('cy')),rx=Number(el.getAttribute('rx')),ry=Number(el.getAttribute('ry'));
+    s.absellipse(cx,cy,rx,ry,0,Math.PI*2,false,0);
+  } else if(kind==='polygon'){
+    const pts=JSON.parse(el.dataset.points);pts.forEach((p,i)=>{const x=p.x-300,y=200-p.y;if(i===0)s.moveTo(x,y);else s.lineTo(x,y);});s.closePath();
+  }
+  return s;
 }
-$('angleSlider').addEventListener('input', e => { playing = false; setAngle(e.target.value); });
-$('play').addEventListener('click', () => { playing = !playing; $('play').textContent = playing ? 'Pauza' : 'Uruchom ruch'; });
-$('reset').addEventListener('click', () => { playing = false; setAngle(0); $('play').textContent = 'Uruchom ruch'; });
-$('showAxes').addEventListener('change', e => { axes.visible = e.target.checked; anchorMarker.visible = e.target.checked; });
-function resize() {
-  const w = host.clientWidth, h = host.clientHeight;
-  camera.aspect = w / h;
-  camera.updateProjectionMatrix();
-  renderer.setSize(w, h, false);
-}
+$('extrudeButton').addEventListener('click',()=>{
+  const contours=[...svg.querySelectorAll('.sketch-shape')];
+  if(!contours.length){$('sketchInfo').textContent='Najpierw narysuj prostokąt, koło lub wielokąt.';return;}
+  const depth=Math.max(1,Number($('extrudeDepth').value)||100);
+  const group=new THREE.Group();group.position.set(0,0,0);assembly.add(group);
+  contours.forEach((el,i)=>{
+    const geometry=new THREE.ExtrudeGeometry(shapeFromElement(el),{depth,bevelEnabled:false,curveSegments:32});
+    geometry.computeVertexNormals();
+    const mesh=new THREE.Mesh(geometry,materials[(bodies.length)%materials.length]);
+    mesh.name='Bryła '+(bodies.length-1);
+    group.add(mesh);
+    const body={mesh,name:mesh.name,kind:el.dataset.kind,root:null,container:group};
+    bodies.push(body);
+  });
+  const body=bodies[bodies.length-1];selectBody(body);
+  $('bodyList').insertAdjacentHTML('beforeend',`<div class="body-row"><span class="swatch moving"></span>${body.name} · ${depth} mm</div>`);
+  $('sketchInfo').textContent='Utworzono bryłę 3D. Zaznacz dwie bryły, aby przypisać wiązanie.';
+});
+
+const constraintLibrary={
+  fixed:{label:'Sztywne',desc:'Brak ruchu między elementami',dof:0},
+  revolute:{label:'Zawias / obrót',desc:'Obrót wokół wspólnej osi z ogranicznikami',dof:1},
+  slider:{label:'Prowadnica / przesuw',desc:'Przesuw wzdłuż jednej osi',dof:1},
+  cylindrical:{label:'Obrót + przesuw',desc:'Dwa niezależne ruchy wzdłuż wspólnej osi',dof:2},
+  ball:{label:'Przegub kulowy',desc:'Obrót w trzech osiach',dof:3}
+};
+$('bindButton').addEventListener('click',()=>{
+  if(selected.length!==2)return;
+  const type=$('constraintType').value,def=constraintLibrary[type];
+  activeJoint={type,parent:selected[0],child:selected[1],min:Number($('jointMin').value),max:Number($('jointMax').value)};
+  $('jointInfo').textContent=def.label+' · '+def.dof+' stopni swobody. '+def.desc+'.';
+  $('jointInfo').classList.add('visible');
+  setStatus('Zapisano wiązanie: '+def.label+'. To wstępna definicja relacji między bryłami.');
+});
+$('constraintType').addEventListener('change',e=>{
+  const isRev=e.target.value==='revolute';
+  $('jointLimits').hidden=!isRev;
+  $('jointInfo').textContent=constraintLibrary[e.target.value].desc;
+});
+
+$('showAxes').addEventListener('change',e=>{axis.visible=e.target.checked;marker.visible=e.target.checked;});
+function resize(){const w=host.clientWidth,h=host.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);}
 new ResizeObserver(resize).observe(host);
-function animate(time) {
+let last=0;
+function animate(t){
   requestAnimationFrame(animate);
-  if (playing && time - lastFrame > 16) {
-    lastFrame = time;
-    if (angle >= 180) { playing = false; $('play').textContent = 'Uruchom ruch'; }
-    else setAngle(Math.min(180, angle + 0.7));
-  }
-  orbit.update();
-  renderer.render(scene, camera);
+  if(playing&&t-last>16){last=t;const next=hingeAngle+.8;if(next>maxAngle){playing=false;$('play').textContent='Uruchom ruch';}else setHingeAngle(next);}
+  orbit.update();renderer.render(scene,camera);
 }
-resize();
-animate(0);
+resize();animate(0);
