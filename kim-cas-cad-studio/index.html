@@ -1,73 +1,55 @@
 <!doctype html>
 <html lang="pl">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#071a33">
-  <title>KiM CAS & CAD · Test zawiasu</title>
-  <link rel="stylesheet" href="./style.css">
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#071a33">
+<title>KiM CAS & CAD Studio</title><link rel="stylesheet" href="./style.css">
 </head>
 <body>
-  <header>
-    <a class="brand" href="./"><b>KiM</b> CAS <i>&</i> CAD <small>TEST MECHANIKI 0.2</small></a>
-    <span class="engine">TEST KINEMATYKI · 2 BRYŁY</span>
-  </header>
-  <main>
-    <aside class="panel">
-      <div class="eyebrow">PODSTAWOWY TEST POŁĄCZENIA</div>
-      <h1>Zawias · jeden punkt styku</h1>
-      <p class="muted">Dwa sztywne elementy połączone wspólną osią obrotu. Bez szafki i bez dodatkowych mechanizmów.</p>
-
-      <section>
-        <h2>ELEMENT A · BAZA</h2>
-        <div class="part"><span class="swatch fixed"></span><div><b>Element A</b><small>Nieruchomy · zakotwiony</small></div><strong id="anchorState">ZAKOTWIONY</strong></div>
-        <p class="hint">Element A jest bazą układu współrzędnych. Nie przemieszcza się podczas testu.</p>
-      </section>
-
-      <section>
-        <h2>ELEMENT B · RUCHOMY</h2>
-        <div class="part"><span class="swatch moving"></span><div><b>Element B</b><small>Obrót względem elementu A</small></div></div>
-        <label class="range-label">Kąt obrotu <output id="angleValue">0.0°</output></label>
-        <input id="angleSlider" type="range" min="0" max="180" value="0" step="0.5">
-        <div class="limits"><span>0°</span><span>180°</span></div>
-        <div class="actions"><button id="play" class="primary">Uruchom ruch</button><button id="reset" class="secondary">Powrót do 0°</button></div>
-      </section>
-
-      <section>
-        <h2>WIĄZANIE ZAWIASOWE</h2>
-        <div class="joint-card">
-          <div class="joint-icon">↻</div>
-          <div><b>Revolute · obrotowe</b><small>1 stopień swobody</small></div>
-        </div>
-        <ul class="facts">
-          <li><span>Punkt styku</span><b>X 0 · Y 0 · Z 0 mm</b></li>
-          <li><span>Oś obrotu</span><b>Y · pionowa</b></li>
-          <li><span>Przesunięcie w punkcie</span><b>0 mm</b></li>
-          <li><span>Zakres testu</span><b>0–180°</b></li>
-        </ul>
-        <p class="hint">Punkt połączenia pozostaje wspólny dla obu elementów. Ruch B odbywa się wyłącznie wokół osi zawiasu.</p>
-      </section>
-
-      <section>
-        <h2>KONTROLA KOLIZJI</h2>
-        <div id="status" class="status good">Ruch dozwolony · punkt zawiasu pozostaje nieruchomy.</div>
-        <p class="hint">Przy każdym kroku ruchu sprawdzane jest rzeczywiste nakładanie się dwóch obróconych prostopadłościanów (test SAT dla brył OBB). Przy wykryciu kolizji ruch zostaje zatrzymany przed przeniknięciem brył.</p>
-      </section>
-      <section class="footnote">
-        <label class="check"><input id="showAxes" type="checkbox" checked> Pokaż osie i punkt zawiasu</label>
-        <small>Prototyp funkcjonalny: połączenie obrotowe + zakotwienie + ograniczenie ruchem kolizyjnym. To nie jest jeszcze pełny solver CAD.</small>
-      </section>
-    </aside>
-    <section class="view">
-      <div class="toolbar">
-        <div><b>Widok przestrzenny · 3D</b><small>Chwytaj elementy myszką · kółko: zoom</small></div>
-        <div class="mouse-tools"><button id="modeMove" class="mode-btn">↔ Przesuń</button><button id="modeRotate" class="mode-btn active">↻ Obróć</button></div>
-        <span class="legend"><i class="swatch fixed"></i> A · baza <i class="swatch moving"></i> B · ruchomy</span>
-      </div>
-      <div id="viewport"><div class="axis-label">Oś Y · zawias</div><div id="interactionHint" class="interaction-hint">Chwyć element B i przeciągnij, aby obracać go wokół zawiasu.</div></div>
-      <footer><span>KiM · granatowy interfejs</span><span>Test 01 · wspólny punkt obrotu</span></footer>
-    </section>
-  </main>
-  <script type="module" src="./app.js"></script>
-</body>
-</html>
+<header><a class="brand" href="./"><b>KiM</b> CAS <i>&</i> CAD <small>STUDIO · PROTOTYP</small></a><span class="engine">MODELOWANIE · WIĄZANIA · MECHANIKA</span></header>
+<main>
+<aside class="panel">
+  <div class="eyebrow">01 · MECHANIKA</div><h1>Połączenia i ruch</h1>
+  <p class="muted">Testowy zawias działa w obie strony. Zaznacz dwie bryły, aby przypisać im wiązanie z biblioteki.</p>
+  <section>
+    <h2>ZAWIAS TESTOWY</h2>
+    <label class="range-label">Wychylenie <output id="angleValue">0.0°</output></label>
+    <input id="angleSlider" type="range" min="-90" max="90" value="0" step="0.5">
+    <div class="limits"><span>−90°</span><span>+90°</span></div>
+    <div class="actions"><button id="play" class="primary">Uruchom ruch</button><button id="reset" class="secondary">Wyzeruj</button></div>
+    <div class="limit-edit"><label>Lewy opór ° <input id="minAngle" type="number" value="-90"></label><label>Prawy opór ° <input id="maxAngle" type="number" value="90"></label><button id="limitsApply">Ustaw opory</button></div>
+    <small id="rangeText" class="subtle">−90° do +90°</small>
+  </section>
+  <section><h2>STATUS KOLIZJI</h2><div id="status" class="status good">Ruch dozwolony · zawias zachowuje punkt obrotu.</div><p class="hint">W teście dwóch elementów kontrolowane jest przenikanie brył. Przy kontakcie ruch zatrzymuje się na oporze.</p></section>
+  <section>
+    <h2>BAZA WIĄZAŃ</h2>
+    <p class="hint">Wybierz dokładnie dwie bryły w widoku 3D (Shift + klik dodaje do zaznaczenia), a następnie przypisz rodzaj połączenia.</p>
+    <div id="selectionInfo" class="selection-info">Nie wybrano elementu</div>
+    <label class="field-label">Rodzaj wiązania
+      <select id="constraintType">
+        <option value="revolute">Zawias / obrót</option><option value="fixed">Sztywne połączenie</option><option value="slider">Prowadnica / przesuw</option><option value="cylindrical">Obrót + przesuw</option><option value="ball">Przegub kulowy</option>
+      </select>
+    </label>
+    <div id="jointLimits" class="limit-edit"><label>Min. ° <input id="jointMin" type="number" value="-90"></label><label>Max. ° <input id="jointMax" type="number" value="90"></label></div>
+    <button id="bindButton" class="primary full" disabled>Przypisz wiązanie do brył</button>
+    <div id="jointInfo" class="joint-info">Wybierz dwie bryły i typ wiązania.</div>
+    <div class="motion-readout">Ruch połączonego elementu: <b id="jointMotionValue">0.0</b></div>
+  </section>
+  <section><h2>ELEMENTY SCENY</h2><div id="bodyList"><div class="body-row"><span class="swatch fixed"></span>Element A · baza</div><div class="body-row"><span class="swatch moving"></span>Element B · ruchomy</div></div></section>
+  <section class="footnote"><label class="check"><input id="showAxes" type="checkbox" checked> Pokaż osie i punkt zawiasu</label><small>Prototyp rozwijany etapami. Wiązania i modelowanie brył są podstawą do dalszego solvera mechanicznego.</small></section>
+</aside>
+<section class="workspace">
+  <div class="toolbar"><div><b>Widok 3D</b><small>Przeciągnij element · kółko myszy: zoom</small></div><div class="mouse-tools"><button id="modeMove" class="mode-btn">↔ Przesuń</button><button id="modeRotate" class="mode-btn active">↻ Obróć</button></div><span class="legend"><i class="swatch fixed"></i> A <i class="swatch moving"></i> B</span></div>
+  <div id="viewport"><div class="axis-label">Osie XYZ · widok przestrzenny</div><div id="interactionHint" class="interaction-hint">Chwyć element B i przeciągnij w lewo lub prawo.</div></div>
+  <div class="sketch-panel">
+    <div class="sketch-head"><div><b>02 · SZKIC 2D</b><small>Rysuj profil, a następnie wyciągnij go w bryłę 3D.</small></div><div class="sketch-tools"><button data-tool="rect" class="tool-btn active">▭ Prostokąt</button><button data-tool="circle" class="tool-btn">○ Elipsa</button><button data-tool="polygon" class="tool-btn">△ Wielokąt</button></div></div>
+    <svg id="sketchSvg" viewBox="0 0 600 400" aria-label="Płaszczyzna szkicu">
+      <defs><pattern id="smallGrid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M 20 0 L 0 0 0 20" fill="none" stroke="#1b3c5d" stroke-width="1"/></pattern><pattern id="bigGrid" width="100" height="100" patternUnits="userSpaceOnUse"><rect width="100" height="100" fill="url(#smallGrid)"/><path d="M 100 0 L 0 0 0 100" fill="none" stroke="#315d82" stroke-width="1.2"/></pattern></defs>
+      <rect class="sketch-grid" width="600" height="400" fill="url(#bigGrid)"/><path d="M300 0V400 M0 200H600" stroke="#4b8db9" stroke-width="1" opacity=".65" pointer-events="none"/>
+    </svg>
+    <div class="sketch-actions"><span id="sketchInfo">Narysuj prostokąt, elipsę lub wielokąt.</span><label>Wysokość wyciągnięcia mm <input id="extrudeDepth" type="number" min="1" value="100"></label><button id="finishPolygon">Zamknij wielokąt</button><button id="clearSketch">Wyczyść szkic</button><button id="extrudeButton" class="primary">Wyciągnij bryłę 3D</button></div>
+  </div>
+  <footer><span>KiM CAS & CAD · granatowy interfejs</span><span>Prototyp modelowania i wiązań</span></footer>
+</section>
+</main>
+<script type="module" src="./app.js"></script>
+</body></html>
