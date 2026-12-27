@@ -60,10 +60,11 @@
     </aside>
     <section class="view">
       <div class="toolbar">
-        <div><b>Widok przestrzenny · 3D</b><small>Przeciągnij, aby obracać · kółko myszy: zoom</small></div>
+        <div><b>Widok przestrzenny · 3D</b><small>Chwytaj elementy myszką · kółko: zoom</small></div>
+        <div class="mouse-tools"><button id="modeMove" class="mode-btn">↔ Przesuń</button><button id="modeRotate" class="mode-btn active">↻ Obróć</button></div>
         <span class="legend"><i class="swatch fixed"></i> A · baza <i class="swatch moving"></i> B · ruchomy</span>
       </div>
-      <div id="viewport"><div class="axis-label">Oś Y · zawias</div></div>
+      <div id="viewport"><div class="axis-label">Oś Y · zawias</div><div id="interactionHint" class="interaction-hint">Chwyć element B i przeciągnij, aby obracać go wokół zawiasu.</div></div>
       <footer><span>KiM · granatowy interfejs</span><span>Test 01 · wspólny punkt obrotu</span></footer>
     </section>
   </main>
