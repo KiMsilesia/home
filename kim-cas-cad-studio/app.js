@@ -133,11 +133,6 @@ function setAngle(next, report = true) {
 $('angleSlider').addEventListener('input', e => { playing = false; setAngle(e.target.value); });
 $('play').addEventListener('click', () => { playing = !playing; $('play').textContent = playing ? 'Pauza' : 'Uruchom ruch'; });
 $('reset').addEventListener('click', () => { playing = false; setAngle(0); $('play').textContent = 'Uruchom ruch'; });
-$('anchorToggle').addEventListener('change', e => {
-  // W tym pierwszym teście element A jest bazą układu; przełącznik pokazuje jawnie stan zakotwienia.
-  fixed.material = e.target.checked ? fixedMat : new THREE.MeshStandardMaterial({ color: 0xd08b4c, metalness: .1, roughness: .6 });
-  $('anchorState').textContent = e.target.checked ? 'ZAKOTWIONY' : 'BAZA TESTOWA';
-});
 $('showAxes').addEventListener('change', e => { axes.visible = e.target.checked; anchorMarker.visible = e.target.checked; });
 function resize() {
   const w = host.clientWidth, h = host.clientHeight;
