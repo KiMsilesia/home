@@ -1,5 +1,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import openCascadeFactory from 'opencascade.js/dist/opencascade.full.js';
+import openCascadeWasmUrl from 'opencascade.js/dist/opencascade.full.wasm?url';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const $ = id => document.getElementById(id);
 const host = $('viewport');
@@ -28,6 +31,10 @@ const materials = [
 ];
 const assembly = new THREE.Group(); scene.add(assembly);
 const bodies = [];
+let oc = null;
+const gltfLoader = new GLTFLoader();
+let currentCadUrl = null;
+let featureCount = 0;
 let selected = [];
 let activeJoint = null;
 let dragMode = 'rotate', dragging = false, dragStartX = 0, dragStartAngle = 0;
@@ -228,23 +235,74 @@ function shapeFromElement(el){
   }
   return s;
 }
-$('extrudeButton').addEventListener('click',()=>{
+
+async function exportCadShape(shape) {
+  const doc = new oc.TDocStd_Document(new oc.TCollection_ExtendedString_1());
+  const shapeTool = oc.XCAFDoc_DocumentTool.ShapeTool(doc.Main()).get();
+  shapeTool.SetShape(shapeTool.NewShape(), shape);
+  new oc.BRepMesh_IncrementalMesh_2(shape, 0.2, false, 0.2, false);
+  const writer = new oc.RWGltf_CafWriter(new oc.TCollection_AsciiString_2('./kim-studio-shape.glb'), true);
+  const progress = new oc.Message_ProgressRange_1();
+  const ok = writer.Perform_2(new oc.Handle_TDocStd_Document_2(doc), new oc.TColStd_IndexedDataMapOfStringString_1(), progress);
+  if (ok === false) throw new Error('Eksport GLB z OCCT nie powiódł się.');
+  const bytes = oc.FS.readFile('./kim-studio-shape.glb', { encoding: 'binary' });
+  return URL.createObjectURL(new Blob([bytes.buffer], {type:'model/gltf-binary'}));
+}
+function makeOcctProfile(el, depth) {
+  const pts=[];
+  const kind=el.dataset.kind;
+  if(kind==='rect'){
+    const x=Number(el.getAttribute('x')), y=Number(el.getAttribute('y'));
+    const w=Number(el.getAttribute('width')), h=Number(el.getAttribute('height'));
+    pts.push([x-300,200-y,0],[x+w-300,200-y,0],[x+w-300,200-y-h,0],[x-300,200-y-h,0]);
+  } else if(kind==='polygon'){
+    JSON.parse(el.dataset.points).forEach(p=>pts.push([p.x-300,200-p.y,0]));
+  } else if(kind==='ellipse'){
+    const rx=Number(el.getAttribute('rx')), ry=Number(el.getAttribute('ry'));
+    if(Math.abs(rx-ry)>0.75) throw new Error('Elipsa o różnych promieniach wymaga następnego etapu obsługi krzywych. Użyj koła.');
+    return new oc.BRepPrimAPI_MakeCylinder_2(rx,depth,2*Math.PI).Shape();
+  }
+  if(pts.length<3) throw new Error('Profil musi mieć co najmniej trzy punkty.');
+  const polygon=new oc.BRepBuilderAPI_MakePolygon_1();
+  for(const p of pts) polygon.Add_1(new oc.gp_Pnt_3(p[0],p[1],p[2]));
+  polygon.Close();
+  if(!polygon.IsDone()) throw new Error('Nie udało się zamknąć konturu szkicu.');
+  const faceMaker=new oc.BRepBuilderAPI_MakeFace_15(polygon.Wire(),false);
+  if(!faceMaker.IsDone()) throw new Error('Kontur nie tworzy poprawnej płaskiej powierzchni.');
+  const vec=new oc.gp_Vec_4(0,0,depth);
+  const prism=new oc.BRepPrimAPI_MakePrism_1(faceMaker.Face(),vec,true,true);
+  if(!prism.IsDone()) throw new Error('OCCT nie utworzył bryły z profilu.');
+  return prism.Shape();
+}
+$('extrudeButton').addEventListener('click',async()=>{
   const contours=[...svg.querySelectorAll('.sketch-shape')];
-  if(!contours.length){$('sketchInfo').textContent='Najpierw narysuj prostokąt, koło lub wielokąt.';return;}
+  if(!contours.length){$('sketchInfo').textContent='Najpierw narysuj zamknięty profil 2D.';return;}
+  if(!oc){$('sketchInfo').textContent='Kernel OCCT jeszcze się ładuje.';return;}
   const depth=Math.max(1,Number($('extrudeDepth').value)||100);
-  const group=new THREE.Group();group.position.set(0,0,0);assembly.add(group);
-  contours.forEach((el,i)=>{
-    const geometry=new THREE.ExtrudeGeometry(shapeFromElement(el),{depth,bevelEnabled:false,curveSegments:32});
-    geometry.computeVertexNormals();
-    const mesh=new THREE.Mesh(geometry,materials[(bodies.length)%materials.length]);
-    mesh.name='Bryła '+(bodies.length-1);
-    group.add(mesh);
-    const body={mesh,name:mesh.name,kind:el.dataset.kind,root:null,container:group};
-    bodies.push(body);
-  });
-  const body=bodies[bodies.length-1];selectBody(body);
-  $('bodyList').insertAdjacentHTML('beforeend',`<div class="body-row"><span class="swatch moving"></span>${body.name} · ${depth} mm</div>`);
-  $('sketchInfo').textContent='Utworzono bryłę 3D. Zaznacz dwie bryły, aby przypisać wiązanie.';
+  $('extrudeButton').disabled=true;
+  try {
+    let lastShape=null;
+    for(const el of contours) lastShape=makeOcctProfile(el,depth);
+    const url=await exportCadShape(lastShape);
+    await new Promise((resolve,reject)=>gltfLoader.load(url,gltf=>{
+      const group=new THREE.Group();
+      gltf.scene.traverse(o=>{if(o.isMesh)o.material=new THREE.MeshStandardMaterial({color:0x278ed2,metalness:.22,roughness:.34,side:THREE.DoubleSide});});
+      group.add(gltf.scene); assembly.add(group);
+      const body={mesh:gltf.scene,name:'Bryła '+(++featureCount),kind:'OCCT B-Rep',root:null,container:group,shape:lastShape};
+      bodies.push(body);selectBody(body);
+      $('bodyList').insertAdjacentHTML('beforeend','<div class="body-row"><span class="swatch moving"></span>'+body.name+' · OCCT</div>');
+      const tree=$('featureTree');
+      if(tree.querySelector('.muted')) tree.innerHTML='';
+      const item=document.createElement('li');item.textContent='Szkic '+featureCount+' ('+$('sketchPlane').value+') → Wyciągnięcie '+depth+' mm · B-Rep';tree.appendChild(item);
+      $('sketchInfo').textContent='Utworzono bryłę B-Rep przez Open CASCADE. Three.js służy wyłącznie do prezentacji.';
+      if(currentCadUrl)URL.revokeObjectURL(currentCadUrl);currentCadUrl=url;
+      resolve();
+    },undefined,reject));
+    setStatus('OCCT · BRYŁA UTWORZONA','good','Profil szkicu został zamieniony w geometrię B-Rep, a następnie wyświetlony w widoku 3D.');
+  } catch(err) {
+    console.error(err);$('sketchInfo').textContent='Błąd OCCT: '+(err?.message||err);
+    setStatus('BŁĄD MODELOWANIA OCCT','warning',err?.message||String(err));
+  } finally {$('extrudeButton').disabled=false;}
 });
 
 const constraintLibrary={
@@ -287,3 +345,13 @@ function animate(t){
   orbit.update();renderer.render(scene,camera);
 }
 resize();animate(0);
+(async()=>{
+  try {
+    setStatus('ŁADOWANIE KERNELA OCCT…','warning','Uruchamianie Open CASCADE WebAssembly.');
+    oc=await openCascadeFactory({locateFile:path=>path.endsWith('.wasm')?openCascadeWasmUrl:path});
+    setStatus('KERNEL OCCT GOTOWY','good','Geometria CAD jest liczona przez Open CASCADE. Three.js odpowiada za widok i interakcję.');
+  } catch(e) {
+    console.error(e);setStatus('BŁĄD ŁADOWANIA OCCT','warning',e?.message||String(e));
+    $('sketchInfo').textContent='Nie uruchomiono kernela OCCT: '+(e?.message||e);
+  }
+})();
