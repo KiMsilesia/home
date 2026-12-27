@@ -32,12 +32,11 @@ let selected = [];
 let activeJoint = null;
 let dragMode = 'rotate', dragging = false, dragStartX = 0, dragStartAngle = 0;
 const raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2();
-const hingeRoot = new THREE.Group(); assembly.add(hingeRoot);
 const base = new THREE.Mesh(new THREE.BoxGeometry(210,24,54), materials[0]);
-base.position.set(-135,0,0); base.name='Element A · baza'; hingeRoot.add(base);
+base.position.set(-135,0,0); base.name='Element A · baza'; assembly.add(base);
 const leaf = new THREE.Mesh(new THREE.BoxGeometry(240,24,54), materials[1]);
-leaf.position.set(135,0,0); leaf.name='Element B · ruchomy'; hingeRoot.add(leaf);
-bodies.push({mesh:base,name:'Element A · baza',kind:'przykładowy',root:hingeRoot});
+leaf.position.set(135,0,0); leaf.name='Element B · ruchomy'; const hingeRoot=new THREE.Group(); assembly.add(hingeRoot); hingeRoot.add(leaf);
+bodies.push({mesh:base,name:'Element A · baza',kind:'przykładowy',root:null});
 bodies.push({mesh:leaf,name:'Element B · ruchomy',kind:'przykładowy',root:hingeRoot});
 const pin = new THREE.Mesh(new THREE.CylinderGeometry(11,11,62,32), new THREE.MeshStandardMaterial({color:0xd5e1ed,metalness:.85,roughness:.2}));
 assembly.add(pin);
@@ -129,8 +128,8 @@ renderer.domElement.addEventListener('pointerdown',e=>{
   if(!hit)return;
   const body=bodies.find(b=>b.mesh===hit.object);
   selectBody(body,e.shiftKey);
-  if(dragMode==='rotate' && body.mesh===leaf){
-    dragging=true;dragStartX=e.clientX;dragStartAngle=hingeAngle;
+  if(dragMode==='rotate' && ((activeJoint && body===activeJoint.child) || body.mesh===leaf)){
+    dragging=true;dragStartX=e.clientX;dragStartAngle=activeJoint && body!==bodies[1] ? activeJoint.angle : hingeAngle;
     renderer.domElement.setPointerCapture(e.pointerId);orbit.enabled=false;
   } else if(dragMode==='move' && body && !body.root){
     dragging=true;dragStartX=e.clientX;renderer.domElement.setPointerCapture(e.pointerId);orbit.enabled=false;
@@ -138,7 +137,17 @@ renderer.domElement.addEventListener('pointerdown',e=>{
 });
 renderer.domElement.addEventListener('pointermove',e=>{
   if(!dragging)return;
-  if(dragMode==='rotate') setHingeAngle(dragStartAngle+(e.clientX-dragStartX)*.65);
+  if(dragMode==='rotate') {
+    const next=dragStartAngle+(e.clientX-dragStartX)*.65;
+    if(activeJoint && activeJoint.pivot && selected.includes(activeJoint.child)) {
+      const clamped=THREE.MathUtils.clamp(next,activeJoint.min,activeJoint.max);
+      activeJoint.angle=clamped;
+      if(activeJoint.type==='revolute') activeJoint.pivot.rotation.y=THREE.MathUtils.degToRad(clamped);
+      else if(activeJoint.type==='ball'){activeJoint.pivot.rotation.y=THREE.MathUtils.degToRad(clamped);}
+      else if(activeJoint.type==='slider') activeJoint.pivot.position.x=activeJoint.start.x+clamped;
+      $('jointMotionValue').textContent=clamped.toFixed(1);
+    } else setHingeAngle(next);
+  }
 });
 function endDrag(e){if(!dragging)return;dragging=false;orbit.enabled=true;if(renderer.domElement.hasPointerCapture(e.pointerId))renderer.domElement.releasePointerCapture(e.pointerId);}
 renderer.domElement.addEventListener('pointerup',endDrag);
@@ -240,9 +249,17 @@ const constraintLibrary={
 $('bindButton').addEventListener('click',()=>{
   if(selected.length!==2)return;
   const type=$('constraintType').value,def=constraintLibrary[type];
-  activeJoint={type,parent:selected[0],child:selected[1],min:Number($('jointMin').value),max:Number($('jointMax').value)};
+  const child=selected[1].mesh;
+  const parent=selected[0].mesh;
+  scene.updateMatrixWorld(true);
+  const a=new THREE.Box3().setFromObject(parent).getCenter(new THREE.Vector3());
+  const b=new THREE.Box3().setFromObject(child).getCenter(new THREE.Vector3());
+  const pivotWorld=a.add(b).multiplyScalar(.5);
+  const pivot=new THREE.Group();pivot.position.copy(pivotWorld);assembly.add(pivot);pivot.attach(child);
+  activeJoint={type,parent:selected[0],child:selected[1],pivot,min:Number($('jointMin').value)||-90,max:Number($('jointMax').value)||90,angle:0,start:pivot.position.clone()};
+  selected[1].root=pivot;
   $('jointInfo').textContent=def.label+' · '+def.dof+' stopni swobody. '+def.desc+'.';
-  $('jointInfo').classList.add('visible');
+  $('jointInfo').classList.add('visible');$('jointMotionValue').textContent='0.0';
   setStatus('Zapisano wiązanie: '+def.label+'. To wstępna definicja relacji między bryłami.');
 });
 $('constraintType').addEventListener('change',e=>{
