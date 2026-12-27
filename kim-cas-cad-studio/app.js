@@ -35,6 +35,7 @@ let oc = null;
 const gltfLoader = new GLTFLoader();
 let currentCadUrl = null;
 let featureCount = 0;
+let activeSketchFrame = null;
 let selected = [];
 let activeJoint = null;
 let dragMode = 'rotate', dragging = false, dragStartX = 0, dragStartAngle = 0;
@@ -136,6 +137,13 @@ renderer.domElement.addEventListener('pointerdown',e=>{
   if(!hit)return;
   const body=bodies.find(b=>b.mesh===hit.object);
   selectBody(body,e.shiftKey);
+  const worldNormal=hit.face.normal.clone().transformDirection(hit.object.matrixWorld).normalize();
+  const worldOrigin=hit.point.clone();
+  const reference=Math.abs(worldNormal.z)<0.9?new THREE.Vector3(0,0,1):new THREE.Vector3(1,0,0);
+  const tangentU=new THREE.Vector3().crossVectors(reference,worldNormal).normalize();
+  const tangentV=new THREE.Vector3().crossVectors(worldNormal,tangentU).normalize();
+  activeSketchFrame={origin:worldOrigin,u:tangentU,v:tangentV,n:worldNormal};
+  $('sketchInfo').textContent='Wybrano ścianę. Możesz utworzyć szkic na tej płaszczyźnie.';
   if(dragMode==='rotate' && ((activeJoint && body===activeJoint.child) || body.mesh===leaf)){
     dragging=true;dragStartX=e.clientX;dragStartAngle=activeJoint && body!==bodies[1] ? activeJoint.angle : hingeAngle;
     renderer.domElement.setPointerCapture(e.pointerId);orbit.enabled=false;
@@ -262,21 +270,37 @@ function makeOcctProfile(el, depth) {
     if(Math.abs(rx-ry)>0.75) throw new Error('Elipsa o różnych promieniach wymaga następnego etapu obsługi krzywych. Użyj koła.');
     if($('sketchPlane').value!=='XY') throw new Error('Koło na płaszczyznach XZ/YZ będzie dostępne w kolejnym etapie.');
     const cx=Number(el.getAttribute('cx'))-300, cy=200-Number(el.getAttribute('cy'));
+    const ox=Number($('sketchOffsetX').value)||0, oy=Number($('sketchOffsetY').value)||0, oz=Number($('sketchOffsetZ').value)||0;
+    if($('sketchPlane').value==='FACE'&&activeSketchFrame){
+      const f=activeSketchFrame;
+      const origin=f.origin.clone().addScaledVector(f.u,cx+ox).addScaledVector(f.v,cy+oy).addScaledVector(f.n,oz);
+      const ax=new oc.gp_Ax2_3(new oc.gp_Pnt_3(origin.x,origin.y,origin.z),new oc.gp_Dir_4(f.n.x,f.n.y,f.n.z));
+      return new oc.BRepPrimAPI_MakeCylinder_3(ax,rx,depth).Shape();
+    }
     const cyl=new oc.BRepPrimAPI_MakeCylinder_2(rx,depth,2*Math.PI);
-    const tr=new oc.gp_Trsf_1();tr.SetTranslation_1(new oc.gp_Vec_4(cx+(Number($('sketchOffsetX').value)||0),cy+(Number($('sketchOffsetY').value)||0),Number($('sketchOffsetZ').value)||0));
+    const tr=new oc.gp_Trsf_1();tr.SetTranslation_1(new oc.gp_Vec_4(cx+ox,cy+oy,oz));
     return cyl.Shape().Moved(new oc.TopLoc_Location_2(tr),false);
   }
   if(pts.length<3) throw new Error('Profil musi mieć co najmniej trzy punkty.');
   const polygon=new oc.BRepBuilderAPI_MakePolygon_1();
   const plane=$('sketchPlane').value;
   const ox=Number($('sketchOffsetX').value)||0, oy=Number($('sketchOffsetY').value)||0, oz=Number($('sketchOffsetZ').value)||0;
-  const to3D=([u,v])=>plane==='XY'?[u+ox,v+oy,oz]:plane==='XZ'?[u+ox,oy,v+oz]:[ox,u+oy,v+oz];
+  const to3D=([u,v])=>{
+    if(plane==='FACE'&&activeSketchFrame){
+      const f=activeSketchFrame;
+      const p=f.origin.clone().addScaledVector(f.u,u+ox).addScaledVector(f.v,v+oy).addScaledVector(f.n,oz);
+      return [p.x,p.y,p.z];
+    }
+    return plane==='XY'?[u+ox,v+oy,oz]:plane==='XZ'?[u+ox,oy,v+oz]:[ox,u+oy,v+oz];
+  };
   for(const p of pts){const q=to3D(p);polygon.Add_1(new oc.gp_Pnt_3(q[0],q[1],q[2]));}
   polygon.Close();
   if(!polygon.IsDone()) throw new Error('Nie udało się zamknąć konturu szkicu.');
   const faceMaker=new oc.BRepBuilderAPI_MakeFace_15(polygon.Wire(),false);
   if(!faceMaker.IsDone()) throw new Error('Kontur nie tworzy poprawnej płaskiej powierzchni.');
-  const vec=plane==='XY'?new oc.gp_Vec_4(0,0,depth):plane==='XZ'?new oc.gp_Vec_4(0,-depth,0):new oc.gp_Vec_4(depth,0,0);
+  const vec=plane==='FACE'&&activeSketchFrame
+    ?new oc.gp_Vec_4(activeSketchFrame.n.x*depth,activeSketchFrame.n.y*depth,activeSketchFrame.n.z*depth)
+    :plane==='XY'?new oc.gp_Vec_4(0,0,depth):plane==='XZ'?new oc.gp_Vec_4(0,-depth,0):new oc.gp_Vec_4(depth,0,0);
   const prism=new oc.BRepPrimAPI_MakePrism_1(faceMaker.Face(),vec,true,true);
   if(!prism.IsDone()) throw new Error('OCCT nie utworzył bryły z profilu.');
   return prism.Shape();
@@ -291,6 +315,7 @@ $('extrudeButton').addEventListener('click',async()=>{
     let lastShape=null;
     for(const el of contours) lastShape=makeOcctProfile(el,depth);
     const operation=$('solidOperation').value;
+    featureCount++;
     const target=selected.find(b=>b.shape);
     if(operation!=='new'&&!target) throw new Error('Zaznacz istniejącą bryłę OCCT jako element docelowy operacji.');
     if(operation!=='new') {
@@ -317,14 +342,14 @@ $('extrudeButton').addEventListener('click',async()=>{
         body.mesh=pickMesh||gltf.scene; body.container=group; body.shape=lastShape;
         body.name=body.name+' · '+({cut:'wycięcie',fuse:'suma',common:'część wspólna'}[operation]);
       } else {
-        body={mesh:pickMesh||gltf.scene,name:'Bryła '+(++featureCount),kind:'OCCT B-Rep',root:null,container:group,shape:lastShape};
+        body={mesh:pickMesh||gltf.scene,name:'Bryła '+featureCount,kind:'OCCT B-Rep',root:null,container:group,shape:lastShape};
         bodies.push(body);
         $('bodyList').insertAdjacentHTML('beforeend','<div class="body-row"><span class="swatch moving"></span>'+body.name+' · OCCT</div>');
       }
       selectBody(body);
       const tree=$('featureTree');
       if(tree.querySelector('.muted')) tree.innerHTML='';
-      const item=document.createElement('li');item.textContent='Szkic '+featureCount+' ('+$('sketchPlane').value+') → '+({new:'Nowa bryła',cut:'Wycięcie',fuse:'Połączenie (suma)',common:'Część wspólna'}[operation])+' · '+depth+' mm · OCCT B-Rep';tree.appendChild(item);
+      const item=document.createElement('li');item.textContent='Operacja '+featureCount+': szkic '+' ('+$('sketchPlane').value+') → '+({new:'Nowa bryła',cut:'Wycięcie',fuse:'Połączenie (suma)',common:'Część wspólna'}[operation])+' · '+depth+' mm · OCCT B-Rep';tree.appendChild(item);
       $('sketchInfo').textContent='Utworzono bryłę B-Rep przez Open CASCADE. Three.js służy wyłącznie do prezentacji.';
       if(currentCadUrl)URL.revokeObjectURL(currentCadUrl);currentCadUrl=url;
       resolve();
