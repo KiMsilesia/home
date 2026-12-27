@@ -263,13 +263,14 @@ function makeOcctProfile(el, depth) {
     if($('sketchPlane').value!=='XY') throw new Error('Koło na płaszczyznach XZ/YZ będzie dostępne w kolejnym etapie.');
     const cx=Number(el.getAttribute('cx'))-300, cy=200-Number(el.getAttribute('cy'));
     const cyl=new oc.BRepPrimAPI_MakeCylinder_2(rx,depth,2*Math.PI);
-    const tr=new oc.gp_Trsf_1();tr.SetTranslation_1(new oc.gp_Vec_4(cx,cy,0));
+    const tr=new oc.gp_Trsf_1();tr.SetTranslation_1(new oc.gp_Vec_4(cx+(Number($('sketchOffsetX').value)||0),cy+(Number($('sketchOffsetY').value)||0),Number($('sketchOffsetZ').value)||0));
     return cyl.Shape().Moved(new oc.TopLoc_Location_2(tr),false);
   }
   if(pts.length<3) throw new Error('Profil musi mieć co najmniej trzy punkty.');
   const polygon=new oc.BRepBuilderAPI_MakePolygon_1();
   const plane=$('sketchPlane').value;
-  const to3D=([u,v])=>plane==='XY'?[u,v,0]:plane==='XZ'?[u,0,v]:[0,u,v];
+  const ox=Number($('sketchOffsetX').value)||0, oy=Number($('sketchOffsetY').value)||0, oz=Number($('sketchOffsetZ').value)||0;
+  const to3D=([u,v])=>plane==='XY'?[u+ox,v+oy,oz]:plane==='XZ'?[u+ox,oy,v+oz]:[ox,u+oy,v+oz];
   for(const p of pts){const q=to3D(p);polygon.Add_1(new oc.gp_Pnt_3(q[0],q[1],q[2]));}
   polygon.Close();
   if(!polygon.IsDone()) throw new Error('Nie udało się zamknąć konturu szkicu.');
@@ -289,22 +290,46 @@ $('extrudeButton').addEventListener('click',async()=>{
   try {
     let lastShape=null;
     for(const el of contours) lastShape=makeOcctProfile(el,depth);
+    const operation=$('solidOperation').value;
+    const target=selected.find(b=>b.shape);
+    if(operation!=='new'&&!target) throw new Error('Zaznacz istniejącą bryłę OCCT jako element docelowy operacji.');
+    if(operation!=='new') {
+      const progress=new oc.Message_ProgressRange_1();
+      const boolOp=operation==='cut'
+        ? new oc.BRepAlgoAPI_Cut_3(target.shape,lastShape,progress)
+        : operation==='fuse'
+          ? new oc.BRepAlgoAPI_Fuse_3(target.shape,lastShape,progress)
+          : new oc.BRepAlgoAPI_Common_3(target.shape,lastShape,progress);
+      boolOp.Build(new oc.Message_ProgressRange_1());
+      if(!boolOp.IsDone()) throw new Error('Operacja boolowska OCCT nie została zakończona. Sprawdź przecięcie brył.');
+      lastShape=boolOp.Shape();
+    }
     const url=await exportCadShape(lastShape);
     await new Promise((resolve,reject)=>gltfLoader.load(url,gltf=>{
       const group=new THREE.Group();
       gltf.scene.traverse(o=>{if(o.isMesh)o.material=new THREE.MeshStandardMaterial({color:0x278ed2,metalness:.22,roughness:.34,side:THREE.DoubleSide});});
       group.add(gltf.scene); assembly.add(group);
-      let pickMesh=null;gltf.scene.traverse(o=>{if(o.isMesh&&!pickMesh)pickMesh=o;});\n      const body={mesh:pickMesh||gltf.scene,name:'Bryła '+(++featureCount),kind:'OCCT B-Rep',root:null,container:group,shape:lastShape};
-      bodies.push(body);selectBody(body);
-      $('bodyList').insertAdjacentHTML('beforeend','<div class="body-row"><span class="swatch moving"></span>'+body.name+' · OCCT</div>');
+      let pickMesh=null;gltf.scene.traverse(o=>{if(o.isMesh&&!pickMesh)pickMesh=o;});
+      let body;
+      if(operation!=='new') {
+        body=target;
+        if(body.container) assembly.remove(body.container); else assembly.remove(body.mesh);
+        body.mesh=pickMesh||gltf.scene; body.container=group; body.shape=lastShape;
+        body.name=body.name+' · '+({cut:'wycięcie',fuse:'suma',common:'część wspólna'}[operation]);
+      } else {
+        body={mesh:pickMesh||gltf.scene,name:'Bryła '+(++featureCount),kind:'OCCT B-Rep',root:null,container:group,shape:lastShape};
+        bodies.push(body);
+        $('bodyList').insertAdjacentHTML('beforeend','<div class="body-row"><span class="swatch moving"></span>'+body.name+' · OCCT</div>');
+      }
+      selectBody(body);
       const tree=$('featureTree');
       if(tree.querySelector('.muted')) tree.innerHTML='';
-      const item=document.createElement('li');item.textContent='Szkic '+featureCount+' ('+$('sketchPlane').value+') → Wyciągnięcie '+depth+' mm · B-Rep';tree.appendChild(item);
+      const item=document.createElement('li');item.textContent='Szkic '+featureCount+' ('+$('sketchPlane').value+') → '+({new:'Nowa bryła',cut:'Wycięcie',fuse:'Połączenie (suma)',common:'Część wspólna'}[operation])+' · '+depth+' mm · OCCT B-Rep';tree.appendChild(item);
       $('sketchInfo').textContent='Utworzono bryłę B-Rep przez Open CASCADE. Three.js służy wyłącznie do prezentacji.';
       if(currentCadUrl)URL.revokeObjectURL(currentCadUrl);currentCadUrl=url;
       resolve();
     },undefined,reject));
-    setStatus('OCCT · BRYŁA UTWORZONA','good','Profil szkicu został zamieniony w geometrię B-Rep, a następnie wyświetlony w widoku 3D.');
+    setStatus('OCCT · OPERACJA ZAKOŃCZONA');
   } catch(err) {
     console.error(err);$('sketchInfo').textContent='Błąd OCCT: '+(err?.message||err);
     setStatus('BŁĄD MODELOWANIA OCCT','warning',err?.message||String(err));
