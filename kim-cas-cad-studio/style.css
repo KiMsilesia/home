@@ -26,3 +26,9 @@ button{cursor:pointer;border:1px solid #315579;background:#102b4a;color:#cde4fb;
 .sketch-actions{display:flex;align-items:end;gap:7px;flex-wrap:wrap;margin-top:8px}.sketch-actions span{font-size:9px;color:#91b8dc;flex:1;min-width:160px}.sketch-actions label{display:grid;gap:3px;font-size:9px;color:#9eb8d3;width:130px}.sketch-actions button{white-space:nowrap}
 footer{height:28px;flex:none;border-top:1px solid #183858;display:flex;justify-content:space-between;align-items:center;padding:0 13px;color:#91a9c5;font-size:9px}
 @media(max-width:900px){main{grid-template-columns:1fr;height:auto;min-height:0}.panel{order:2}.workspace{order:1}.engine{font-size:8px}.brand small{display:none}#viewport{height:52vh}.toolbar{padding:0 9px}.legend{display:none}.sketch-head{align-items:flex-start;flex-direction:column}.sketch-tools{flex-wrap:wrap}.sketch-actions{align-items:stretch}.sketch-actions span{flex-basis:100%}}
+
+.feature-history{margin:10px 0 0;padding:10px 12px;border:1px solid #244767;border-radius:7px;background:#07182c;color:#b9d4ed;font-size:10px}
+.feature-history>b{letter-spacing:.13em;color:#91b8dc;font-size:9px}
+.feature-history ol{margin:7px 0 0;padding-left:22px;display:grid;gap:5px}
+.feature-history li{padding:3px 0;color:#d4e7f8}
+.sketch-actions select{background:#07182c;color:#eaf3ff;border:1px solid #315579;border-radius:5px;padding:7px;font:inherit}
