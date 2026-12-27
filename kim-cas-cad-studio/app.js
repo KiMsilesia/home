@@ -101,9 +101,10 @@ $('angleSlider').addEventListener('input',e=>{playing=false;setHingeAngle(e.targ
 $('play').addEventListener('click',()=>{playing=!playing;$('play').textContent=playing?'Pauza':'Uruchom ruch';});
 $('reset').addEventListener('click',()=>{playing=false;$('play').textContent='Uruchom ruch';setHingeAngle(0);});
 $('limitsApply').addEventListener('click',()=>{
-  minAngle=THREE.MathUtils.clamp(Number($('minAngle').value)||-90,-180,0);
-  maxAngle=THREE.MathUtils.clamp(Number($('maxAngle').value)||90,0,180);
+  minAngle=THREE.MathUtils.clamp(Number($('minAngle').value),-180,0);
+  maxAngle=THREE.MathUtils.clamp(Number($('maxAngle').value),0,180);
   if(minAngle>=maxAngle){setStatus('Zakres jest nieprawidłowy: minimum musi być mniejsze od maksimum.',true);return;}
+   $('angleSlider').min=minAngle; $('angleSlider').max=maxAngle;
   setHingeAngle(THREE.MathUtils.clamp(hingeAngle,minAngle,maxAngle));
   $('rangeText').textContent=minAngle+'° do '+maxAngle+'°';
 });
