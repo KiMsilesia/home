@@ -32,3 +32,6 @@ footer{height:28px;flex:none;border-top:1px solid #183858;display:flex;justify-c
 .feature-history ol{margin:7px 0 0;padding-left:22px;display:grid;gap:5px}
 .feature-history li{padding:3px 0;color:#d4e7f8}
 .sketch-actions select{background:#07182c;color:#eaf3ff;border:1px solid #315579;border-radius:5px;padding:7px;font:inherit}
+
+.sketch-actions label{width:105px}
+.sketch-actions label:has(#solidOperation){width:145px}
