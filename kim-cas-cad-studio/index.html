@@ -1,19 +1,72 @@
 <!doctype html>
-<html lang="pl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#071a33"><title>KiM CAS &CAD Studio</title><link rel="stylesheet" href="./style.css"></head>
-<body><header><a class="brand" href="./"><b>KiM</b> CAS <i>&</i> CAD <small>STUDIO 0.1</small></a><div class="top-actions"><span id="engineState">SILNIK SCENY GOTOWY</span><button id="importBtn">Import Blender / GLB</button><input id="fileInput" type="file" accept=".glb,.gltf" hidden></div></header>
-<main><aside class="panel"><div class="eyebrow">PROJEKT · SZAFKA TESTOWA</div><h1>CAD 2D / 3D</h1><p class="muted">Scena parametryczna · jednostki mm</p>
-<div class="tabs"><button class="active" data-view="3d">3D</button><button data-view="2d">RZUT 2D</button></div>
-<h2>ELEMENTY</h2><div class="object-list"><label><input type="checkbox" id="showCabinet" checked> Korpus szafki</label><label><input type="checkbox" id="showDoor" checked> Front / drzwi</label><label><input type="checkbox" id="showHardware" checked> Zawiasy i mocowania</label><label><input type="checkbox" id="showObstacle" checked> Przeszkoda w pomieszczeniu</label></div>
-<h2>PARAMETRY FRONTU</h2><label>Szerokość <input id="doorW" type="number" value="596"> mm</label><label>Wysokość <input id="doorH" type="number" value="713"> mm</label><label>Grubość <input id="doorT" type="number" value="18"> mm</label><label>Kąt otwarcia <input id="openAngle" type="number" min="0" max="120" value="110"> °</label>
-<h2>ZAWIASY</h2><label>Liczba zawiasów <select id="hingeCount"><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label><label>Odsunięcie od góry/dół <input id="hingeOffset" type="number" value="100"> mm</label><label>Średnica puszki <input id="cupDia" type="number" value="35"> mm</label><button class="primary" id="generate">Generuj mocowania</button>
-<h2>WIĄZANIA MECHANICZNE · JOINTS</h2>
-<p class="hint">Połącz dwa komponenty wspólnym układem współrzędnych. Oś lokalna Z ramki wiązania wyznacza oś ruchu.</p>
-<label>Komponent bazowy <select id="jointParent"><option value="cabinet">Korpus</option><option value="obstacle">Przeszkoda</option></select></label>
-<label>Komponent ruchomy <select id="jointChild"><option value="doorPivot">Front / drzwi</option><option value="hardware">Mocowania</option><option value="imported">Import Blender</option></select></label>
-<label>Typ wiązania <select id="jointType"><option value="revolute">Obrotowe (Revolute)</option><option value="slider">Przesuwne (Slider)</option><option value="fixed">Sztywne (Fixed)</option><option value="cylindrical">Wal-cowo-obrotowe</option></select></label>
-<label>Oś <select id="jointAxis"><option value="y">Y · pionowa</option><option value="x">X</option><option value="z">Z</option></select></label>
-<label>Położenie X <input id="jointX" type="number" value="-300"> mm</label><label>Położenie Y <input id="jointY" type="number" value="0"> mm</label><label>Położenie Z <input id="jointZ" type="number" value="14"> mm</label>
-<label>Min. ruchu <input id="jointMin" type="number" value="0"></label><label>Maks. ruchu <input id="jointMax" type="number" value="110"></label>
-<button class="primary" id="createJoint">Utwórz wiązanie</button><label>Napęd / pozycja <input id="jointDrive" type="range" min="0" max="110" value="0" step="1"></label><div id="jointReadout" class="result">Brak aktywnego wiązania.</div><div id="jointList" class="object-list"></div>\n<h2>ANALIZA RUCHU</h2><button class="primary" id="check">Sprawdź kolizje 0–kąt</button><button class="secondary" id="animate">Animuj otwieranie</button><div id="collisionResult" class="result">Nie wykonano analizy kolizji.</div>
-<h2>SCENA / IMPORT</h2><p class="hint">Importuj GLB/GLTF wyeksportowany z Blendera. Model zostanie dodany jako przeszkoda testowa do analizy z frontem.</p><button class="secondary" id="reset">Przywróć scenę demo</button></aside>
-<section class="view"><div class="toolbar"><div><b id="viewTitle">Widok przestrzenny</b><small>Przeciągnij, aby obracać · kółko: zoom · kliknij 2D/3D</small></div><div><button id="fit">Dopasuj</button><button id="explode">Rozsuń elementy</button></div></div><div id="viewport"><div class="axis">X → &nbsp; Y ↑ &nbsp; Z ↗</div></div><footer><span>KiM · granatowy interfejs</span><span id="status">Gotowy · scena demonstracyjna</span></footer></section></main><script type="module" src="./app.js"></script></body></html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#071a33">
+  <title>KiM CAS & CAD · Test zawiasu</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header>
+    <a class="brand" href="./"><b>KiM</b> CAS <i>&</i> CAD <small>TEST MECHANIKI 0.2</small></a>
+    <span class="engine">TEST KINEMATYKI · 2 BRYŁY</span>
+  </header>
+  <main>
+    <aside class="panel">
+      <div class="eyebrow">PODSTAWOWY TEST POŁĄCZENIA</div>
+      <h1>Zawias · jeden punkt styku</h1>
+      <p class="muted">Dwa sztywne elementy połączone wspólną osią obrotu. Bez szafki i bez dodatkowych mechanizmów.</p>
+
+      <section>
+        <h2>ELEMENT A · BAZA</h2>
+        <div class="part"><span class="swatch fixed"></span><div><b>Element A</b><small>Nieruchomy · zakotwiony</small></div><strong id="anchorState">ZAKOTWIONY</strong></div>
+        <p class="hint">Element A jest bazą układu współrzędnych. Nie przemieszcza się podczas testu.</p>
+      </section>
+
+      <section>
+        <h2>ELEMENT B · RUCHOMY</h2>
+        <div class="part"><span class="swatch moving"></span><div><b>Element B</b><small>Obrót względem elementu A</small></div></div>
+        <label class="range-label">Kąt obrotu <output id="angleValue">0.0°</output></label>
+        <input id="angleSlider" type="range" min="0" max="180" value="0" step="0.5">
+        <div class="limits"><span>0°</span><span>180°</span></div>
+        <div class="actions"><button id="play" class="primary">Uruchom ruch</button><button id="reset" class="secondary">Powrót do 0°</button></div>
+      </section>
+
+      <section>
+        <h2>WIĄZANIE ZAWIASOWE</h2>
+        <div class="joint-card">
+          <div class="joint-icon">↻</div>
+          <div><b>Revolute · obrotowe</b><small>1 stopień swobody</small></div>
+        </div>
+        <ul class="facts">
+          <li><span>Punkt styku</span><b>X 0 · Y 0 · Z 0 mm</b></li>
+          <li><span>Oś obrotu</span><b>Y · pionowa</b></li>
+          <li><span>Przesunięcie w punkcie</span><b>0 mm</b></li>
+          <li><span>Zakres testu</span><b>0–180°</b></li>
+        </ul>
+        <p class="hint">Punkt połączenia pozostaje wspólny dla obu elementów. Ruch B odbywa się wyłącznie wokół osi zawiasu.</p>
+      </section>
+
+      <section>
+        <h2>KONTROLA KOLIZJI</h2>
+        <div id="status" class="status good">Ruch dozwolony · punkt zawiasu pozostaje nieruchomy.</div>
+        <p class="hint">Przy każdym kroku ruchu sprawdzane jest rzeczywiste nakładanie się dwóch obróconych prostopadłościanów (test SAT dla brył OBB). Przy wykryciu kolizji ruch zostaje zatrzymany przed przeniknięciem brył.</p>
+      </section>
+      <section class="footnote">
+        <label class="check"><input id="showAxes" type="checkbox" checked> Pokaż osie i punkt zawiasu</label>
+        <small>Prototyp funkcjonalny: połączenie obrotowe + zakotwienie + ograniczenie ruchem kolizyjnym. To nie jest jeszcze pełny solver CAD.</small>
+      </section>
+    </aside>
+    <section class="view">
+      <div class="toolbar">
+        <div><b>Widok przestrzenny · 3D</b><small>Przeciągnij, aby obracać · kółko myszy: zoom</small></div>
+        <span class="legend"><i class="swatch fixed"></i> A · baza <i class="swatch moving"></i> B · ruchomy</span>
+      </div>
+      <div id="viewport"><div class="axis-label">Oś Y · zawias</div></div>
+      <footer><span>KiM · granatowy interfejs</span><span>Test 01 · wspólny punkt obrotu</span></footer>
+    </section>
+  </main>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
