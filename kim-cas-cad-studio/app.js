@@ -254,29 +254,35 @@ function makeOcctProfile(el, depth) {
   if(kind==='rect'){
     const x=Number(el.getAttribute('x')), y=Number(el.getAttribute('y'));
     const w=Number(el.getAttribute('width')), h=Number(el.getAttribute('height'));
-    pts.push([x-300,200-y,0],[x+w-300,200-y,0],[x+w-300,200-y-h,0],[x-300,200-y-h,0]);
+    pts.push([x-300,200-y],[x+w-300,200-y],[x+w-300,200-y-h],[x-300,200-y-h]);
   } else if(kind==='polygon'){
-    JSON.parse(el.dataset.points).forEach(p=>pts.push([p.x-300,200-p.y,0]));
+    JSON.parse(el.dataset.points).forEach(p=>pts.push([p.x-300,200-p.y]));
   } else if(kind==='ellipse'){
     const rx=Number(el.getAttribute('rx')), ry=Number(el.getAttribute('ry'));
     if(Math.abs(rx-ry)>0.75) throw new Error('Elipsa o różnych promieniach wymaga następnego etapu obsługi krzywych. Użyj koła.');
-    return new oc.BRepPrimAPI_MakeCylinder_2(rx,depth,2*Math.PI).Shape();
+    if($('sketchPlane').value!=='XY') throw new Error('Koło na płaszczyznach XZ/YZ będzie dostępne w kolejnym etapie.');
+    const cx=Number(el.getAttribute('cx'))-300, cy=200-Number(el.getAttribute('cy'));
+    const cyl=new oc.BRepPrimAPI_MakeCylinder_2(rx,depth,2*Math.PI);
+    const tr=new oc.gp_Trsf_1();tr.SetTranslation_1(new oc.gp_Vec_4(cx,cy,0));
+    return cyl.Shape().Moved(new oc.TopLoc_Location_2(tr),false);
   }
   if(pts.length<3) throw new Error('Profil musi mieć co najmniej trzy punkty.');
   const polygon=new oc.BRepBuilderAPI_MakePolygon_1();
-  for(const p of pts) polygon.Add_1(new oc.gp_Pnt_3(p[0],p[1],p[2]));
+  const plane=$('sketchPlane').value;
+  const to3D=([u,v])=>plane==='XY'?[u,v,0]:plane==='XZ'?[u,0,v]:[0,u,v];
+  for(const p of pts){const q=to3D(p);polygon.Add_1(new oc.gp_Pnt_3(q[0],q[1],q[2]));}
   polygon.Close();
   if(!polygon.IsDone()) throw new Error('Nie udało się zamknąć konturu szkicu.');
   const faceMaker=new oc.BRepBuilderAPI_MakeFace_15(polygon.Wire(),false);
   if(!faceMaker.IsDone()) throw new Error('Kontur nie tworzy poprawnej płaskiej powierzchni.');
-  const vec=new oc.gp_Vec_4(0,0,depth);
+  const vec=plane==='XY'?new oc.gp_Vec_4(0,0,depth):plane==='XZ'?new oc.gp_Vec_4(0,-depth,0):new oc.gp_Vec_4(depth,0,0);
   const prism=new oc.BRepPrimAPI_MakePrism_1(faceMaker.Face(),vec,true,true);
   if(!prism.IsDone()) throw new Error('OCCT nie utworzył bryły z profilu.');
   return prism.Shape();
 }
 $('extrudeButton').addEventListener('click',async()=>{
   const contours=[...svg.querySelectorAll('.sketch-shape')];
-  if(!contours.length){$('sketchInfo').textContent='Najpierw narysuj zamknięty profil 2D.';return;}
+  if(contours.length!==1){$('sketchInfo').textContent='Na tym etapie wyciągaj jeden zamknięty profil naraz. Wybierz lub usuń pozostałe kontury.';return;}
   if(!oc){$('sketchInfo').textContent='Kernel OCCT jeszcze się ładuje.';return;}
   const depth=Math.max(1,Number($('extrudeDepth').value)||100);
   $('extrudeButton').disabled=true;
@@ -288,7 +294,7 @@ $('extrudeButton').addEventListener('click',async()=>{
       const group=new THREE.Group();
       gltf.scene.traverse(o=>{if(o.isMesh)o.material=new THREE.MeshStandardMaterial({color:0x278ed2,metalness:.22,roughness:.34,side:THREE.DoubleSide});});
       group.add(gltf.scene); assembly.add(group);
-      const body={mesh:gltf.scene,name:'Bryła '+(++featureCount),kind:'OCCT B-Rep',root:null,container:group,shape:lastShape};
+      let pickMesh=null;gltf.scene.traverse(o=>{if(o.isMesh&&!pickMesh)pickMesh=o;});\n      const body={mesh:pickMesh||gltf.scene,name:'Bryła '+(++featureCount),kind:'OCCT B-Rep',root:null,container:group,shape:lastShape};
       bodies.push(body);selectBody(body);
       $('bodyList').insertAdjacentHTML('beforeend','<div class="body-row"><span class="swatch moving"></span>'+body.name+' · OCCT</div>');
       const tree=$('featureTree');
