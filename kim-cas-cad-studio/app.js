@@ -25,14 +25,16 @@ scene.add(grid);
 const fixedMat = new THREE.MeshStandardMaterial({ color: 0x4789bd, metalness: .25, roughness: .4 });
 const movingMat = new THREE.MeshStandardMaterial({ color: 0x43b9a2, metalness: .2, roughness: .38 });
 const pinMat = new THREE.MeshStandardMaterial({ color: 0xd5e1ed, metalness: .85, roughness: .2 });
+const assembly = new THREE.Group();
+scene.add(assembly);
 const fixed = new THREE.Mesh(new THREE.BoxGeometry(210, 24, 54), fixedMat);
 fixed.position.set(-135, 0, 0);
 fixed.name = 'Element A · zakotwiony';
-scene.add(fixed);
+assembly.add(fixed);
 
 const hinge = new THREE.Group();
 hinge.position.set(0, 0, 0);
-scene.add(hinge);
+assembly.add(hinge);
 const moving = new THREE.Mesh(new THREE.BoxGeometry(240, 24, 54), movingMat);
 moving.position.set(135, 0, 0);
 moving.name = 'Element B · ruchomy';
@@ -40,24 +42,24 @@ hinge.add(moving);
 
 const pin = new THREE.Mesh(new THREE.CylinderGeometry(11, 11, 62, 32), pinMat);
 pin.position.set(0, 0, 0);
-scene.add(pin);
+assembly.add(pin);
 const capTop = new THREE.Mesh(new THREE.CylinderGeometry(14, 14, 5, 32), pinMat);
 capTop.position.y = 33.5;
-scene.add(capTop);
+assembly.add(capTop);
 const capBottom = capTop.clone();
 capBottom.position.y = -33.5;
-scene.add(capBottom);
+assembly.add(capBottom);
 
 const anchorMarker = new THREE.Mesh(
   new THREE.SphereGeometry(5, 20, 12),
   new THREE.MeshBasicMaterial({ color: 0xffc857 })
 );
 anchorMarker.position.set(0, 0, 0);
-scene.add(anchorMarker);
+assembly.add(anchorMarker);
 
 const axes = new THREE.AxesHelper(90);
 axes.position.set(0, 28, 0);
-scene.add(axes);
+assembly.add(axes);
 
 const EPS = 0.015;
 function obbIntersects(a, b) {
@@ -101,6 +103,78 @@ function obbIntersects(a, b) {
 
 let angle = 0;
 let playing = false;
+let dragMode = 'rotate';
+let dragging = false;
+let dragStartX = 0;
+let dragStartAngle = 0;
+let dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+let dragOffset = new THREE.Vector3();
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+const selectable = [fixed, moving];
+function setMode(mode) {
+  dragMode = mode;
+  $('modeMove').classList.toggle('active', mode === 'move');
+  $('modeRotate').classList.toggle('active', mode === 'rotate');
+  $('interactionHint').textContent = mode === 'move'
+    ? 'Chwyć dowolny element i przeciągnij, aby przesunąć cały połączony układ.'
+    : 'Chwyć element B i przeciągnij w lewo lub w prawo, aby obracać go wokół zawiasu.';
+}
+$('modeMove').addEventListener('click', () => setMode('move'));
+$('modeRotate').addEventListener('click', () => setMode('rotate'));
+function updatePointer(event) {
+  const rect = renderer.domElement.getBoundingClientRect();
+  pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+  pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+}
+renderer.domElement.addEventListener('pointerdown', event => {
+  if (event.button !== 0) return;
+  updatePointer(event);
+  const hits = raycaster.intersectObjects(selectable, false);
+  if (!hits.length) return;
+  const picked = hits[0].object;
+  dragging = true;
+  renderer.domElement.setPointerCapture(event.pointerId);
+  orbit.enabled = false;
+  renderer.domElement.style.cursor = 'grabbing';
+  dragStartX = event.clientX;
+  dragStartAngle = angle;
+  if (dragMode === 'move') {
+    const hit = new THREE.Vector3();
+    raycaster.ray.intersectPlane(dragPlane, hit);
+    dragOffset.copy(assembly.position).sub(hit);
+  } else if (picked === fixed) {
+    dragging = false;
+    orbit.enabled = true;
+    renderer.domElement.releasePointerCapture(event.pointerId);
+  }
+});
+renderer.domElement.addEventListener('pointermove', event => {
+  if (!dragging) return;
+  if (dragMode === 'rotate') {
+    setAngle(dragStartAngle + (event.clientX - dragStartX) * 0.65);
+  } else {
+    updatePointer(event);
+    const hit = new THREE.Vector3();
+    if (raycaster.ray.intersectPlane(dragPlane, hit)) {
+      assembly.position.copy(hit.add(dragOffset));
+    }
+  }
+});
+function stopDrag(event) {
+  if (!dragging) return;
+  dragging = false;
+  orbit.enabled = true;
+  renderer.domElement.style.cursor = 'grab';
+  if (event && renderer.domElement.hasPointerCapture(event.pointerId)) {
+    renderer.domElement.releasePointerCapture(event.pointerId);
+  }
+}
+renderer.domElement.addEventListener('pointerup', stopDrag);
+renderer.domElement.addEventListener('pointercancel', stopDrag);
+renderer.domElement.style.cursor = 'grab';
+setMode('rotate');
 let lastFrame = 0;
 function setAngle(next, report = true) {
   const target = THREE.MathUtils.clamp(Number(next) || 0, 0, 180);
