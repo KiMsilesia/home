@@ -2,84 +2,54 @@
 <html lang="pl">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#071a33">
-<title>KiM CAS & CAD Studio</title><link rel="stylesheet" href="./style.css">
+<title>KiM STUDIO</title><link rel="stylesheet" href="./style.css">
 </head>
 <body>
-<header><a class="brand" href="./"><b>KiM</b> CAS <i>&</i> CAD <small>STUDIO · PROTOTYP</small></a><div class="build-stamp" id="buildStamp"><strong>BETA 0.3.0</strong><span>POPRAWKA 001 · BUILD 2026-12-28</span></div><div class="kernel-indicator"><span id="kernelBadge" class="kernel-badge loading">OCCT · INICJALIZACJA</span><small id="kernelDetail">Uruchamianie silnika geometrii…</small><button id="retryKernel" type="button" hidden>Ponów</button></div></header>
+<header><a class="brand" href="./"><b>KiM</b> STUDIO <small>PROJEKTOWANIE 2D · FUNDAMENT CAD</small></a><div class="build-stamp"><strong>BETA 0.4.0</strong><span>POPRAWKA 002 · BUILD 2026-12-28</span></div><div class="header-status" id="status">Gotowy · jednostki mm</div></header>
 <main>
-<aside class="panel">
-  <div class="eyebrow">01 · MECHANIKA</div><h1>Połączenia i ruch</h1>
-  <p class="muted">Testowy zawias działa w obie strony. Zaznacz dwie bryły, aby przypisać im wiązanie z biblioteki.</p>
-  <section>
-    <h2>ZAWIAS TESTOWY</h2>
-    <label class="range-label">Wychylenie <output id="angleValue">0.0°</output></label>
-    <input id="angleSlider" type="range" min="-90" max="90" value="0" step="0.5">
-    <div class="limits"><span>−90°</span><span>+90°</span></div>
-    <div class="actions"><button id="play" class="primary">Uruchom ruch</button><button id="reset" class="secondary">Wyzeruj</button></div>
-    <div class="limit-edit"><label>Lewy opór ° <input id="minAngle" type="number" value="-90"></label><label>Prawy opór ° <input id="maxAngle" type="number" value="90"></label><button id="limitsApply">Ustaw opory</button></div>
-    <small id="rangeText" class="subtle">−90° do +90°</small>
-  </section>
-  <section><h2>STATUS KOLIZJI</h2><div id="status" class="status good">Ruch dozwolony · zawias zachowuje punkt obrotu.</div><p class="hint">W teście dwóch elementów kontrolowane jest przenikanie brył. Przy kontakcie ruch zatrzymuje się na oporze.</p></section>
-  <section>
-    <h2>BAZA WIĄZAŃ</h2>
-    <p class="hint">Wybierz dokładnie dwie bryły w widoku 3D (Shift + klik dodaje do zaznaczenia), a następnie przypisz rodzaj połączenia.</p>
-    <div id="selectionInfo" class="selection-info">Nie wybrano elementu</div>
-    <label class="field-label">Rodzaj wiązania
-      <select id="constraintType">
-        <option value="revolute">Zawias / obrót</option><option value="fixed">Sztywne połączenie</option><option value="slider">Prowadnica / przesuw</option><option value="cylindrical">Obrót + przesuw</option><option value="ball">Przegub kulowy</option>
-      </select>
-    </label>
-    <div id="jointLimits" class="limit-edit"><label>Min. ° <input id="jointMin" type="number" value="-90"></label><label>Max. ° <input id="jointMax" type="number" value="90"></label></div>
-    <button id="bindButton" class="primary full" disabled>Przypisz wiązanie do brył</button>
-    <div id="jointInfo" class="joint-info">Wybierz dwie bryły i typ wiązania.</div>
-    <div class="motion-readout">Ruch połączonego elementu: <b id="jointMotionValue">0.0</b></div>
-  </section>
-  <section><h2>ELEMENTY SCENY</h2><div id="bodyList"><div class="body-row"><span class="swatch fixed"></span>Element A · baza</div><div class="body-row"><span class="swatch moving"></span>Element B · ruchomy</div></div></section>
-  <section class="footnote"><label class="check"><input id="showAxes" type="checkbox" checked> Pokaż osie i punkt zawiasu</label><small>Prototyp rozwijany etapami. Wiązania i modelowanie brył są podstawą do dalszego solvera mechanicznego.</small></section>
+<aside class="left-panel">
+ <div class="panel-title">NARZĘDZIA RYSUNKOWE</div>
+ <div class="tool-grid">
+  <button class="tool active" data-tool="select">↖ Zaznacz</button><button class="tool" data-tool="line">╱ Linia</button>
+  <button class="tool" data-tool="rect">▭ Prostokąt</button><button class="tool" data-tool="circle">○ Okrąg</button>
+  <button class="tool" data-tool="arc">⌒ Łuk</button><button class="tool" data-tool="curve">∿ Krzywa</button>
+  <button class="tool" data-tool="polyline">⌁ Polilinia</button><button class="tool" data-tool="dimension">↔ Wymiar</button>
+ </div>
+ <div class="panel-title">EDYCJA</div>
+ <div class="command-list">
+  <button id="copy">Kopiuj <kbd>Ctrl+C</kbd></button><button id="paste">Wklej <kbd>Ctrl+V</kbd></button>
+  <button id="duplicate">Duplikuj</button><button id="delete">Usuń <kbd>Del</kbd></button>
+  <button id="group">Grupuj</button><button id="ungroup">Rozgrupuj</button>
+  <button id="closePath">Zamknij obwód</button><button id="mirror">Odbij lustrzanie</button>
+ </div>
+ <div class="panel-title">PRZYCIĄGANIE</div>
+ <label class="toggle"><input id="snapGrid" type="checkbox" checked> Siatka</label>
+ <label class="toggle"><input id="snapPoints" type="checkbox" checked> Punkty i końce</label>
+ <label class="toggle"><input id="showGrid" type="checkbox" checked> Pokaż siatkę</label>
+ <div class="panel-title">DOKUMENT</div>
+ <div class="command-list"><button id="undo">Cofnij <kbd>Ctrl+Z</kbd></button><button id="redo">Ponów <kbd>Ctrl+Y</kbd></button><button id="save">Zapisz projekt</button><button id="open">Otwórz projekt</button><input id="file" type="file" accept=".json,application/json" hidden></div>
+ <p class="footnote">KiM STUDIO · edytor szkicu 2D. Geometria jest zapisywana jako edytowalne obiekty, a nie obraz.</p>
 </aside>
 <section class="workspace">
-  <div class="toolbar"><div><b>Widok 3D</b><small>Przeciągnij element · kółko myszy: zoom</small></div><div class="mouse-tools"><button id="modeMove" class="mode-btn">↔ Przesuń</button><button id="modeRotate" class="mode-btn active">↻ Obróć</button></div><span class="legend"><i class="swatch fixed"></i> A <i class="swatch moving"></i> B</span></div>
-  <div id="viewport"><div class="axis-label">Osie XYZ · widok przestrzenny</div><div id="interactionHint" class="interaction-hint">Chwyć element B i przeciągnij w lewo lub prawo.</div></div>
-  <div class="sketch-panel">
-    <div class="sketch-head"><div><b>02 · SZKIC 2D → BRYŁA 3D</b><small>Profil szkicu jest wejściem do operacji kernela Open CASCADE.</small></div><div class="sketch-tools"><button data-tool="rect" class="tool-btn active">▭ Prostokąt</button><button data-tool="circle" class="tool-btn">○ Elipsa</button><button data-tool="polygon" class="tool-btn">△ Wielokąt</button></div></div>
-    <svg id="sketchSvg" viewBox="0 0 600 400" aria-label="Płaszczyzna szkicu">
-      <defs><pattern id="smallGrid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M 20 0 L 0 0 0 20" fill="none" stroke="#1b3c5d" stroke-width="1"/></pattern><pattern id="bigGrid" width="100" height="100" patternUnits="userSpaceOnUse"><rect width="100" height="100" fill="url(#smallGrid)"/><path d="M 100 0 L 0 0 0 100" fill="none" stroke="#315d82" stroke-width="1.2"/></pattern></defs>
-      <rect class="sketch-grid" width="600" height="400" fill="url(#bigGrid)"/><path d="M300 0V400 M0 200H600" stroke="#4b8db9" stroke-width="1" opacity=".65" pointer-events="none"/>
-    </svg>
-    <div class="sketch-actions"><label>Płaszczyzna <select id="sketchPlane"><option value="XY">XY</option><option value="XZ">XZ</option><option value="YZ">YZ</option><option value="FACE">Ściana zaznaczonej bryły</option></select></label><span id="sketchInfo">Narysuj prostokąt, elipsę lub wielokąt.</span><label>Wysokość mm <input id="extrudeDepth" type="number" min="1" value="100"></label>
-      <label>Operacja <select id="solidOperation"><option value="new">Nowa bryła</option><option value="cut">Wytnij z zaznaczonej</option><option value="fuse">Połącz z zaznaczoną</option><option value="common">Część wspólna</option></select></label>
-      <label>Przesunięcie X <input id="sketchOffsetX" type="number" value="0"></label><label>Y <input id="sketchOffsetY" type="number" value="0"></label><label>Z <input id="sketchOffsetZ" type="number" value="0"></label><button id="finishPolygon">Zamknij wielokąt</button><button id="clearSketch">Wyczyść szkic</button><button id="extrudeButton" class="primary">Wyciągnij bryłę 3D</button></div>
-    <div class="document-bar"><div><b id="documentName">NOWY PROJEKT · KiM</b><small id="documentState">Dokument parametryczny · mm</small></div><div class="document-actions"><button id="saveProject">Zapisz projekt JSON</button><button id="loadProject">Otwórz projekt JSON</button><input id="projectFile" type="file" accept=".json,application/json" hidden></div></div>\n    <div class="feature-history"><b>HISTORIA OPERACJI</b><ol id="featureTree"><li class="muted">Szkic 2D — oczekuje na profil</li></ol></div>
-  </div>
-  <footer><span>KiM CAS & CAD · granatowy interfejs</span><span>Prototyp modelowania i wiązań</span></footer>
+ <div class="toolbar"><div class="view-label"><b>PRZESTRZEŃ ROBOCZA</b><span id="toolHint">Zaznacz obiekt lub wybierz narzędzie rysowania.</span></div><div class="toolbar-actions"><label>Skala <select id="zoom"><option value="0.75">75%</option><option value="1" selected>100%</option><option value="1.25">125%</option><option value="1.5">150%</option></select></label><button id="fit">Dopasuj</button><button id="finishPolyline" hidden>Zakończ linię</button></div></div>
+ <div class="canvas-wrap"><svg id="drawing" viewBox="0 0 1200 800" role="img" aria-label="Obszar rysowania 2D">
+  <defs><pattern id="gridSmall" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M 10 0 L 0 0 0 10" fill="none" stroke="#e4ebf2" stroke-width="1"/></pattern><pattern id="gridBig" width="100" height="100" patternUnits="userSpaceOnUse"><rect width="100" height="100" fill="url(#gridSmall)"/><path d="M 100 0 L 0 0 0 100" fill="none" stroke="#c7d4e2" stroke-width="1.3"/></pattern></defs>
+  <rect id="gridBackground" width="1200" height="800" fill="url(#gridBig)"/><path d="M600 0V800 M0 400H1200" class="axis-line"/>
+  <g id="geometry"></g><g id="annotations"></g><g id="selection"></g><g id="preview"></g>
+ </svg></div>
+ <div class="bottom-bar"><span id="coords">X: 0.0 · Y: 0.0 mm</span><span id="selectionCount">Brak zaznaczenia</span><span>SNAP <b id="snapState">ON</b></span><span>HISTORIA <b id="historyState">0</b></span></div>
 </section>
+<aside class="right-panel">
+ <div class="panel-title">WŁAŚCIWOŚCI</div><div id="emptyProps" class="empty">Zaznacz obiekt, aby edytować jego położenie i parametry.</div>
+ <div id="properties" hidden>
+  <label>Typ obiektu<input id="propType" readonly></label>
+  <div class="field-grid"><label>X <input id="propX" type="number" step="1"></label><label>Y <input id="propY" type="number" step="1"></label><label>Szerokość <input id="propW" type="number" step="1"></label><label>Wysokość <input id="propH" type="number" step="1"></label></div>
+  <label>Obrót °<input id="propAngle" type="number" step="1"></label><button id="applyProps" class="apply">Zastosuj parametry</button>
+  <div class="property-note">Wartości w milimetrach. Zmiana parametrów aktualizuje geometrię obiektu.</div>
+ </div>
+ <div class="panel-title">WYMIARY I JEDNOSTKI</div><p class="empty">Dokładność robocza: 1 mm. Przyciąganie do siatki: 10 mm. Wymiary obiektów są pokazywane na rysunku.</p>
+ <div class="panel-title">NASTĘPNE MODUŁY</div><div class="roadmap"><span>01 · Szkicownik 2D</span><span>02 · Gizmo 3D</span><span>03 · Więzy i solver</span><span>04 · Silnik OCCT</span></div>
+</aside>
 </main>
-<script>
-(() => {
-  const badge = document.getElementById('kernelBadge');
-  const detail = document.getElementById('kernelDetail');
-  const showFailure = (title, message) => {
-    if (!badge || !detail || badge.dataset.started === 'true') return;
-    badge.textContent = title;
-    badge.className = 'kernel-badge error';
-    detail.textContent = String(message || 'Nieznany błąd uruchamiania modułu CAD').slice(0, 500);
-  };
-  window.addEventListener('error', event => {
-    if (badge && badge.textContent.includes('INICJALIZACJA')) {
-      showFailure('OCCT · BŁĄD MODUŁU', event.message || event.filename || 'Nie udało się uruchomić app.js');
-    }
-  }, true);
-  window.addEventListener('unhandledrejection', event => {
-    if (badge && badge.textContent.includes('INICJALIZACJA')) {
-      showFailure('OCCT · BŁĄD MODUŁU', event.reason?.message || event.reason || 'Nieobsłużony błąd inicjalizacji');
-    }
-  });
-  setTimeout(() => {
-    if (badge && badge.textContent.includes('INICJALIZACJA')) {
-      showFailure('OCCT · MODUŁ NIE STARTUJE', 'Po 15 sekundach app.js nie rozpoczął inicjalizacji. Sprawdź połączenie lub odśwież stronę z pominięciem pamięci podręcznej.');
-    }
-  }, 15000);
-})();
-</script>
-<script type="module" src="./app.js?v=beta-0.3.0-p001"></script>
+<script type="module" src="./app.js?v=beta-0.4.0-p002"></script>
 </body></html>
