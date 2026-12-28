@@ -7,6 +7,8 @@ import { createCadDocument, addParameter, addFeature, serializeCadDocument, pars
 
 const $ = id => document.getElementById(id);
 const host = $('viewport');
+$('extrudeButton').disabled = true;
+let kernelLoading = false;
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x091d37);
 const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 5000);
@@ -80,6 +82,14 @@ function selectBody(body, additive=false) {
   bodies.forEach(b=>{ b.mesh.material.emissive.setHex(selected.includes(b)?0x173c62:0x000000); });
   $('selectionInfo').textContent=selected.length ? selected.map(b=>b.name).join(' + ') : 'Nie wybrano elementu';
   $('bindButton').disabled=selected.length!==2;
+}
+function setKernelStatus(message, state='loading', detail='') {
+  const badge = $('kernelBadge');
+  badge.textContent = message;
+  badge.className = 'kernel-badge ' + state;
+  $('kernelDetail').textContent = detail;
+  $('retryKernel').hidden = state !== 'error';
+  $('retryKernel').disabled = state === 'loading';
 }
 function setStatus(message,warning=false) {
   $('status').textContent=message;
@@ -470,13 +480,58 @@ function animate(t){
   orbit.update();renderer.render(scene,camera);
 }
 resize();animate(0);
-(async()=>{
-  try {
-    setStatus('ŁADOWANIE KERNELA OCCT…','warning','Uruchamianie Open CASCADE WebAssembly.');
-    oc=await openCascadeFactory({locateFile:path=>path.endsWith('.wasm')?openCascadeWasmUrl:path});
-    setStatus('KERNEL OCCT GOTOWY','good','Geometria CAD jest liczona przez Open CASCADE. Three.js odpowiada za widok i interakcję.');
-  } catch(e) {
-    console.error(e);setStatus('BŁĄD ŁADOWANIA OCCT','warning',e?.message||String(e));
-    $('sketchInfo').textContent='Nie uruchomiono kernela OCCT: '+(e?.message||e);
+async function fetchKernelWasm() {
+  const response = await fetch(openCascadeWasmUrl, { cache: 'force-cache' });
+  if (!response.ok) throw new Error('Nie można pobrać pliku OCCT WASM: HTTP ' + response.status);
+  const total = Number(response.headers.get('content-length')) || 0;
+  if (!response.body?.getReader) return new Uint8Array(await response.arrayBuffer());
+  const reader = response.body.getReader();
+  const chunks = [];
+  let loaded = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value); loaded += value.byteLength;
+    const mb = (loaded / 1048576).toFixed(1);
+    const totalMb = total ? (total / 1048576).toFixed(1) : null;
+    const pct = total ? Math.min(100, Math.round(loaded / total * 100)) : null;
+    setKernelStatus(pct === null ? 'OCCT · POBIERANIE ' + mb + ' MB' : 'OCCT · POBIERANIE ' + pct + '%',
+      'loading', totalMb ? mb + ' z ' + totalMb + ' MB · pobieranie WebAssembly' : mb + ' MB · pobieranie WebAssembly');
   }
-})();
+  const bytes = new Uint8Array(loaded);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  if (!loaded) throw new Error('Plik OCCT WASM jest pusty.');
+  return bytes;
+}
+async function startOpenCascade() {
+  if (oc || kernelLoading) return;
+  kernelLoading = true;
+  $('retryKernel').disabled = true;
+  $('extrudeButton').disabled = true;
+  try {
+    setKernelStatus('OCCT · POBIERANIE', 'loading', 'Pobieranie silnika geometrii Open CASCADE WebAssembly.');
+    const wasmBinary = await fetchKernelWasm();
+    setKernelStatus('OCCT · KOMPILACJA', 'loading',
+      'Pobrano ' + (wasmBinary.byteLength / 1048576).toFixed(1) + ' MB · kompilowanie kernela i przygotowanie API CAD.');
+    oc = await openCascadeFactory({
+      wasmBinary,
+      locateFile: path => path.endsWith('.wasm') ? openCascadeWasmUrl : path
+    });
+    $('extrudeButton').disabled = false;
+    setKernelStatus('OCCT · GOTOWY', 'ready',
+      'Silnik B-Rep działa. Operacje bryłowe są wykonywane przez Open CASCADE; Three.js służy do wizualizacji.');
+    $('sketchInfo').textContent = 'Kernel OCCT gotowy. Możesz tworzyć szkice i wyciągać rzeczywiste bryły B-Rep.';
+  } catch (e) {
+    console.error(e);
+    oc = null;
+    setKernelStatus('OCCT · BŁĄD STARTU', 'error', e?.message || String(e));
+    $('sketchInfo').textContent = 'Nie uruchomiono kernela OCCT: ' + (e?.message || e);
+    setStatus('BŁĄD ŁADOWANIA OCCT', true);
+  } finally {
+    kernelLoading = false;
+    $('retryKernel').disabled = false;
+  }
+}
+$('retryKernel').addEventListener('click', startOpenCascade);
+startOpenCascade();
