@@ -18,7 +18,7 @@ function render(){geometry.innerHTML='';annotations.innerHTML='';selectionLayer.
   if(s.type==='polyline')n=el('polyline',{points:s.points.map(p=>p.x+','+p.y).join(' '),fill:s.closed?'#269ce822':'none'});
   if(s.type==='arc')n=el('path',{d:`M ${s.x1} ${s.y1} A ${s.r} ${s.r} 0 0 1 ${s.x2} ${s.y2}`,fill:'none'});
   if(s.type==='curve')n=el('path',{d:`M ${s.x1} ${s.y1} Q ${s.cx} ${s.cy} ${s.x2} ${s.y2}`,fill:'none'});
-  if(n){n.classList.add('shape');if(editor.selected.includes(s.id))n.classList.add('selected');if(s.group)n.classList.add('grouped');n.dataset.id=s.id;if(s.rotation){const bb=bounds(s);n.setAttribute('transform',`rotate(${s.rotation} ${bb.x+bb.w/2} ${bb.y+bb.h/2})`)}}
+  if(n){n.classList.add('shape');if(editor.selected.includes(s.id))n.classList.add('selected');if(s.group)n.classList.add('grouped');n.dataset.id=s.id;}
   if(s.type==='rect'){el('text',{x:s.x+s.w/2,y:s.y-8,'text-anchor':'middle',class:'annotation'},annotations).textContent=Math.round(s.w)+' mm';el('text',{x:s.x+s.w+8,y:s.y+s.h/2,class:'annotation'},annotations).textContent=Math.round(s.h)+' mm'}
   if(s.type==='circle')el('text',{x:s.cx+s.r+8,y:s.cy,class:'annotation'},annotations).textContent='Ø '+Math.round(s.r*2)+' mm';
  }
