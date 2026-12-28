@@ -30,7 +30,7 @@ export function createEditor(){
 
 
  e.alignSelected=(mode,pointX=0,pointY=0)=>{
-  const selected=e.shapes.filter(v=>e.selected.includes(v.id));if(!selected.length)return false;
+  const selected=e.selected.map(id=>e.shapes.find(v=>v.id===id)).filter(Boolean);if(!selected.length)return false;
   const hasReference=selected.length>1,reference=hasReference?boundsOf(selected[0]):null,movers=hasReference?selected.slice(1):selected;
   const px=Number(pointX),py=Number(pointY);if(!hasReference&&(!Number.isFinite(px)||!Number.isFinite(py)))return false;
   if(!['left','right','centerX','top','bottom','centerY'].includes(mode))return false;

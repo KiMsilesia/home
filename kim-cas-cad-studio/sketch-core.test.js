@@ -62,10 +62,10 @@ test('rejects missing direction or invalid dynamic length',()=>{const e=createEd
 
 
 test('aligns a second rectangle to the left edge and center of the first reference',()=>{
- const e=createEditor();const a=e.add({type:'rect',x:100,y:100,w:80,h:40});const b=e.add({type:'rect',x:300,y:10,w:20,h:10});e.select(a.id);e.select(b.id,true);assert.equal(e.alignSelected('left'),true);assert.equal(b.x,100);assert.equal(b.y,10);assert.equal(b.w,20);e.alignSelected('centerY');assert.equal(b.y,115);
+ const e=createEditor();const a=e.add({type:'rect',x:100,y:100,w:80,h:40});const b=e.add({type:'rect',x:300,y:10,w:20,h:10});e.select(a.id);e.select(b.id,true);assert.equal(e.alignSelected('left'),true);assert.equal(e.shapes.find(s=>s.id===b.id).x,100);assert.equal(e.shapes.find(s=>s.id===b.id).y,10);assert.equal(e.shapes.find(s=>s.id===b.id).w,20);e.alignSelected('centerY');assert.equal(e.shapes.find(s=>s.id===b.id).y,115);
 });
 test('aligns a selected circle to a numeric point without changing its size',()=>{
- const e=createEditor();const c=e.add({type:'circle',cx:10,cy:20,r:5});assert.equal(e.alignSelected('centerX',100,200),true);assert.equal(c.cx,100);assert.equal(c.cy,20);assert.equal(c.r,5);e.alignSelected('centerY',100,200);assert.equal(c.cy,200);
+ const e=createEditor();const c=e.add({type:'circle',cx:10,cy:20,r:5});assert.equal(e.alignSelected('centerX',100,200),true);assert.equal(e.shapes.find(s=>s.id===c.id).cx,100);assert.equal(e.shapes.find(s=>s.id===c.id).cy,20);assert.equal(e.shapes.find(s=>s.id===c.id).r,5);e.alignSelected('centerY',100,200);assert.equal(e.shapes.find(s=>s.id===c.id).cy,200);
 });
 test('undo restores geometry after alignment',()=>{
  const e=createEditor();const a=e.add({type:'rect',x:0,y:0,w:20,h:20});const b=e.add({type:'rect',x:50,y:50,w:10,h:10});e.select(a.id);e.select(b.id,true);e.alignSelected('right');e.undo();assert.equal(e.shapes.find(s=>s.id===b.id).x,50);
