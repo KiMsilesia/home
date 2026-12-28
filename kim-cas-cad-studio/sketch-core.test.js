@@ -55,3 +55,7 @@ test('rejects invalid line length without changing geometry',()=>{
  const e=createEditor();const s=e.add({type:'line',x1:0,y1:0,x2:10,y2:0});
  assert.equal(e.setLineLength(s.id,-5,0),false);assert.equal(s.x2,10);
 });
+
+test('creates an exact vertical-down endpoint from a cursor direction',()=>{const e=createEditor();const p=e.pointAtLength({x:120,y:80},{x:121,y:300},150);assert.ok(Math.abs(p.x-120)<1e-8);assert.ok(Math.abs(p.y-230)<1e-8)});
+test('creates exact horizontal and diagonal endpoints from direction',()=>{const e=createEditor();assert.deepEqual(e.pointAtLength({x:10,y:20},{x:100,y:21},50),{x:60,y:20});const p=e.pointAtLength({x:0,y:0},{x:1,y:1},100);assert.ok(Math.abs(Math.hypot(p.x,p.y)-100)<1e-8)});
+test('rejects missing direction or invalid dynamic length',()=>{const e=createEditor();assert.equal(e.pointAtLength({x:0,y:0},{x:0,y:0},20),null);assert.equal(e.pointAtLength({x:0,y:0},{x:1,y:0},0),null)});

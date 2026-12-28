@@ -31,3 +31,7 @@ kbd{font:8px Arial;color:#91b8dc;float:right}.toggle{display:flex;gap:8px;align-
 .dimension.extension{stroke:#b99a6b;stroke-width:.8;stroke-dasharray:2 2}
 .dimension.arrow{stroke:#9a6b27;stroke-width:1.2;fill:none}
 .dimension-label{fill:#76501d;font:11px Arial,sans-serif;paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round;pointer-events:none}
+
+/* BETA 0.4.010: dynamiczne wprowadzanie długości podczas rysowania */
+.dynamic-entry{display:flex;align-items:center;gap:5px;font-size:9px;color:#29435c;white-space:nowrap}.dynamic-entry input{width:72px;border:1px solid #1689df;border-radius:4px;padding:5px;font:11px Arial;color:#123}.dynamic-entry button{border:1px solid #1689df;border-radius:4px;background:#167bc9;color:#fff;padding:5px 7px;font-size:9px;cursor:pointer}
+@media(max-width:900px){.dynamic-entry{flex-wrap:wrap}}

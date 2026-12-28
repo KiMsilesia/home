@@ -50,3 +50,11 @@
 - Dodano techniczne linie wymiarowe z liniami pomocniczymi i opisem wartości.
 - Automatycznie wymiarowane są linie, oba boki prostokątów, średnice okręgów oraz każdy odcinek otwartej i zamkniętej polilinii.
 - Dodano szacowanie długości łuków i krzywych oraz ich opis wymiarowy.
+
+
+## BETA 0.4.010 · 2026-12-29
+- Dodano dynamiczne wprowadzanie długości odcinka podczas rysowania linii i polilinii.
+- Kierunek wskazujesz kursorem; po wpisaniu długości i naciśnięciu Enter powstaje dokładny odcinek o zadanej długości.
+- Kierunki pionowy i poziomy są automatycznie wyrównywane, gdy kursor znajduje się blisko osi.
+- W polilinii Enter zatwierdza kolejny odcinek i pozwala kontynuować rysowanie bez przerywania narzędzia.
+- Zachowano zwykłe rysowanie myszą oraz dotychczasowe wymiary, edycję i historię.
