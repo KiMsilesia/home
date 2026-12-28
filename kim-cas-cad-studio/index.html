@@ -2,10 +2,10 @@
 <html lang="pl">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#071a33">
-<title>KiM CAS & CAD Studio</title><link rel="stylesheet" href="./style.css">
+<title>KiM STUDIO CAD</title><link rel="stylesheet" href="./style.css">
 </head>
 <body>
-<header><a class="brand" href="./"><b>KiM</b> CAS <i>&</i> CAD <small>STUDIO · PROTOTYP</small></a><div class="build-stamp" id="buildStamp"><strong>BETA 0.3.0</strong><span>POPRAWKA 001 · BUILD 2026-12-28</span></div><div class="kernel-indicator"><span id="kernelBadge" class="kernel-badge loading">OCCT · INICJALIZACJA</span><small id="kernelDetail">Uruchamianie silnika geometrii…</small><button id="retryKernel" type="button" hidden>Ponów</button></div></header>
+<header><a class="brand" href="./"><b>KiM</b> STUDIO <small>CAD · ŚRODOWISKO PROJEKTOWE</small></a><div class="build-stamp" id="buildStamp"><strong>BETA 0.3.0</strong><span>POPRAWKA 002 · BUILD 2026-12-28</span></div><div class="kernel-indicator"><span id="kernelBadge" class="kernel-badge loading">OCCT · INICJALIZACJA</span><small id="kernelDetail">Uruchamianie silnika geometrii…</small><button id="retryKernel" type="button" hidden>Ponów</button></div></header>
 <main>
 <aside class="panel">
   <div class="eyebrow">01 · MECHANIKA</div><h1>Połączenia i ruch</h1>
@@ -41,17 +41,17 @@
   <div class="toolbar"><div><b>Widok 3D</b><small>Przeciągnij element · kółko myszy: zoom</small></div><div class="mouse-tools"><button id="modeMove" class="mode-btn">↔ Przesuń</button><button id="modeRotate" class="mode-btn active">↻ Obróć</button></div><span class="legend"><i class="swatch fixed"></i> A <i class="swatch moving"></i> B</span></div>
   <div id="viewport"><div class="axis-label">Osie XYZ · widok przestrzenny</div><div id="interactionHint" class="interaction-hint">Chwyć element B i przeciągnij w lewo lub prawo.</div></div>
   <div class="sketch-panel">
-    <div class="sketch-head"><div><b>02 · SZKIC 2D → BRYŁA 3D</b><small>Profil szkicu jest wejściem do operacji kernela Open CASCADE.</small></div><div class="sketch-tools"><button data-tool="rect" class="tool-btn active">▭ Prostokąt</button><button data-tool="circle" class="tool-btn">○ Elipsa</button><button data-tool="polygon" class="tool-btn">△ Wielokąt</button></div></div>
+    <div class="sketch-head"><div><b>02 · SZKIC 2D → BRYŁA 3D</b><small>Profil szkicu jest wejściem do operacji kernela Open CASCADE.</small></div><div class="sketch-tools"><button data-editor-tool="select" class="tool-btn">↖ Zaznacz / przesuń</button><button data-editor-tool="draw" class="tool-btn active">✎ Rysuj</button><button id="duplicateSketch" class="tool-btn">Kopiuj</button><button id="rotateSketch" class="tool-btn">Obróć 15°</button><button id="deleteSketch" class="tool-btn">Usuń</button><button id="undoSketch" class="tool-btn">Cofnij</button><button id="redoSketch" class="tool-btn">Ponów</button><button data-tool="rect" class="tool-btn active">▭ Prostokąt</button><button data-tool="circle" class="tool-btn">○ Elipsa</button><button data-tool="polygon" class="tool-btn">△ Wielokąt</button></div></div>
     <svg id="sketchSvg" viewBox="0 0 600 400" aria-label="Płaszczyzna szkicu">
       <defs><pattern id="smallGrid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M 20 0 L 0 0 0 20" fill="none" stroke="#1b3c5d" stroke-width="1"/></pattern><pattern id="bigGrid" width="100" height="100" patternUnits="userSpaceOnUse"><rect width="100" height="100" fill="url(#smallGrid)"/><path d="M 100 0 L 0 0 0 100" fill="none" stroke="#315d82" stroke-width="1.2"/></pattern></defs>
       <rect class="sketch-grid" width="600" height="400" fill="url(#bigGrid)"/><path d="M300 0V400 M0 200H600" stroke="#4b8db9" stroke-width="1" opacity=".65" pointer-events="none"/>
     </svg>
-    <div class="sketch-actions"><label>Płaszczyzna <select id="sketchPlane"><option value="XY">XY</option><option value="XZ">XZ</option><option value="YZ">YZ</option><option value="FACE">Ściana zaznaczonej bryły</option></select></label><span id="sketchInfo">Narysuj prostokąt, elipsę lub wielokąt.</span><label>Wysokość mm <input id="extrudeDepth" type="number" min="1" value="100"></label>
+    <div class="sketch-actions"><label>Płaszczyzna <select id="sketchPlane"><option value="XY">XY</option><option value="XZ">XZ</option><option value="YZ">YZ</option><option value="FACE">Ściana zaznaczonej bryły</option></select></label><span id="sketchInfo">Narysuj prostokąt, elipsę lub wielokąt.</span><span id="sketchSelectionInfo" class="selection-readout">Nie zaznaczono konturu</span><label>Wysokość mm <input id="extrudeDepth" type="number" min="1" value="100"></label>
       <label>Operacja <select id="solidOperation"><option value="new">Nowa bryła</option><option value="cut">Wytnij z zaznaczonej</option><option value="fuse">Połącz z zaznaczoną</option><option value="common">Część wspólna</option></select></label>
       <label>Przesunięcie X <input id="sketchOffsetX" type="number" value="0"></label><label>Y <input id="sketchOffsetY" type="number" value="0"></label><label>Z <input id="sketchOffsetZ" type="number" value="0"></label><button id="finishPolygon">Zamknij wielokąt</button><button id="clearSketch">Wyczyść szkic</button><button id="extrudeButton" class="primary">Wyciągnij bryłę 3D</button></div>
     <div class="document-bar"><div><b id="documentName">NOWY PROJEKT · KiM</b><small id="documentState">Dokument parametryczny · mm</small></div><div class="document-actions"><button id="saveProject">Zapisz projekt JSON</button><button id="loadProject">Otwórz projekt JSON</button><input id="projectFile" type="file" accept=".json,application/json" hidden></div></div>\n    <div class="feature-history"><b>HISTORIA OPERACJI</b><ol id="featureTree"><li class="muted">Szkic 2D — oczekuje na profil</li></ol></div>
   </div>
-  <footer><span>KiM CAS & CAD · granatowy interfejs</span><span>Prototyp modelowania i wiązań</span></footer>
+  <footer><span>KiM STUDIO CAD · granatowy interfejs</span><span>Prototyp modelowania i wiązań</span></footer>
 </section>
 </main>
 <script>
