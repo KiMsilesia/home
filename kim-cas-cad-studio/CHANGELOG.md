@@ -1,3 +1,7 @@
+## BETA 0.4.015 — naprawa uruchamiania edytora (2026-12-29)
+- Usunięto odwołanie do nieistniejącego przycisku dynamicApply, które zatrzymywało inicjalizację całego edytora.
+- Zweryfikowano zgodność odwołań do elementów interfejsu z identyfikatorami HTML.
+
 ## BETA 0.4.014 — poprawka pól wymiarowych szkicu (2026-12-29)
 - Zachowanie fokusu edytowanego wymiaru podczas ruchu kursora.
 - Inicjalizacja wartości wymiarów prostokąta i użycie podglądu jako wartości drugiego wymiaru.
