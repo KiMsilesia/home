@@ -5,7 +5,7 @@
 <title>KiM STUDIO</title><link rel="stylesheet" href="./style.css">
 </head>
 <body>
-<header><a class="brand" href="./"><b>KiM</b> STUDIO <small>PROJEKTOWANIE 2D · FUNDAMENT CAD</small></a><div class="build-stamp"><strong>BETA 0.4.010</strong><span>BUILD 2026-12-29</span></div><div class="header-status" id="status">Gotowy · jednostki mm</div></header>
+<header><a class="brand" href="./"><b>KiM</b> STUDIO <small>PROJEKTOWANIE 2D · FUNDAMENT CAD</small></a><div class="build-stamp"><strong>BETA 0.4.011</strong><span>BUILD 2026-12-29</span></div><div class="header-status" id="status">Gotowy · jednostki mm</div></header>
 <main>
 <aside class="left-panel">
  <div class="panel-title">NARZĘDZIA RYSUNKOWE</div>
@@ -44,7 +44,7 @@
  <div id="properties" hidden>
   <div id="generalProps">
    <label>Typ obiektu<input id="propType" readonly></label>
-   <div class="field-grid"><label>X <input id="propX" type="number" step="0.1"></label><label>Y <input id="propY" type="number" step="0.1"></label><label>Szerokość <input id="propW" type="number" step="0.1"></label><label>Wysokość <input id="propH" type="number" step="0.1"></label></div>
+   <label>Punkt bazowy<select id="propAnchor"><option value="left-top">Lewy górny</option><option value="center">Środek</option><option value="right-bottom">Prawy dolny</option><option value="right-top">Prawy górny</option><option value="left-bottom">Lewy dolny</option></select></label><div class="field-grid"><label>Punkt X <input id="propX" type="number" step="0.1"></label><label>Punkt Y <input id="propY" type="number" step="0.1"></label><label>Szerokość <input id="propW" type="number" step="0.1"></label><label>Wysokość <input id="propH" type="number" step="0.1"></label></div>
    <label>Obrót °<input id="propAngle" type="number" step="0.1"></label><button id="applyProps" class="apply">Zastosuj parametry</button>
   </div>
   <div id="lineProps" hidden>
@@ -58,9 +58,17 @@
   </div>
   <div class="property-note">Wartości w milimetrach. Możesz edytować geometrię bezpośrednio lub liczbowo.</div>
  </div>
+ <div class="panel-title">WYRÓWNYWANIE</div>
+ <p class="empty">Zaznacz dwa obiekty: pierwszy będzie odniesieniem, pozostałe zostaną do niego dopasowane. Jeden obiekt wyrównasz do punktu X/Y.</p>
+ <div class="field-grid"><label>Punkt X · mm<input id="alignX" type="number" value="0" step="0.1"></label><label>Punkt Y · mm<input id="alignY" type="number" value="0" step="0.1"></label></div>
+ <div class="align-grid">
+  <button data-align="left">Do lewej</button><button data-align="right">Do prawej</button>
+  <button data-align="centerX">Środek poziomo</button><button data-align="top">Do góry</button>
+  <button data-align="bottom">Do dołu</button><button data-align="centerY">Środek pionowo</button>
+ </div>
  <div class="panel-title">WYMIARY I JEDNOSTKI</div><p class="empty">Dokładność robocza: 1 mm. Przyciąganie do siatki: 10 mm. Wymiary obiektów są pokazywane na rysunku.</p>
  <div class="panel-title">NASTĘPNE MODUŁY</div><div class="roadmap"><span>01 · Szkicownik 2D</span><span>02 · Gizmo 3D</span><span>03 · Więzy i solver</span><span>04 · Silnik OCCT</span></div>
 </aside>
 </main>
-<script type="module" src="./app.js?v=beta-0.4.010"></script>
+<script type="module" src="./app.js?v=beta-0.4.011"></script>
 </body></html>

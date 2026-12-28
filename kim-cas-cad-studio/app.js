@@ -110,7 +110,20 @@ $('ungroup').onclick=()=>action(()=>editor.ungroupSelected());
 $('closePath').onclick=()=>action(()=>editor.closeSelected());
 $('mirror').onclick=()=>action(()=>editor.mirrorSelected());
 $('undo').onclick=()=>action(()=>editor.undo());$('redo').onclick=()=>action(()=>editor.redo());
-$('applyProps').onclick=()=>action(()=>{editor.applyBounds(Number($('propX').value),Number($('propY').value),Number($('propW').value),Number($('propH').value),0);editor.rotateSelectedTo(Number($('propAngle').value))});
+$('applyProps').onclick=()=>action(()=>{
+ const s=editor.shapes.find(v=>v.id===editor.selected[0]);if(!s)return;
+ const w=Number($('propW').value),h=Number($('propH').value),ax=Number($('propX').value),ay=Number($('propY').value),anchor=$('propAnchor').value;
+ if(![w,h,ax,ay].every(Number.isFinite)||w<=0||h<=0){setStatus('Podaj poprawne dodatnie wymiary.');return}
+ let x=ax,y=ay;
+ if(anchor.includes('center')){x-=w/2;y-=h/2}
+ else {if(anchor.includes('right'))x-=w;if(anchor.includes('bottom'))y-=h}
+ editor.applyBounds(x,y,w,h,0);editor.rotateSelectedTo(Number($('propAngle').value))
+});
+document.querySelectorAll('[data-align]').forEach(btn=>btn.addEventListener('click',()=>{
+ const mode=btn.dataset.align,ok=editor.alignSelected(mode,Number($('alignX').value),Number($('alignY').value));
+ if(!ok){setStatus('Zaznacz obiekt. Przy dwóch obiektach pierwszy zaznaczony jest odniesieniem.');return}
+ render();setStatus(editor.selected.length>1?'Wyrównano do pierwszego zaznaczonego obiektu.':'Wyrównano do wskazanego punktu.')
+}));
 $('applyLineCoordinates').onclick=()=>action(()=>editor.setLineCoordinates(editor.selected[0],$('lineX1').value,$('lineY1').value,$('lineX2').value,$('lineY2').value));
 $('applyLineLength').onclick=()=>action(()=>editor.setLineLength(editor.selected[0],$('lineLength').value,$('lineAngle').value));
 document.addEventListener('keydown',e=>{if(drawing&&(tool==='line'||tool==='polyline')){if(/^[0-9]$/.test(e.key)){dynamicDigits+=e.key;updateDynamicUI();e.preventDefault();return}if(e.key==='.'||e.key===','){if(!dynamicDigits.includes('.'))dynamicDigits+='.';updateDynamicUI();e.preventDefault();return}if(e.key==='Backspace'){dynamicDigits=dynamicDigits.slice(0,-1);updateDynamicUI();e.preventDefault();return}if(e.key==='Enter'){if(commitDynamicLength())e.preventDefault();return}}if(['INPUT','SELECT'].includes(document.activeElement.tagName))return;const mod=e.ctrlKey||e.metaKey;if(mod&&e.key.toLowerCase()==='c'){$('copy').click();e.preventDefault()}else if(mod&&e.key.toLowerCase()==='v'){$('paste').click();e.preventDefault()}else if(mod&&e.key.toLowerCase()==='z'){$('undo').click();e.preventDefault()}else if(mod&&e.key.toLowerCase()==='y'){$('redo').click();e.preventDefault()}else if(e.key==='Delete')$('delete').click();else if(e.key==='Escape'){drawing=false;start=null;polyPoints=[];preview.innerHTML=''}});

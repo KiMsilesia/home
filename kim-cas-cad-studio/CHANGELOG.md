@@ -58,3 +58,11 @@
 - Kierunki pionowy i poziomy są automatycznie wyrównywane, gdy kursor znajduje się blisko osi.
 - W polilinii Enter zatwierdza kolejny odcinek i pozwala kontynuować rysowanie bez przerywania narzędzia.
 - Zachowano zwykłe rysowanie myszą oraz dotychczasowe wymiary, edycję i historię.
+
+
+## BETA 0.4.011 · 2026-12-29
+- Dodano numeryczną edycję szerokości, wysokości i położenia z wyborem punktu bazowego: narożniki lub środek. Wymiary są stosowane do geometrii, a wybrany punkt bazowy wyznacza położenie po zmianie rozmiaru.
+- Dodano wyrównywanie do lewej, prawej, góry, dołu oraz środka w poziomie i pionie.
+- Przy zaznaczeniu co najmniej dwóch obiektów pierwszy zaznaczony jest obiektem odniesienia; pozostałe są przesuwane bez zmiany rozmiarów.
+- Przy jednym zaznaczonym obiekcie wyrównywanie odbywa się do numerycznego punktu X/Y.
+- Dodano testy wyrównywania geometrii względem obiektu i punktu.

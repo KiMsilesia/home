@@ -35,3 +35,7 @@ kbd{font:8px Arial;color:#91b8dc;float:right}.toggle{display:flex;gap:8px;align-
 /* BETA 0.4.010: dynamiczne wprowadzanie długości podczas rysowania */
 .dynamic-entry{display:flex;align-items:center;gap:5px;font-size:9px;color:#29435c;white-space:nowrap}.dynamic-entry input{width:72px;border:1px solid #1689df;border-radius:4px;padding:5px;font:11px Arial;color:#123}.dynamic-entry button{border:1px solid #1689df;border-radius:4px;background:#167bc9;color:#fff;padding:5px 7px;font-size:9px;cursor:pointer}
 @media(max-width:900px){.dynamic-entry{flex-wrap:wrap}}
+
+/* BETA 0.4.011: wymiarowa edycja punktu bazowego i narzedzia wyrównywania */
+.right-panel select{width:100%;border:1px solid #315579;border-radius:5px;background:#07182c;color:#eaf3ff;padding:7px;font:11px Arial}
+.align-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:8px}.align-grid button{background:#102d4c;color:#d9ecfb;border:1px solid #315579;border-radius:5px;padding:8px 5px;font-size:9px;cursor:pointer}.align-grid button:hover{border-color:#5ac8f3;background:#17436a}
