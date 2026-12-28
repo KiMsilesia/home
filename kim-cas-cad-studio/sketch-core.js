@@ -68,26 +68,4 @@ export function createEditor(){
  e.serialize=()=>({format:'kim-studio-sketch',version:1,units:'mm',shapes:e.shapes});
  e.load=d=>{if(d.format!=='kim-studio-sketch'||!Array.isArray(d.shapes))throw Error('Nieobsługiwany format projektu');e.shapes=d.shapes.map(s=>({...s,id:s.id||id()}));e.selected=[];e.history=[];e.future=[]};
  return e
-}{const s=e.shapes.find(v=>v.id===key);if(!s||s.type!=='line')return false;const v=[x1,y1,x2,y2].map(Number);if(!v.every(Number.isFinite))return false;if(save)checkpoint();[s.x1,s.y1,s.x2,s.y2]=v;return true};
- e.setLineLength=(key,length,angle,save=true)=>{const s=e.shapes.find(v=>v.id===key);if(!s||s.type!=='line')return false;const len=Number(length),a=Number(angle);if(!Number.isFinite(len)||len<=0||!Number.isFinite(a))return false;if(save)checkpoint();const rad=a*Math.PI/180;s.x2=s.x1+len*Math.cos(rad);s.y2=s.y1+len*Math.sin(rad);return true};
- e.lineLength=s=>s&&s.type==='line'?Math.hypot(s.x2-s.x1,s.y2-s.y1):null;
- e.pointAtLength=(start,directionPoint,length)=>{const len=Number(length),dx=directionPoint.x-start.x,dy=directionPoint.y-start.y,mag=Math.hypot(dx,dy);if(!Number.isFinite(len)||len<=0||mag<1e-9)return null;let angle=Math.atan2(dy,dx),deg=angle*180/Math.PI;for(const c of [0,90,180,-90]){const delta=((deg-c+540)%360)-180;if(Math.abs(delta)<=3){angle=c*Math.PI/180;break}}return {x:start.x+Math.cos(angle)*len,y:start.y+Math.sin(angle)*len}};
- e.movePoint=(key,index,x,y,save=true)=>{const s=e.shapes.find(v=>v.id===key);if(!s)return false;if(save)checkpoint();const p={x:Number(x),y:Number(y)};
-  if(s.type==='line'||s.type==='arc'){if(index===0){s.x1=p.x;s.y1=p.y}else if(index===1){s.x2=p.x;s.y2=p.y}else return false}
-  else if(s.type==='curve'){if(index===0){s.x1=p.x;s.y1=p.y}else if(index===1){s.cx=p.x;s.cy=p.y}else if(index===2){s.x2=p.x;s.y2=p.y}else return false}
-  else if(s.type==='polyline'){if(!s.points[index])return false;s.points[index]=p}
-  else if(s.type==='circle'){if(index===0){s.cx=p.x;s.cy=p.y}else if(index===1)s.r=Math.max(.1,Math.hypot(p.x-s.cx,p.y-s.cy));else return false}
-  else if(s.type==='rect'){const pts=e.points(s);if(index<0||index>3)return false;const opposite=pts[(index+2)%4];s.x=Math.min(p.x,opposite.x);s.y=Math.min(p.y,opposite.y);s.w=Math.abs(p.x-opposite.x);s.h=Math.abs(p.y-opposite.y)}
-  else return false;return true};
- e.rotateSelectedTo=(angle)=>{const selected=e.shapes.filter(v=>e.selected.includes(v.id));if(!selected.length)return;const current=Number(selected[0].rotation||0),delta=Number(angle)-current;if(!Number.isFinite(delta)||Math.abs(delta)<1e-10)return;checkpoint();const all=selected.map(boundsOf),cx=(Math.min(...all.map(b=>b.x))+Math.max(...all.map(b=>b.x+b.w)))/2,cy=(Math.min(...all.map(b=>b.y))+Math.max(...all.map(b=>b.y+b.h)))/2,rad=delta*Math.PI/180,co=Math.cos(rad),si=Math.sin(rad),rot=p=>({x:cx+(p.x-cx)*co-(p.y-cy)*si,y:cy+(p.x-cx)*si+(p.y-cy)*co});
-  for(const s of selected){if(s.type==='rect'){const corners=[{x:s.x,y:s.y},{x:s.x+s.w,y:s.y},{x:s.x+s.w,y:s.y+s.h},{x:s.x,y:s.y+s.h}].map(rot);s.type='polyline';s.points=corners;s.closed=true;delete s.x;delete s.y;delete s.w;delete s.h}
-   else if(s.type==='circle'){const q=rot({x:s.cx,y:s.cy});s.cx=q.x;s.cy=q.y}
-   else if(s.type==='line'||s.type==='arc'||s.type==='curve'){const a=rot({x:s.x1,y:s.y1}),b=rot({x:s.x2,y:s.y2});s.x1=a.x;s.y1=a.y;s.x2=b.x;s.y2=b.y;if(s.cx!==undefined){const q=rot({x:s.cx,y:s.cy});s.cx=q.x;s.cy=q.y}}
-   else if(s.type==='polyline')s.points=s.points.map(rot);s.rotation=Number(angle)}
- };
- e.undo=()=>{if(!e.history.length)return;e.future.push(snapshot());const p=JSON.parse(e.history.pop());e.shapes=p.shapes;e.selected=p.selected};
- e.redo=()=>{if(!e.future.length)return;e.history.push(snapshot());const p=JSON.parse(e.future.pop());e.shapes=p.shapes;e.selected=p.selected};
- e.serialize=()=>({format:'kim-studio-sketch',version:1,units:'mm',shapes:e.shapes});
- e.load=d=>{if(d.format!=='kim-studio-sketch'||!Array.isArray(d.shapes))throw Error('Nieobsługiwany format projektu');e.shapes=d.shapes.map(s=>({...s,id:s.id||id()}));e.selected=[];e.history=[];e.future=[]};
- return e
 }
