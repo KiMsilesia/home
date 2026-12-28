@@ -23,6 +23,7 @@ function render(){geometry.innerHTML='';annotations.innerHTML='';selectionLayer.
   if(s.type==='circle')el('text',{x:s.cx+s.r+8,y:s.cy,class:'annotation'},annotations).textContent='Ø '+Math.round(s.r*2)+' mm';
  }
  if(editor.selected.length){const selected=editor.shapes.filter(s=>editor.selected.includes(s.id));const b=selected.map(bounds);const x=Math.min(...b.map(v=>v.x)),y=Math.min(...b.map(v=>v.y)),r=Math.max(...b.map(v=>v.x+v.w)),d=Math.max(...b.map(v=>v.y+v.h));el('rect',{x,y,width:r-x,height:d-y,class:'selection-box'},selectionLayer)}
+ if(editor.selected.length===1){const s=editor.shapes.find(v=>v.id===editor.selected[0]);if(s){editor.points(s).forEach((p,i)=>el('circle',{cx:p.x,cy:p.y,r:7,class:'node-handle','data-node-index':i},selectionLayer))}}
  $('selectionCount').textContent=editor.selected.length?editor.selected.length+' zaznaczone':'Brak zaznaczenia';$('historyState').textContent=editor.history.length;
  updateProps()}
 function updateProps(){const selected=editor.shapes.filter(s=>editor.selected.includes(s.id));$('emptyProps').hidden=!!selected.length;$('properties').hidden=!selected.length;if(!selected.length)return;const s=selected[0],b=bounds(s);$('propType').value=s.type;$('propX').value=Math.round(b.x);$('propY').value=Math.round(b.y);$('propW').value=Math.round(b.w);$('propH').value=Math.round(b.h);$('propAngle').value=s.rotation||0}
