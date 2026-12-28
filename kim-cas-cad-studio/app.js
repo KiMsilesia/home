@@ -9,6 +9,7 @@ function dynamicBase(){return tool==='polyline'&&polyPoints.length?polyPoints[po
 function numberValue(v){const n=Number(String(v??'').trim().replace(',','.'));return Number.isFinite(n)?n:null}
 function activeDynamicInput(){return dynamicLayer.querySelector('input:focus')}
 function dynamicField(key,label,value,x,y){
+ if(dynamicValues[key]===undefined&&value!==undefined&&value!==null)dynamicValues[key]=String(value);
  const fo=el('foreignObject',{x:x-48,y:y-14,width:96,height:28},dynamicLayer);
  const wrap=document.createElement('div');wrap.setAttribute('xmlns','http://www.w3.org/1999/xhtml');wrap.className='dynamic-dimension-field';
  const input=document.createElement('input');input.type='text';input.inputMode='decimal';input.autocomplete='off';input.spellcheck=false;input.dataset.dynamicField=key;input.setAttribute('aria-label',label);input.placeholder=label;input.value=value??'';
@@ -19,10 +20,10 @@ function dynamicField(key,label,value,x,y){
  wrap.appendChild(input);fo.appendChild(wrap);
 }
 function updateDynamicUI(){
+ const focused=activeDynamicInput();if(focused)return;
  dynamicLayer.innerHTML='';
  const enabled=drawing&&['line','polyline','rect'].includes(tool);
  if(!enabled)return;
- const focused=activeDynamicInput();if(focused)return;
  if(tool==='line'||tool==='polyline'){
   const base=dynamicBase(),cursor=current;if(!base||!cursor)return;
   const dx=cursor.x-base.x,dy=cursor.y-base.y,mag=Math.hypot(dx,dy);if(mag<.001)return;
@@ -38,9 +39,11 @@ function commitDynamicShape(){
  if(tool==='rect'){
   if(!start||!current)return false;
   const w=numberValue(dynamicValues.width),h=numberValue(dynamicValues.height);
-  if(!(w>0&&h>0)){setStatus('Wpisz dodatnią szerokość i wysokość.');return false}
+  const fallbackW=Math.abs(current.x-start.x),fallbackH=Math.abs(current.y-start.y);
+  const finalW=w>0?w:fallbackW,finalH=h>0?h:fallbackH;
+  if(!(finalW>0&&finalH>0)){setStatus('Wpisz dodatnią szerokość i wysokość.');return false}
   const sx=Math.sign(current.x-start.x)||1,sy=Math.sign(current.y-start.y)||1;
-  addShape({type:'rect',x:sx>0?start.x:start.x-w,y:sy>0?start.y:start.y-h,w,h});
+  addShape({type:'rect',x:sx>0?start.x:start.x-finalW,y:sy>0?start.y:start.y-finalH,w:finalW,h:finalH});
   cancelDrawing();setTool('select');return true;
  }
  const value=numberValue(dynamicValues.length??dynamicDigits);if(!(value>0)){setStatus('Wpisz dodatnią długość.');return false}
