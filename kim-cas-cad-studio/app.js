@@ -10,18 +10,56 @@ function snap(p){let q={...p};if($('snapGrid').checked){q.x=Math.round(q.x/10)*1
  if($('snapPoints').checked){let best=null,dist=13;for(const s of editor.shapes){for(const p2 of editor.points(s)){const d=Math.hypot(p2.x-q.x,p2.y-q.y);if(d<dist){dist=d;best=p2}}}if(best)q={...best}}
  return q}
 function bounds(shape){return boundsOf(shape)}
+function drawDimension(a,b,label,offset=16){
+ const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);if(len<0.01)return;
+ const nx=-dy/len,ny=dx/len,aa={x:a.x+nx*offset,y:a.y+ny*offset},bb={x:b.x+nx*offset,y:b.y+ny*offset};
+ el('line',{x1:a.x,y1:a.y,x2:aa.x,y2:aa.y,class:'dimension extension'},annotations);
+ el('line',{x1:b.x,y1:b.y,x2:bb.x,y2:bb.y,class:'dimension extension'},annotations);
+ el('line',{x1:aa.x,y1:aa.y,x2:bb.x,y2:bb.y,class:'dimension'},annotations);
+ const tick=(p,sign)=>{const tx=dx/len*5,ty=dy/len*5;el('path',{d:`M ${p.x-tx-nx*4} ${p.y-ty-ny*4} L ${p.x+tx+nx*4} ${p.y+ty+ny*4}`,class:'dimension arrow'},annotations)};
+ tick(aa,-1);tick(bb,1);
+ const tx=(aa.x+bb.x)/2+nx*9,ty=(aa.y+bb.y)/2+ny*9;
+ el('text',{x:tx,y:ty,'text-anchor':'middle',class:'dimension-label'},annotations).textContent=label;
+}
+function curveSamples(s){
+ const pts=[];for(let i=0;i<=32;i++){const t=i/32,u=1-t;pts.push({x:u*u*s.x1+2*u*t*s.cx+t*t*s.x2,y:u*u*s.y1+2*u*t*s.cy+t*t*s.y2})}return pts;
+}
+function pathLength(points){let total=0;for(let i=1;i<points.length;i++)total+=Math.hypot(points[i].x-points[i-1].x,points[i].y-points[i-1].y);return total}
 function render(){geometry.innerHTML='';annotations.innerHTML='';selectionLayer.innerHTML='';
  for(const s of editor.shapes){let n;
   if(s.type==='line')n=el('line',{x1:s.x1,y1:s.y1,x2:s.x2,y2:s.y2});
   if(s.type==='rect')n=el('rect',{x:s.x,y:s.y,width:s.w,height:s.h,rx:0});
   if(s.type==='circle')n=el('circle',{cx:s.cx,cy:s.cy,r:s.r});
-  if(s.type==='polyline')n=el('polyline',{points:s.points.map(p=>p.x+','+p.y).join(' '),fill:s.closed?'#269ce822':'none'});
+  if(s.type==='polyline')n=el('polyline',{points:s.points.map(p=>p.x+','+p.y).join(' '),fill:s.closed?'#269ce822':'none','stroke-linejoin':'round'});
   if(s.type==='arc')n=el('path',{d:`M ${s.x1} ${s.y1} A ${s.r} ${s.r} 0 0 1 ${s.x2} ${s.y2}`,fill:'none'});
   if(s.type==='curve')n=el('path',{d:`M ${s.x1} ${s.y1} Q ${s.cx} ${s.cy} ${s.x2} ${s.y2}`,fill:'none'});
   if(n){n.classList.add('shape');if(s.type==='polyline')n.classList.add(s.closed?'polyline-closed':'polyline-open');if(editor.selected.includes(s.id))n.classList.add('selected');if(s.group)n.classList.add('grouped');n.dataset.id=s.id;n.dataset.type=s.type;}
-  if(s.type==='line'){const len=Math.hypot(s.x2-s.x1,s.y2-s.y1),ang=Math.atan2(s.y2-s.y1,s.x2-s.x1)*180/Math.PI;el('text',{x:(s.x1+s.x2)/2,y:(s.y1+s.y2)/2-9,'text-anchor':'middle',class:'annotation'},annotations).textContent=len.toFixed(1)+' mm · '+ang.toFixed(1)+'°'}
-  if(s.type==='rect'){el('text',{x:s.x+s.w/2,y:s.y-8,'text-anchor':'middle',class:'annotation'},annotations).textContent=Math.round(s.w)+' mm';el('text',{x:s.x+s.w+8,y:s.y+s.h/2,class:'annotation'},annotations).textContent=Math.round(s.h)+' mm'}
-  if(s.type==='circle')el('text',{x:s.cx+s.r+8,y:s.cy,class:'annotation'},annotations).textContent='Ø '+Math.round(s.r*2)+' mm';
+  if(s.type==='line'){
+   const len=Math.hypot(s.x2-s.x1,s.y2-s.y1);
+   drawDimension({x:s.x1,y:s.y1},{x:s.x2,y:s.y2},len.toFixed(1)+' mm',len<70?24:16);
+  }
+  if(s.type==='rect'){
+   drawDimension({x:s.x,y:s.y},{x:s.x+s.w,y:s.y},s.w.toFixed(1)+' mm',-18);
+   drawDimension({x:s.x+s.w,y:s.y},{x:s.x+s.w,y:s.y+s.h},s.h.toFixed(1)+' mm',18);
+  }
+  if(s.type==='circle'){
+   drawDimension({x:s.cx-s.r,y:s.cy},{x:s.cx+s.r,y:s.cy},'Ø '+(s.r*2).toFixed(1)+' mm',-18);
+  }
+  if(s.type==='polyline'){
+   for(let i=0;i<s.points.length-(s.closed?0:1);i++){
+    const a=s.points[i],b=s.points[(i+1)%s.points.length],len=Math.hypot(b.x-a.x,b.y-a.y);
+    drawDimension(a,b,len.toFixed(1)+' mm',(i%2===0?1:-1)*(len<55?25:15));
+   }
+  }
+  if(s.type==='arc'){
+   const chord=Math.hypot(s.x2-s.x1,s.y2-s.y1),angle=2*Math.asin(Math.min(1,chord/(2*Math.max(s.r,0.001))));
+   const mid={x:(s.x1+s.x2)/2,y:(s.y1+s.y2)/2};
+   drawDimension({x:mid.x,y:mid.y},{x:mid.x+24,y:mid.y-24},'Łuk '+(s.r*angle).toFixed(1)+' mm',0);
+  }
+  if(s.type==='curve'){
+   const pts=curveSamples(s),mid=pts[Math.floor(pts.length/2)];
+   drawDimension({x:mid.x,y:mid.y},{x:mid.x+24,y:mid.y-24},'Krzywa '+pathLength(pts).toFixed(1)+' mm',0);
+  }
  }
  if(editor.selected.length){const selected=editor.shapes.filter(s=>editor.selected.includes(s.id));const b=selected.map(bounds);const x=Math.min(...b.map(v=>v.x)),y=Math.min(...b.map(v=>v.y)),r=Math.max(...b.map(v=>v.x+v.w)),d=Math.max(...b.map(v=>v.y+v.h));el('rect',{x,y,width:r-x,height:d-y,class:'selection-box'},selectionLayer)}
  if(editor.selected.length===1){const s=editor.shapes.find(v=>v.id===editor.selected[0]);if(s){editor.points(s).forEach((p,i)=>el('circle',{cx:p.x,cy:p.y,r:7,class:'node-handle','data-node-index':i},selectionLayer))}}
