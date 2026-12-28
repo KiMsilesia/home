@@ -18,3 +18,10 @@ kbd{font:8px Arial;color:#91b8dc;float:right}.toggle{display:flex;gap:8px;align-
 @media(max-width:900px){header{height:auto;min-height:58px;flex-wrap:wrap;padding:8px 10px}.brand{font-size:14px}.brand small{display:none}.header-status{display:none}main{height:auto;min-height:calc(100vh - 58px);grid-template-columns:1fr}.workspace{order:0;min-height:65vh}.left-panel{order:1;border:0;border-top:1px solid var(--line)}.right-panel{order:2;border:0;border-top:1px solid var(--line)}.canvas-wrap{height:50vh;min-height:350px}.toolbar{padding:0 8px}.toolbar-actions{flex-wrap:wrap;justify-content:flex-end}.right-panel{padding-bottom:25px}}
 
 .node-handle{fill:#fff;stroke:#e98216;stroke-width:2.5;vector-effect:non-scaling-stroke;cursor:grab;pointer-events:all}.node-handle:active{fill:#ffd18c;cursor:grabbing}
+
+/* POPRAWKA 005: pewne zaznaczanie linii i czytelna polilinia */
+.shape{pointer-events:stroke}
+.shape.polyline-open{fill:none!important;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.shape.polyline-closed{stroke-linejoin:round}
+.preview-polyline{fill:none!important;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}
+.node-handle{r:7}
