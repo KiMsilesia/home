@@ -12,3 +12,10 @@
 
 - Dodano automatyczny pipeline GitHub Actions do uruchamiania testów rdzenia szkicu i kompilacji Vite.
 - Skorygowano konfigurację pipeline'u dla repozytorium bez pliku package-lock.
+
+## BETA 0.4.0 · POPRAWKA 003 · 2026-12-28
+- Dodano widoczne uchwyty edycji węzłów dla zaznaczonej geometrii.
+- Umożliwiono przeciąganie punktów linii, łuku, krzywej, polilinii i narożników prostokąta; dla okręgu: środka i promienia.
+- Obrót jest wykonywany na współrzędnych geometrii wokół środka zaznaczenia, a nie tylko jako efekt wizualny.
+- Dodano testy edycji punktów, cofania zmian i obrotu o 90°.
+- Zwiększono numer poprawki i odświeżono znacznik wersji aplikacji.
