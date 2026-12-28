@@ -1,5 +1,5 @@
 let serial=0;
-const id=()=> 'sk-'+(++serial);
+const id=()=> 'sk-'+Date.now().toString(36)+'-'+(++serial).toString(36);
 export const cloneShape=s=>JSON.parse(JSON.stringify(s));
 export function boundsOf(s){
  if(s.type==='rect')return {x:s.x,y:s.y,w:s.w,h:s.h};
