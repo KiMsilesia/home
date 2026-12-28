@@ -9,3 +9,6 @@
 - Zachowano oddzielną gałąź roboczą; nie zmieniano głównego KiM CAD.
 
 > Status: kod źródłowy zapisany w gałęzi roboczej. Build i testy przeglądarkowe nie zostały jeszcze wykonane. Gizmo 3D, solver więzów i silnik OCCT pozostają kolejnymi etapami — nie są oznaczone jako gotowe.
+
+- Dodano automatyczny pipeline GitHub Actions do uruchamiania testów rdzenia szkicu i kompilacji Vite.
+- Skorygowano konfigurację pipeline'u dla repozytorium bez pliku package-lock.
