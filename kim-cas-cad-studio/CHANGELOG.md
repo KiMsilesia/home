@@ -29,3 +29,6 @@
 - Otwarte polilinie są rysowane bez wypełnienia; dodano podgląd odcinka do aktualnego położenia kursora podczas rysowania.
 - Dodano numeryczną edycję linii: współrzędne X1/Y1/X2/Y2 oraz długość i kąt.
 - Dodano opis długości i kąta zaznaczonej linii oraz testy precyzyjnego ustawiania.
+
+## BETA 0.4.0 · POPRAWKA 006 · 2026-12-28
+- Poprawiono błąd składni wykryty w kompilacji po dodaniu opisu długości i kąta linii.
