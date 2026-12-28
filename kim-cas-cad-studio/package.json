@@ -1,6 +1,6 @@
 {
-  "name": "kim-cas-cad-studio",
-  "version": "0.3.0-beta.1",
+  "name": "kim-studio-cad",
+  "version": "0.3.0-beta.2",
   "private": true,
   "type": "module",
   "scripts": {
