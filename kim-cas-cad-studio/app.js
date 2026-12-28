@@ -41,12 +41,14 @@ function makeShape(a,b){const x=Math.min(a.x,b.x),y=Math.min(a.y,b.y),w=Math.abs
 function finishPolyline(){if(polyPoints.length>=2)addShape({type:'polyline',points:polyPoints.map(p=>({...p})),closed:false});polyPoints=[];preview.innerHTML='';drawing=false}
 $('finishPolyline').onclick=finishPolyline;
 svg.addEventListener('pointerdown',e=>{if(e.button!==0)return;const raw=point(e),p=snap(raw);$('coords').textContent='X: '+p.x.toFixed(1)+' · Y: '+p.y.toFixed(1)+' mm';
- const node=e.target.closest('[data-node-index]');if(tool==='select'&&node&&editor.selected.length===1){const id=editor.selected[0],index=Number(node.dataset.nodeIndex);editor.checkpoint();nodeDrag={id,index};svg.setPointerCapture(e.pointerId);e.preventDefault();return}\n if(tool==='polyline'){if(!drawing){drawing=true;polyPoints=[p]}else polyPoints.push(p);renderPreviewPolyline(p);return}
+ const node=e.target.closest('[data-node-index]');if(tool==='select'&&node&&editor.selected.length===1){const id=editor.selected[0],index=Number(node.dataset.nodeIndex);editor.checkpoint();nodeDrag={id,index};svg.setPointerCapture(e.pointerId);e.preventDefault();return}
+ if(tool==='polyline'){if(!drawing){drawing=true;polyPoints=[p]}else polyPoints.push(p);renderPreviewPolyline(p);return}
  if(tool==='select'){const target=e.target.closest('[data-id]');if(target){const id=target.dataset.id;editor.select(id,e.shiftKey);editor.checkpoint();dragOrigin={p,positions:editor.shapes.filter(s=>editor.selected.includes(s.id)).map(s=>[s.id,cloneShape(s)])};svg.setPointerCapture(e.pointerId)}else{editor.select(null);render()}return}
  if(tool==='dimension'){const target=e.target.closest('[data-id]');if(target){editor.select(target.dataset.id);setStatus('Wymiary obiektu pokazane na rysunku.');render()}return}
  start=p;current=p;drawing=true;svg.setPointerCapture(e.pointerId);renderPreview()});
 svg.addEventListener('pointermove',e=>{const p=snap(point(e));$('coords').textContent='X: '+p.x.toFixed(1)+' · Y: '+p.y.toFixed(1)+' mm';
  if(nodeDrag){editor.movePoint(nodeDrag.id,nodeDrag.index,p.x,p.y,false);render();return}
+ if(tool==='polyline'&&drawing){renderPreviewPolyline(p);return}
  if(dragOrigin){const dx=p.x-dragOrigin.p.x,dy=p.y-dragOrigin.p.y;for(const [id,orig] of dragOrigin.positions){const s=editor.shapes.find(x=>x.id===id);editor.replace(id,editor.translated(orig,dx,dy),false)}render();return}
  if(!drawing)return;current=p;renderPreview()});
 svg.addEventListener('pointerup',e=>{if(nodeDrag){nodeDrag=null;render();return}if(dragOrigin){dragOrigin=null;render();return}if(!drawing||!start)return;const end=snap(point(e));const shape=makeShape(start,end);if(shape&&Math.hypot(end.x-start.x,end.y-start.y)>2)addShape(shape);drawing=false;start=null;current=null;preview.innerHTML=''});

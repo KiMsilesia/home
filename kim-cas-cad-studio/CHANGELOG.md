@@ -32,3 +32,8 @@
 
 ## BETA 0.4.0 · POPRAWKA 006 · 2026-12-28
 - Poprawiono błąd składni wykryty w kompilacji po dodaniu opisu długości i kąta linii.
+
+## BETA 0.4.0 · POPRAWKA 007 · 2026-12-28
+- Poprawiono obsługę zdarzeń uchwytów linii i przeciągania punktów.
+- Dodano podgląd odcinka polilinii od ostatniego zatwierdzonego punktu do kursora.
+- Naprawiono błąd składni ujawniony podczas kompilacji poprzedniej poprawki.
