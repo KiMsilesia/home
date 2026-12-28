@@ -54,5 +54,32 @@
   <footer><span>KiM CAS & CAD · granatowy interfejs</span><span>Prototyp modelowania i wiązań</span></footer>
 </section>
 </main>
-<script type="module" src="./app.js"></script>
+<script>
+(() => {
+  const badge = document.getElementById('kernelBadge');
+  const detail = document.getElementById('kernelDetail');
+  const showFailure = (title, message) => {
+    if (!badge || !detail || badge.dataset.started === 'true') return;
+    badge.textContent = title;
+    badge.className = 'kernel-badge error';
+    detail.textContent = String(message || 'Nieznany błąd uruchamiania modułu CAD').slice(0, 500);
+  };
+  window.addEventListener('error', event => {
+    if (badge && badge.textContent.includes('INICJALIZACJA')) {
+      showFailure('OCCT · BŁĄD MODUŁU', event.message || event.filename || 'Nie udało się uruchomić app.js');
+    }
+  }, true);
+  window.addEventListener('unhandledrejection', event => {
+    if (badge && badge.textContent.includes('INICJALIZACJA')) {
+      showFailure('OCCT · BŁĄD MODUŁU', event.reason?.message || event.reason || 'Nieobsłużony błąd inicjalizacji');
+    }
+  });
+  setTimeout(() => {
+    if (badge && badge.textContent.includes('INICJALIZACJA')) {
+      showFailure('OCCT · MODUŁ NIE STARTUJE', 'Po 15 sekundach app.js nie rozpoczął inicjalizacji. Sprawdź połączenie lub odśwież stronę z pominięciem pamięci podręcznej.');
+    }
+  }, 15000);
+})();
+</script>
+<script type="module" src="./app.js?v=occt-boot-3"></script>
 </body></html>
