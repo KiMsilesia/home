@@ -66,3 +66,12 @@
 - Przy zaznaczeniu co najmniej dwóch obiektów pierwszy zaznaczony jest obiektem odniesienia; pozostałe są przesuwane bez zmiany rozmiarów.
 - Przy jednym zaznaczonym obiekcie wyrównywanie odbywa się do numerycznego punktu X/Y.
 - Dodano testy wyrównywania geometrii względem obiektu i punktu.
+
+
+## BETA 0.4.012 · 2026-12-29
+- Naprawiono grupowanie: kliknięcie dowolnego elementu grupy zaznacza wszystkie jej elementy.
+- Shift+klik dodaje lub usuwa całą grupę z bieżącego zaznaczenia.
+- Przesuwanie, kopiowanie, duplikowanie, obracanie, odbijanie, wyrównywanie i usuwanie działają na wszystkich członkach zaznaczonej grupy.
+- Rozgrupowanie usuwa relację ze wszystkich członków grupy, a nie tylko z aktualnie wskazanego elementu.
+- Wklejanie grupy nadaje jej nowy identyfikator, dzięki czemu kopia nie łączy się z oryginałem.
+- Dodano testy grupowania, zaznaczania, przesuwania, rozgrupowania, zapisu i cofania operacji.

@@ -70,3 +70,39 @@ test('aligns a selected circle to a numeric point without changing its size',()=
 test('undo restores geometry after alignment',()=>{
  const e=createEditor();const a=e.add({type:'rect',x:0,y:0,w:20,h:20});const b=e.add({type:'rect',x:50,y:50,w:10,h:10});e.select(a.id);e.select(b.id,true);e.alignSelected('right');e.undo();assert.equal(e.shapes.find(s=>s.id===b.id).x,50);
 });
+
+
+test('group selection selects every member when any member is clicked',()=>{
+ const e=createEditor();const a=e.add({type:'rect',x:0,y:0,w:20,h:10});const b=e.add({type:'circle',cx:50,cy:50,r:5});const c=e.add({type:'line',x1:80,y1:0,x2:90,y2:0});
+ e.select(a.id);e.select(b.id,true);assert.equal(e.groupSelected(),true);
+ e.select(b.id);assert.deepEqual(new Set(e.selected),new Set([a.id,b.id]));
+ e.select(c.id,true);assert.deepEqual(new Set(e.selected),new Set([a.id,b.id,c.id]));
+});
+test('grouped members are toggled together with shift selection',()=>{
+ const e=createEditor();const a=e.add({type:'rect',x:0,y:0,w:10,h:10});const b=e.add({type:'rect',x:20,y:0,w:10,h:10});const c=e.add({type:'circle',cx:50,cy:50,r:5});
+ e.select(a.id);e.select(b.id,true);e.groupSelected();e.select(c.id);e.select(a.id,true);
+ assert.deepEqual(new Set(e.selected),new Set([a.id,b.id,c.id]));
+ e.select(b.id,true);assert.deepEqual(e.selected,[c.id]);
+});
+test('group movement translates every member by the same vector',()=>{
+ const e=createEditor();const a=e.add({type:'rect',x:0,y:0,w:20,h:10});const b=e.add({type:'circle',cx:40,cy:30,r:5});
+ e.select(a.id);e.select(b.id,true);e.groupSelected();e.select(a.id);
+ for(const id of e.selected){const s=e.shapes.find(v=>v.id===id);e.replace(id,e.translated(s,15,-7),false)}
+ assert.deepEqual({x:e.shapes.find(s=>s.id===a.id).x,y:e.shapes.find(s=>s.id===a.id).y},{x:15,y:-7});
+ assert.deepEqual({x:e.shapes.find(s=>s.id===b.id).cx,y:e.shapes.find(s=>s.id===b.id).cy},{x:55,y:23});
+});
+test('ungroup removes the relation from all members and allows independent selection',()=>{
+ const e=createEditor();const a=e.add({type:'rect',x:0,y:0,w:10,h:10});const b=e.add({type:'rect',x:20,y:0,w:10,h:10});
+ e.select(a.id);e.select(b.id,true);e.groupSelected();e.select(a.id);assert.equal(e.ungroupSelected(),true);
+ e.select(a.id);assert.deepEqual(e.selected,[a.id]);assert.equal(e.shapes.find(s=>s.id===b.id).group,undefined);
+});
+test('grouping and ungrouping are undoable and survive save and reopen',()=>{
+ const e=createEditor();const a=e.add({type:'rect',x:0,y:0,w:10,h:10});const b=e.add({type:'rect',x:20,y:0,w:10,h:10});
+ e.select(a.id);e.select(b.id,true);e.groupSelected();const group=e.shapes[0].group;assert.ok(group);e.undo();assert.equal(e.shapes[0].group,undefined);
+ e.redo();assert.equal(e.shapes[1].group,group);
+ const reopened=createEditor();reopened.load(e.serialize());reopened.select(b.id);assert.deepEqual(new Set(reopened.selected),new Set([a.id,b.id]));
+ reopened.ungroupSelected();reopened.undo();assert.equal(reopened.shapes[0].group,group);
+});
+test('cannot create an empty or single-object group',()=>{
+ const e=createEditor();const a=e.add({type:'rect',x:0,y:0,w:10,h:10});assert.equal(e.groupSelected(),false);assert.equal(a.group,undefined);
+});

@@ -102,11 +102,15 @@ function renderPreview(){preview.innerHTML='';if(!start||!current)return;const s
 function renderPreviewPolyline(cursor){preview.innerHTML='';if(polyPoints.length<1)return;const pts=cursor?[...polyPoints,cursor]:polyPoints;el('polyline',{points:pts.map(p=>p.x+','+p.y).join(' '),class:'preview-shape preview-polyline',fill:'none'},preview)}
 function action(fn){fn();render()}
 $('copy').onclick=()=>{clipboard=editor.shapes.filter(s=>editor.selected.includes(s.id)).map(cloneShape);setStatus(clipboard.length+' obiektów skopiowano')};
-$('paste').onclick=()=>{if(!clipboard.length)return;action(()=>{editor.clearSelection();clipboard.forEach(s=>editor.add(editor.translated(s,20,20),true));editor.commitSelection()})};
+$('paste').onclick=()=>{if(!clipboard.length)return;action(()=>{
+ const remap=new Map();editor.clearSelection();
+ clipboard.forEach(source=>{const s=cloneShape(source);if(s.group){if(!remap.has(s.group))remap.set(s.group,'grp-paste-'+Date.now()+'-'+remap.size);s.group=remap.get(s.group)}editor.add(editor.translated(s,20,20),true)});
+ editor.commitSelection()
+})};
 $('duplicate').onclick=()=>{clipboard=editor.shapes.filter(s=>editor.selected.includes(s.id)).map(cloneShape);$('paste').click()};
 $('delete').onclick=()=>action(()=>editor.removeSelected());
-$('group').onclick=()=>action(()=>editor.groupSelected());
-$('ungroup').onclick=()=>action(()=>editor.ungroupSelected());
+$('group').onclick=()=>{const ok=editor.groupSelected();render();setStatus(ok?'Utworzono grupę. Kliknięcie dowolnego jej elementu zaznacza całość.':'Aby utworzyć grupę, zaznacz co najmniej dwa obiekty.')};
+$('ungroup').onclick=()=>{const ok=editor.ungroupSelected();render();setStatus(ok?'Rozgrupowano obiekty.':'Zaznaczenie nie zawiera żadnej grupy.')};
 $('closePath').onclick=()=>action(()=>editor.closeSelected());
 $('mirror').onclick=()=>action(()=>editor.mirrorSelected());
 $('undo').onclick=()=>action(()=>editor.undo());$('redo').onclick=()=>action(()=>editor.redo());
