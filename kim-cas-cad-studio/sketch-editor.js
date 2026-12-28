@@ -33,6 +33,7 @@ export function attachSketchEditor(svg, onChange = () => {}) {
   document.querySelectorAll('[data-editor-tool]').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.editorTool)));
   svg.addEventListener('pointerdown',e=>{
     if(mode!=='select') return;
+    e.preventDefault();e.stopImmediatePropagation();
     const el=e.target.closest?.('.sketch-shape');
     if(!el || !svg.contains(el)){selected=null;updateSelection();return;}
     e.preventDefault();e.stopImmediatePropagation();selected=el;save();const p=point(e);
@@ -61,6 +62,7 @@ export function attachSketchEditor(svg, onChange = () => {}) {
   });
   document.getElementById('undoSketch')?.addEventListener('click',()=>{if(!undoStack.length)return;redoStack.push(snapshot());restore(undoStack.pop());});
   document.getElementById('redoSketch')?.addEventListener('click',()=>{if(!redoStack.length)return;undoStack.push(snapshot());restore(redoStack.pop());});
+  document.getElementById('clearSketch')?.addEventListener('click',()=>{selected=null;updateSelection();});
   document.addEventListener('keydown',e=>{
     const tag=e.target?.tagName?.toLowerCase();if(['input','textarea','select'].includes(tag))return;
     if((e.key==='Delete'||e.key==='Backspace')&&selected){e.preventDefault();document.getElementById('deleteSketch')?.click();}
