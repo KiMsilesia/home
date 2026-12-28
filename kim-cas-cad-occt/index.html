@@ -26,8 +26,9 @@
       <button id="reset" class="secondary">Przywróć parametry</button>
       <section class="engine">
         <div class="engine-title"><span class="kernel-icon">OC</span><div><b>Open CASCADE</b><small>WebAssembly · B-Rep kernel</small></div></div>
-        <div id="kernelStatus" class="state loading">ŁADOWANIE KERNELU…</div>
-        <p id="kernelInfo">Pierwsze uruchomienie pobiera moduł WebAssembly. Może potrwać kilkanaście sekund.</p>
+        <button id="startKernel" class="secondary">Sprawdź, czy kernel się uruchomi</button>
+        <div id="kernelStatus" class="state loading">OCZEKUJE NA TEST</div>
+        <p id="kernelInfo">Kliknij przycisk, aby rozpocząć pobieranie i uruchamianie Open CASCADE WebAssembly.</p>
       </section>
       <div class="proof"><b>Co sprawdzamy?</b><span>1. MakeBox — bryła bazowa</span><span>2. MakeCylinder — narzędzie wycinające</span><span>3. BRepAlgoAPI_Cut — Boolean Difference</span><span>4. IsDone — wynik operacji</span></div>
     </aside>
