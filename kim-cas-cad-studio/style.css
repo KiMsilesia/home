@@ -46,3 +46,10 @@ footer{height:28px;flex:none;border-top:1px solid #183858;display:flex;justify-c
 
 /* Widoczny identyfikator kompilacji beta */
 .build-stamp{display:flex;flex-direction:column;gap:1px;padding:5px 9px;border:1px solid #315579;border-radius:6px;background:#0b2948;white-space:nowrap}.build-stamp strong{font-size:10px;letter-spacing:.08em;color:#8fd5ff}.build-stamp span{font-size:8px;letter-spacing:.04em;color:#9eb8d3}@media(max-width:900px){.build-stamp{align-self:flex-start}.build-stamp span{font-size:8px}}
+
+/* BETA 0.3.0 · POPRAWKA 002 — funkcjonalne narzędzia edycji szkicu */
+.sketch-selected{stroke:#ffd166!important;stroke-width:3!important;filter:drop-shadow(0 0 4px #ffc857)}
+.selection-readout{flex:1 1 100%;min-width:100%;padding:6px 9px;border:1px solid #315579;border-radius:5px;background:#07182c;color:#b9d8f3;font-size:10px}
+.sketch-tools{flex-wrap:wrap}
+.sketch-tools .tool-btn{min-height:32px}
+@media(max-width:900px){.sketch-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.sketch-tools .tool-btn{font-size:11px;min-height:40px}.selection-readout{font-size:12px}}
