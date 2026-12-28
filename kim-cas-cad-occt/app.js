@@ -98,12 +98,52 @@ async function calculate() {
   }
 }
 
+async function fetchWasmBinary(url) {
+  const response = await fetch(url, { cache: 'force-cache' });
+  if (!response.ok) {
+    throw new Error(`Pobranie kernela WASM nie powiodło się: HTTP ${response.status} (${url})`);
+  }
+  const total = Number(response.headers.get('content-length')) || 0;
+  if (!response.body?.getReader) {
+    setStatus('POBIERANIE KERNELU…', 'loading', 'Serwer odpowiedział poprawnie. Pobieranie pliku Open CASCADE.');
+    return new Uint8Array(await response.arrayBuffer());
+  }
+  const reader = response.body.getReader();
+  const chunks = [];
+  let loaded = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    loaded += value.byteLength;
+    const mb = (loaded / 1048576).toFixed(1);
+    const totalMb = total ? (total / 1048576).toFixed(1) : null;
+    const percent = total ? Math.min(100, Math.round(loaded / total * 100)) : null;
+    setStatus(
+      percent === null ? `POBIERANIE WASM… ${mb} MB` : `POBIERANIE WASM… ${percent}%`,
+      'loading',
+      totalMb ? `Pobrano ${mb} z ${totalMb} MB. Następnie rozpocznie się kompilacja WebAssembly.` : `Pobrano ${mb} MB. Oczekiwanie na koniec transferu.`
+    );
+  }
+  const bytes = new Uint8Array(loaded);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  if (!loaded) throw new Error('Serwer zwrócił pusty plik WASM (0 bajtów).');
+  return bytes;
+}
+
 async function start() {
   try {
-    setStatus('ŁADOWANIE WASM…', 'loading', 'Pobieranie i kompilowanie kernela Open CASCADE. Pierwsze uruchomienie może potrwać.');
-    // Explicit WASM URL is required for reliable Vite + GitHub Pages deployment.
-    // Without locateFile, Emscripten may request the .wasm from the wrong relative path.
+    setStatus('SPRAWDZANIE PLIKU OCCT…', 'loading', 'Sprawdzam dostępność pliku WebAssembly na GitHub Pages.');
+    const wasmBinary = await fetchWasmBinary(openCascadeWasmUrl);
+    setStatus('KOMPILACJA KERNELU OCCT…', 'loading', `Pobrano ${(wasmBinary.byteLength / 1048576).toFixed(1)} MB. Przeglądarka kompiluje WebAssembly i przygotowuje powiązania CAD.`);
+    // Pass the downloaded bytes explicitly. This separates network failures from
+    // Emscripten/WebAssembly initialization failures and gives a visible download meter.
     oc = await openCascadeFactory({
+      wasmBinary,
       locateFile: (path) => path.endsWith('.wasm') ? openCascadeWasmUrl : path
     });
     setStatus('KERNEL GOTOWY', 'ok', 'Open CASCADE WebAssembly został uruchomiony. Tworzenie brył odbywa się w kernelu.');
@@ -111,8 +151,9 @@ async function start() {
     await calculate();
   } catch (error) {
     console.error(error);
-    setStatus('NIE UDAŁO SIĘ URUCHOMIĆ OCCT', 'error', error?.message || String(error));
-    $('loading').textContent = 'Nie udało się załadować OCCT. Sprawdź połączenie i komunikat statusu.';
+    const message = error?.message || String(error);
+    setStatus('NIE UDAŁO SIĘ URUCHOMIĆ OCCT', 'error', message);
+    $('loading').textContent = 'Nie udało się uruchomić OCCT: ' + message;
   }
 }
 function resize() { const w = viewport.clientWidth, h = viewport.clientHeight; camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h, false); }
