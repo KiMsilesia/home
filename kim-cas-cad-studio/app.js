@@ -3,6 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import openCascadeFactory from 'opencascade.js/dist/opencascade.full.js';
 import openCascadeWasmUrl from 'opencascade.js/dist/opencascade.full.wasm?url';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { createCadDocument, addParameter, addFeature, serializeCadDocument, parseCadDocument } from './cad-core.js';
 
 const $ = id => document.getElementById(id);
 const host = $('viewport');
@@ -35,6 +36,27 @@ let oc = null;
 const gltfLoader = new GLTFLoader();
 let currentCadUrl = null;
 let featureCount = 0;
+let cadDocument = createCadDocument();
+const PROJECT_STORAGE_KEY = 'kim-cas-cad-studio:project:v1';
+function refreshFeatureTree() {
+  const tree = $('featureTree');
+  tree.innerHTML = '';
+  if (!cadDocument.features.length) {
+    const empty = document.createElement('li'); empty.className = 'muted'; empty.textContent = 'Szkic 2D — oczekuje na profil'; tree.appendChild(empty); return;
+  }
+  cadDocument.features.forEach((feature, index) => {
+    const item = document.createElement('li');
+    const depth = feature.definition.parameters?.depth;
+    item.textContent = (index + 1) + '. ' + feature.name + (depth ? ' · ' + depth.value + ' mm' : '') + ' · ' + feature.status;
+    item.dataset.featureId = feature.id; tree.appendChild(item);
+  });
+  $('documentName').textContent = cadDocument.name.toUpperCase();
+  $('documentState').textContent = cadDocument.features.length + ' cech · jednostki ' + cadDocument.units;
+}
+function saveProjectToBrowser() {
+  try { localStorage.setItem(PROJECT_STORAGE_KEY, serializeCadDocument(cadDocument)); }
+  catch (error) { console.warn('Nie udało się zapisać lokalnego dokumentu CAD.', error); }
+}
 let activeSketchFrame = null;
 let selected = [];
 let activeJoint = null;
@@ -347,10 +369,24 @@ $('extrudeButton').addEventListener('click',async()=>{
         $('bodyList').insertAdjacentHTML('beforeend','<div class="body-row"><span class="swatch moving"></span>'+body.name+' · OCCT</div>');
       }
       selectBody(body);
-      const tree=$('featureTree');
-      if(tree.querySelector('.muted')) tree.innerHTML='';
-      const item=document.createElement('li');item.textContent='Operacja '+featureCount+': szkic '+' ('+$('sketchPlane').value+') → '+({new:'Nowa bryła',cut:'Wycięcie',fuse:'Połączenie (suma)',common:'Część wspólna'}[operation])+' · '+depth+' mm · OCCT B-Rep';tree.appendChild(item);
-      $('sketchInfo').textContent='Utworzono bryłę B-Rep przez Open CASCADE. Three.js służy wyłącznie do prezentacji.';
+      const priorFeature = cadDocument.features[cadDocument.features.length - 1];
+      const depthParameterId = addParameter(cadDocument, { name: 'Wysokość wyciągnięcia ' + featureCount, value: depth, unit: 'mm' });
+      const sketchDefinition = {
+        plane: $('sketchPlane').value,
+        offset: { x: Number($('sketchOffsetX').value)||0, y: Number($('sketchOffsetY').value)||0, z: Number($('sketchOffsetZ').value)||0 },
+        contours: contours.map(el => ({ kind: el.dataset.kind, attributes: Object.fromEntries([...el.attributes].filter(a => a.name !== 'class').map(a => [a.name,a.value])), points: el.dataset.points ? JSON.parse(el.dataset.points) : null }))
+      };
+      const feature = addFeature(cadDocument, {
+        type: operation === 'new' ? 'extrude' : 'boolean-' + operation,
+        name: ({new:'Wyciągnięcie',cut:'Wycięcie',fuse:'Suma brył',common:'Część wspólna'}[operation]) + ' ' + featureCount,
+        dependsOn: priorFeature ? [priorFeature.id] : [],
+        parameterIds: [depthParameterId],
+        definition: { sketch: sketchDefinition, parameters: { depth: { id: depthParameterId, value: depth, unit: 'mm' } }, operation },
+        result: { kernel: 'OCCT', representation: 'B-Rep', valid: true }
+      });
+      refreshFeatureTree();
+      saveProjectToBrowser();
+      $('sketchInfo').textContent='Utworzono bryłę B-Rep przez Open CASCADE. Definicja szkicu i parametry zostały zapisane w historii projektu.';
       if(currentCadUrl)URL.revokeObjectURL(currentCadUrl);currentCadUrl=url;
       resolve();
     },undefined,reject));
@@ -360,6 +396,39 @@ $('extrudeButton').addEventListener('click',async()=>{
     setStatus('BŁĄD MODELOWANIA OCCT','warning',err?.message||String(err));
   } finally {$('extrudeButton').disabled=false;}
 });
+
+
+// --- Parametric document persistence: editable feature definitions and parameters.
+$('saveProject').addEventListener('click', () => {
+  try {
+    const data = serializeCadDocument(cadDocument);
+    const blob = new Blob([data], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url; link.download = (cadDocument.name || 'kim-projekt').replace(/[^a-z0-9-_]+/gi, '-') + '.kimcad.json';
+    link.click(); URL.revokeObjectURL(url);
+    saveProjectToBrowser();
+    $('documentState').textContent = 'Definicja projektu zapisana · ' + cadDocument.features.length + ' cech';
+  } catch (error) { setStatus('BŁĄD ZAPISU PROJEKTU', true); $('sketchInfo').textContent = error.message; }
+});
+$('loadProject').addEventListener('click', () => $('projectFile').click());
+$('projectFile').addEventListener('change', async event => {
+  const file = event.target.files?.[0]; if (!file) return;
+  try {
+    cadDocument = parseCadDocument(await file.text());
+    featureCount = cadDocument.features.length;
+    refreshFeatureTree();
+    saveProjectToBrowser();
+    $('documentState').textContent = 'Wczytano historię i parametry · geometria wymaga ponownego odtworzenia cech';
+    $('sketchInfo').textContent = 'Wczytano definicję projektu. Ten etap odtwarza drzewo i parametry; automatyczne odtworzenie brył z historii będzie kolejnym zadaniem.';
+    setStatus('DOKUMENT PARAMETRYCZNY WCZYTANY');
+  } catch (error) { setStatus('BŁĄD ODCZYTU PROJEKTU', true); $('sketchInfo').textContent = error.message; }
+  event.target.value = '';
+});
+try {
+  const saved = localStorage.getItem(PROJECT_STORAGE_KEY);
+  if (saved) { cadDocument = parseCadDocument(saved); featureCount = cadDocument.features.length; refreshFeatureTree(); }
+} catch (error) { console.warn('Pominięto uszkodzony lokalny zapis projektu.', error); }
 
 const constraintLibrary={
   fixed:{label:'Sztywne',desc:'Brak ruchu między elementami',dof:0},
