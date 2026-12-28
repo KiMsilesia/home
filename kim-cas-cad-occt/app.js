@@ -119,11 +119,10 @@ async function fetchWasmBinary(url) {
     const mb = (loaded / 1048576).toFixed(1);
     const totalMb = total ? (total / 1048576).toFixed(1) : null;
     const percent = total ? Math.min(100, Math.round(loaded / total * 100)) : null;
-    setStatus(
-      percent === null ? `POBIERANIE WASM… ${mb} MB` : `POBIERANIE WASM… ${percent}%`,
-      'loading',
-      totalMb ? `Pobrano ${mb} z ${totalMb} MB. Następnie rozpocznie się kompilacja WebAssembly.` : `Pobrano ${mb} MB. Oczekiwanie na koniec transferu.`
-    );
+    const progressText = percent === null ? `POBIERANIE WASM… ${mb} MB` : `POBIERANIE WASM… ${percent}%`;
+    const detail = totalMb ? `Pobrano ${mb} z ${totalMb} MB. Następnie rozpocznie się kompilacja WebAssembly.` : `Pobrano ${mb} MB. Oczekiwanie na koniec transferu.`;
+    setStatus(progressText, 'loading', detail);
+    $('loading').textContent = progressText + ' · ' + detail;
   }
   const bytes = new Uint8Array(loaded);
   let offset = 0;
@@ -136,9 +135,20 @@ async function fetchWasmBinary(url) {
 }
 
 async function start() {
+  const button = $('startKernel');
+  if (oc) {
+    setStatus('KERNEL GOTOWY', 'ok', 'Kernel OCCT już działa. Uruchamiam ponownie test rzeczywistej bryły B-Rep.');
+    await calculate();
+    return;
+  }
+  button.disabled = true;
+  button.textContent = 'Trwa uruchamianie kernela…';
+  $('loading').style.display = 'grid';
+  $('loading').textContent = 'Sprawdzanie pliku Open CASCADE…';
   try {
     setStatus('SPRAWDZANIE PLIKU OCCT…', 'loading', 'Sprawdzam dostępność pliku WebAssembly na GitHub Pages.');
     const wasmBinary = await fetchWasmBinary(openCascadeWasmUrl);
+    $('loading').textContent = 'Pobrano plik. Kompilowanie kernela OCCT…';
     setStatus('KOMPILACJA KERNELU OCCT…', 'loading', `Pobrano ${(wasmBinary.byteLength / 1048576).toFixed(1)} MB. Przeglądarka kompiluje WebAssembly i przygotowuje powiązania CAD.`);
     // Pass the downloaded bytes explicitly. This separates network failures from
     // Emscripten/WebAssembly initialization failures and gives a visible download meter.
@@ -147,20 +157,26 @@ async function start() {
       locateFile: (path) => path.endsWith('.wasm') ? openCascadeWasmUrl : path
     });
     setStatus('KERNEL GOTOWY', 'ok', 'Open CASCADE WebAssembly został uruchomiony. Tworzenie brył odbywa się w kernelu.');
+    button.disabled = false;
+    button.textContent = 'Kernel działa — sprawdź ponownie';
     $('build').disabled = false;
     await calculate();
   } catch (error) {
     console.error(error);
     const message = error?.message || String(error);
     setStatus('NIE UDAŁO SIĘ URUCHOMIĆ OCCT', 'error', message);
-    $('loading').textContent = 'Nie udało się uruchomić OCCT: ' + message;
+    $('loading').style.display = 'grid';
+    $('loading').textContent = 'Błąd uruchamiania OCCT: ' + message;
+    button.disabled = false;
+    button.textContent = 'Ponów próbę uruchomienia OCCT';
   }
 }
 function resize() { const w = viewport.clientWidth, h = viewport.clientHeight; camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h, false); }
 function animate() { requestAnimationFrame(animate); controls.update(); renderer.render(scene, camera); }
 $('build').addEventListener('click', calculate);
+$('startKernel').addEventListener('click', start);
 $('reset').addEventListener('click', () => { Object.entries({length:600,width:400,height:120,diameter:80,holeX:300,holeY:200}).forEach(([k,v]) => $(k).value = v); calculate(); });
 $('home').addEventListener('click', () => { camera.position.set(900,750,900); controls.target.set(300,200,60); controls.update(); });
 ['length','width','height','diameter','holeX','holeY'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') calculate(); }));
 new ResizeObserver(resize).observe(viewport);
-resize(); animate(); start();
+resize(); animate();
