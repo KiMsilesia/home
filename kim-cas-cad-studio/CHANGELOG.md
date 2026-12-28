@@ -1,3 +1,8 @@
+## BETA 0.4.016 — wysokość obszaru roboczego (2026-12-29)
+- Dopasowano wysokość głównego obszaru rysowania do dostępnej wysokości monitora.
+- Na komputerze obszar roboczy nie powinien wymuszać przewijania całej strony; panele zachowują własne przewijanie.
+- Zachowano osobny, przewijalny układ na mniejszych ekranach.
+
 ## BETA 0.4.015 — naprawa uruchamiania edytora (2026-12-29)
 - Usunięto odwołanie do nieistniejącego przycisku dynamicApply, które zatrzymywało inicjalizację całego edytora.
 - Zweryfikowano zgodność odwołań do elementów interfejsu z identyfikatorami HTML.

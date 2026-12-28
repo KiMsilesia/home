@@ -44,3 +44,20 @@ kbd{font:8px Arial;color:#91b8dc;float:right}.toggle{display:flex;gap:8px;align-
 .dynamic-dimension-field{width:96px;height:28px;display:flex;align-items:center;justify-content:center}
 .dynamic-dimension-field input{box-sizing:border-box;width:92px;height:25px;border:1px solid #167bc9;border-radius:4px;background:#fff;color:#102d4c;text-align:center;font:12px/1.2 Arial,sans-serif;padding:3px 5px;box-shadow:0 1px 5px #102d4c22;outline:none}
 .dynamic-dimension-field input:focus{border:2px solid #167bc9;background:#f4faff}
+
+
+/* BETA 0.4.016 — obszar roboczy dopasowany do wysokości ekranu */
+@media (min-width:901px){
+ html,body{height:100%;min-height:0;overflow:hidden}
+ main{height:calc(100vh - 58px);height:calc(100dvh - 58px);min-height:0;overflow:hidden}
+ .workspace{height:100%;min-height:0;overflow:hidden}
+ .canvas-wrap{height:0;min-height:0;flex:1 1 auto;overflow:hidden}
+ #drawing{height:100%;min-height:0;max-height:100%;width:100%;}
+}
+@media (max-width:900px){
+ html,body{height:auto;min-height:100%;overflow:auto}
+ main{height:auto;min-height:calc(100dvh - 58px);overflow:visible}
+ .workspace{height:auto;min-height:65vh;overflow:visible}
+ .canvas-wrap{height:50vh;min-height:300px;max-height:calc(100dvh - 150px);overflow:auto}
+ #drawing{height:100%;min-height:300px}
+}
