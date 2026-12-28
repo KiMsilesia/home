@@ -75,3 +75,10 @@
 - Rozgrupowanie usuwa relację ze wszystkich członków grupy, a nie tylko z aktualnie wskazanego elementu.
 - Wklejanie grupy nadaje jej nowy identyfikator, dzięki czemu kopia nie łączy się z oryginałem.
 - Dodano testy grupowania, zaznaczania, przesuwania, rozgrupowania, zapisu i cofania operacji.
+
+## BETA 0.4.013 · 2026-12-29
+- Zastąpiono osobne pole długości linii edytowalnym polem wymiarowym umieszczonym bezpośrednio przy wymiarze na szkicu.
+- Podczas rysowania prostokąta pojawiają się dwa edytowalne wymiary: szerokość i wysokość; Tab przełącza między polami.
+- Wpisane wymiary są stosowane do geometrii podczas podglądu i zatwierdzane Enterem; Enter poza polem również zatwierdza.
+- Pola liczbowe przyjmują przecinek lub kropkę jako separator dziesiętny.
+- Escape anuluje bieżące rysowanie.

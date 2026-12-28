@@ -39,3 +39,8 @@ kbd{font:8px Arial;color:#91b8dc;float:right}.toggle{display:flex;gap:8px;align-
 /* BETA 0.4.011: wymiarowa edycja punktu bazowego i narzedzia wyrównywania */
 .right-panel select{width:100%;border:1px solid #315579;border-radius:5px;background:#07182c;color:#eaf3ff;padding:7px;font:11px Arial}
 .align-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:8px}.align-grid button{background:#102d4c;color:#d9ecfb;border:1px solid #315579;border-radius:5px;padding:8px 5px;font-size:9px;cursor:pointer}.align-grid button:hover{border-color:#5ac8f3;background:#17436a}
+
+/* BETA 0.4.013 — edytowalne wymiary bezpośrednio na szkicu */
+.dynamic-dimension-field{width:96px;height:28px;display:flex;align-items:center;justify-content:center}
+.dynamic-dimension-field input{box-sizing:border-box;width:92px;height:25px;border:1px solid #167bc9;border-radius:4px;background:#fff;color:#102d4c;text-align:center;font:12px/1.2 Arial,sans-serif;padding:3px 5px;box-shadow:0 1px 5px #102d4c22;outline:none}
+.dynamic-dimension-field input:focus{border:2px solid #167bc9;background:#f4faff}
