@@ -50,6 +50,13 @@ jobs:
           npm run build
           mkdir -p ../out/kim-cas-cad-studio
           cp -R dist/. ../out/kim-cas-cad-studio/
+      - name: Build KiM 2D Drawing Studio
+        run: |
+          cd kim-cas-cad-2d
+          npm install --no-audit --no-fund
+          npm run build
+          mkdir -p ../out/kim-cas-cad-2d
+          cp -R dist/. ../out/kim-cas-cad-2d/
       - name: Build OCCT WebAssembly prototype
         run: |
           cd kim-cas-cad-occt
