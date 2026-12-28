@@ -39,3 +39,19 @@ test('undo restores point edits',()=>{
  const e=createEditor();const s=e.add({type:'line',x1:0,y1:0,x2:10,y2:0});e.movePoint(s.id,1,25,5);e.undo();
  assert.deepEqual({x:e.shapes[0].x2,y:e.shapes[0].y2},{x:10,y:0});
 });
+
+test('sets a line by exact endpoint coordinates',()=>{
+ const e=createEditor();const s=e.add({type:'line',x1:0,y1:0,x2:10,y2:0});
+ assert.equal(e.setLineCoordinates(s.id,12.5,-4,42.5,36),true);
+ assert.deepEqual({x1:s.x1,y1:s.y1,x2:s.x2,y2:s.y2},{x1:12.5,y1:-4,x2:42.5,y2:36});
+});
+test('sets exact line length at the entered angle',()=>{
+ const e=createEditor();const s=e.add({type:'line',x1:10,y1:20,x2:20,y2:20});
+ assert.equal(e.setLineLength(s.id,50,90),true);
+ assert.ok(Math.abs(e.lineLength(s)-50)<1e-8);
+ assert.ok(Math.abs(s.x2-10)<1e-8);assert.ok(Math.abs(s.y2-70)<1e-8);
+});
+test('rejects invalid line length without changing geometry',()=>{
+ const e=createEditor();const s=e.add({type:'line',x1:0,y1:0,x2:10,y2:0});
+ assert.equal(e.setLineLength(s.id,-5,0),false);assert.equal(s.x2,10);
+});
