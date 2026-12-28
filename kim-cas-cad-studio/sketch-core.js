@@ -27,6 +27,20 @@ export function createEditor(){
  e.closeSelected=()=>{checkpoint();e.shapes.forEach(s=>{if(e.selected.includes(s.id)&&s.type==='polyline')s.closed=true})};
  e.mirrorSelected=()=>{checkpoint();for(const s of e.shapes.filter(x=>e.selected.includes(x.id))){const b=boundsOf(s),mid=b.x+b.w/2;if(s.type==='rect')s.x=2*mid-(s.x+s.w);else if(s.type==='circle')s.cx=2*mid-s.cx;else if(s.type==='line'||s.type==='arc'||s.type==='curve'){s.x1=2*mid-s.x1;s.x2=2*mid-s.x2;if(s.cx!==undefined)s.cx=2*mid-s.cx}else if(s.type==='polyline')s.points=s.points.map(p=>({...p,x:2*mid-p.x}))}};
  e.applyBounds=(x,y,w,h,angle)=>{checkpoint();for(const s of e.shapes.filter(v=>e.selected.includes(v.id))){const b=boundsOf(s),sx=b.w?Math.max(.001,w/b.w):1,sy=b.h?Math.max(.001,h/b.h):1;const tx=p=>({x:x+(p.x-b.x)*sx,y:y+(p.y-b.y)*sy});if(s.type==='rect'){s.x=x;s.y=y;s.w=w;s.h=h}else if(s.type==='circle'){s.cx=x+w/2;s.cy=y+h/2;s.r=Math.min(w,h)/2}else if(s.type==='line'){Object.assign(s,{...s,...{x1:x+(s.x1-b.x)*sx,y1:y+(s.y1-b.y)*sy,x2:x+(s.x2-b.x)*sx,y2:y+(s.y2-b.y)*sy}})}else if(s.type==='polyline')s.points=s.points.map(tx);else{const p1=tx({x:s.x1,y:s.y1}),p2=tx({x:s.x2,y:s.y2});Object.assign(s,{x1:p1.x,y1:p1.y,x2:p2.x,y2:p2.y});if(s.cx!==undefined){const c=tx({x:s.cx,y:s.cy});s.cx=c.x;s.cy=c.y}}s.rotation=angle}};
+
+ e.movePoint=(key,index,x,y,save=true)=>{const s=e.shapes.find(v=>v.id===key);if(!s)return false;if(save)checkpoint();const p={x:Number(x),y:Number(y)};
+  if(s.type==='line'||s.type==='arc'){if(index===0){s.x1=p.x;s.y1=p.y}else if(index===1){s.x2=p.x;s.y2=p.y}else return false}
+  else if(s.type==='curve'){if(index===0){s.x1=p.x;s.y1=p.y}else if(index===1){s.cx=p.x;s.cy=p.y}else if(index===2){s.x2=p.x;s.y2=p.y}else return false}
+  else if(s.type==='polyline'){if(!s.points[index])return false;s.points[index]=p}
+  else if(s.type==='circle'){if(index===0){s.cx=p.x;s.cy=p.y}else if(index===1)s.r=Math.max(.1,Math.hypot(p.x-s.cx,p.y-s.cy));else return false}
+  else if(s.type==='rect'){const pts=e.points(s);if(index<0||index>3)return false;const opposite=pts[(index+2)%4];s.x=Math.min(p.x,opposite.x);s.y=Math.min(p.y,opposite.y);s.w=Math.abs(p.x-opposite.x);s.h=Math.abs(p.y-opposite.y)}
+  else return false;return true};
+ e.rotateSelectedTo=(angle)=>{const selected=e.shapes.filter(v=>e.selected.includes(v.id));if(!selected.length)return;const current=Number(selected[0].rotation||0),delta=Number(angle)-current;if(!Number.isFinite(delta)||Math.abs(delta)<1e-10)return;checkpoint();const all=selected.map(boundsOf),cx=(Math.min(...all.map(b=>b.x))+Math.max(...all.map(b=>b.x+b.w)))/2,cy=(Math.min(...all.map(b=>b.y))+Math.max(...all.map(b=>b.y+b.h)))/2,rad=delta*Math.PI/180,co=Math.cos(rad),si=Math.sin(rad),rot=p=>({x:cx+(p.x-cx)*co-(p.y-cy)*si,y:cy+(p.x-cx)*si+(p.y-cy)*co});
+  for(const s of selected){if(s.type==='rect'){const corners=[{x:s.x,y:s.y},{x:s.x+s.w,y:s.y},{x:s.x+s.w,y:s.y+s.h},{x:s.x,y:s.y+s.h}].map(rot);s.type='polyline';s.points=corners;s.closed=true;delete s.x;delete s.y;delete s.w;delete s.h}
+   else if(s.type==='circle'){const q=rot({x:s.cx,y:s.cy});s.cx=q.x;s.cy=q.y}
+   else if(s.type==='line'||s.type==='arc'||s.type==='curve'){const a=rot({x:s.x1,y:s.y1}),b=rot({x:s.x2,y:s.y2});s.x1=a.x;s.y1=a.y;s.x2=b.x;s.y2=b.y;if(s.cx!==undefined){const q=rot({x:s.cx,y:s.cy});s.cx=q.x;s.cy=q.y}}
+   else if(s.type==='polyline')s.points=s.points.map(rot);s.rotation=Number(angle)}
+ };
  e.undo=()=>{if(!e.history.length)return;e.future.push(snapshot());const p=JSON.parse(e.history.pop());e.shapes=p.shapes;e.selected=p.selected};
  e.redo=()=>{if(!e.future.length)return;e.history.push(snapshot());const p=JSON.parse(e.future.pop());e.shapes=p.shapes;e.selected=p.selected};
  e.serialize=()=>({format:'kim-studio-sketch',version:1,units:'mm',shapes:e.shapes});
