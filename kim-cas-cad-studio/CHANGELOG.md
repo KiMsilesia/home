@@ -1,3 +1,8 @@
+## BETA 0.4.014 — poprawka pól wymiarowych szkicu (2026-12-29)
+- Zachowanie fokusu edytowanego wymiaru podczas ruchu kursora.
+- Inicjalizacja wartości wymiarów prostokąta i użycie podglądu jako wartości drugiego wymiaru.
+- Poprawione zatwierdzanie prostokąta po wpisaniu tylko jednego wymiaru.
+
 # KiM STUDIO — historia wersji
 
 ## BETA 0.4.0 · POPRAWKA 002 · 2026-12-28
