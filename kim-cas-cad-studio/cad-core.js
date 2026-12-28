@@ -47,6 +47,43 @@ export function addFeature(document, feature) {
   return entry;
 }
 
+export function getFeatureRebuildOrder(document) {
+  const byId = new Map(document.features.map(feature => [feature.id, feature]));
+  const state = new Map(), ordered = [];
+  function visit(feature) {
+    const mark = state.get(feature.id);
+    if (mark === 'visiting') throw new Error('Wykryto cykl zależności w historii operacji.');
+    if (mark === 'done') return;
+    state.set(feature.id, 'visiting');
+    for (const id of feature.dependsOn || []) {
+      const dependency = byId.get(id);
+      if (!dependency) throw new Error('Brak zależnej cechy: ' + id);
+      visit(dependency);
+    }
+    state.set(feature.id, 'done');
+    ordered.push(feature);
+  }
+  document.features.forEach(visit);
+  return ordered;
+}
+
+export function markFeatureDirty(document, featureId) {
+  const dirty = new Set([featureId]);
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const feature of document.features) {
+      if (!dirty.has(feature.id) && (feature.dependsOn || []).some(id => dirty.has(id))) {
+        dirty.add(feature.id); changed = true;
+      }
+    }
+  }
+  for (const feature of document.features) if (dirty.has(feature.id)) {
+    feature.status = 'dirty'; feature.error = null;
+  }
+  return document.features.filter(feature => dirty.has(feature.id));
+}
+
 export function updateParameter(document, parameterId, value) {
   const parameter = document.parameters[parameterId];
   if (!parameter) throw new Error('Nie znaleziono parametru projektu.');
@@ -54,7 +91,10 @@ export function updateParameter(document, parameterId, value) {
   if (!Number.isFinite(numeric)) throw new Error('Wartość parametru musi być liczbą.');
   parameter.value = numeric;
   document.updatedAt = new Date().toISOString();
-  return document.features.filter(feature => feature.parameterIds.includes(parameterId));
+  const affected = document.features.filter(feature => feature.parameterIds.includes(parameterId));
+  const dirty = new Set();
+  for (const feature of affected) for (const item of markFeatureDirty(document, feature.id)) dirty.add(item.id);
+  return document.features.filter(feature => dirty.has(feature.id));
 }
 
 export function validateCadDocument(document) {
@@ -73,6 +113,10 @@ export function validateCadDocument(document) {
         throw new Error('Cechа ' + feature.name + ' wskazuje nieistniejącą zależność.');
       }
     }
+  }
+  getFeatureRebuildOrder(document);
+  for (const [id, parameter] of Object.entries(document.parameters)) {
+    if (parameter.id !== id || !Number.isFinite(Number(parameter.value))) throw new Error('Nieprawidłowy parametr: ' + id);
   }
   return true;
 }
