@@ -19,3 +19,7 @@
 - Obrót jest wykonywany na współrzędnych geometrii wokół środka zaznaczenia, a nie tylko jako efekt wizualny.
 - Dodano testy edycji punktów, cofania zmian i obrotu o 90°.
 - Zwiększono numer poprawki i odświeżono znacznik wersji aplikacji.
+
+## BETA 0.4.0 · POPRAWKA 004 · 2026-12-28
+- Usunięto błąd składni w obsłudze przeciągania uchwytów węzłów wykryty podczas kompilacji.
+- Ujednolicono numer wersji pakietu z widocznym stemplem bety.
