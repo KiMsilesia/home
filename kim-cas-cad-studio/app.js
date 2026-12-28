@@ -264,16 +264,18 @@ svg.addEventListener('pointerup',e=>{
   $('sketchInfo').textContent='Kontur gotowa. Podaj wysokość i kliknij „Wyciągnij bryłę”.';
 });
 $('clearSketch').addEventListener('click',()=>{svg.querySelectorAll('.sketch-shape,.sketch-preview').forEach(x=>x.remove());polygonPoints=[];clearPreview();$('sketchInfo').textContent='Pusta płaszczyzna szkicu.';});
+function transformSketchPoint(el,x,y){const m=el.transform.baseVal.consolidate()?.matrix;if(!m)return {x,y};return {x:m.a*x+m.c*y+m.e,y:m.b*x+m.d*y+m.f};}
 function shapeFromElement(el){
   const s=new THREE.Shape(),kind=el.dataset.kind;
   if(kind==='rect'){
     const x=Number(el.getAttribute('x')),y=Number(el.getAttribute('y')),w=Number(el.getAttribute('width')),h=Number(el.getAttribute('height'));
-    s.moveTo(x-300,200-y);s.lineTo(x+w-300,200-y);s.lineTo(x+w-300,200-y-h);s.lineTo(x-300,200-y-h);s.closePath();
+    const pts=[[x,y],[x+w,y],[x+w,y+h],[x,y+h]].map(([a,b])=>transformSketchPoint(el,a,b));
+    pts.forEach((p,i)=>{const u=p.x-300,v=200-p.y;if(i===0)s.moveTo(u,v);else s.lineTo(u,v);});s.closePath();
   } else if(kind==='ellipse'){
-    const cx=Number(el.getAttribute('cx'))-300,cy=200-Number(el.getAttribute('cy')),rx=Number(el.getAttribute('rx')),ry=Number(el.getAttribute('ry'));
+    const c=transformSketchPoint(el,Number(el.getAttribute('cx')),Number(el.getAttribute('cy'))),cx=c.x-300,cy=200-c.y,rx=Number(el.getAttribute('rx')),ry=Number(el.getAttribute('ry'));
     s.absellipse(cx,cy,rx,ry,0,Math.PI*2,false,0);
   } else if(kind==='polygon'){
-    const pts=JSON.parse(el.dataset.points);pts.forEach((p,i)=>{const x=p.x-300,y=200-p.y;if(i===0)s.moveTo(x,y);else s.lineTo(x,y);});s.closePath();
+    const pts=JSON.parse(el.dataset.points).map(p=>transformSketchPoint(el,p.x,p.y));pts.forEach((p,i)=>{const x=p.x-300,y=200-p.y;if(i===0)s.moveTo(x,y);else s.lineTo(x,y);});s.closePath();
   }
   return s;
 }
@@ -296,14 +298,14 @@ function makeOcctProfile(el, depth) {
   if(kind==='rect'){
     const x=Number(el.getAttribute('x')), y=Number(el.getAttribute('y'));
     const w=Number(el.getAttribute('width')), h=Number(el.getAttribute('height'));
-    pts.push([x-300,200-y],[x+w-300,200-y],[x+w-300,200-y-h],[x-300,200-y-h]);
+    [[x,y],[x+w,y],[x+w,y+h],[x,y+h]].forEach(([a,b])=>{const p=transformSketchPoint(el,a,b);pts.push([p.x-300,200-p.y]);});
   } else if(kind==='polygon'){
-    JSON.parse(el.dataset.points).forEach(p=>pts.push([p.x-300,200-p.y]));
+    JSON.parse(el.dataset.points).forEach(p=>{const q=transformSketchPoint(el,p.x,p.y);pts.push([q.x-300,200-q.y]);});
   } else if(kind==='ellipse'){
     const rx=Number(el.getAttribute('rx')), ry=Number(el.getAttribute('ry'));
     if(Math.abs(rx-ry)>0.75) throw new Error('Elipsa o różnych promieniach wymaga następnego etapu obsługi krzywych. Użyj koła.');
     if($('sketchPlane').value!=='XY') throw new Error('Koło na płaszczyznach XZ/YZ będzie dostępne w kolejnym etapie.');
-    const cx=Number(el.getAttribute('cx'))-300, cy=200-Number(el.getAttribute('cy'));
+    const c=transformSketchPoint(el,Number(el.getAttribute('cx')),Number(el.getAttribute('cy'))),cx=c.x-300, cy=200-c.y;
     const ox=Number($('sketchOffsetX').value)||0, oy=Number($('sketchOffsetY').value)||0, oz=Number($('sketchOffsetZ').value)||0;
     if($('sketchPlane').value==='FACE'&&activeSketchFrame){
       const f=activeSketchFrame;
