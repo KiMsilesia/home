@@ -23,3 +23,9 @@
 ## BETA 0.4.0 · POPRAWKA 004 · 2026-12-28
 - Usunięto błąd składni w obsłudze przeciągania uchwytów węzłów wykryty podczas kompilacji.
 - Ujednolicono numer wersji pakietu z widocznym stemplem bety.
+
+## BETA 0.4.0 · POPRAWKA 005 · 2026-12-28
+- Naprawiono przeciąganie uchwytów końcowych linii i pozostałych punktów szkicu.
+- Otwarte polilinie są rysowane bez wypełnienia; dodano podgląd odcinka do aktualnego położenia kursora podczas rysowania.
+- Dodano numeryczną edycję linii: współrzędne X1/Y1/X2/Y2 oraz długość i kąt.
+- Dodano opis długości i kąta zaznaczonej linii oraz testy precyzyjnego ustawiania.
