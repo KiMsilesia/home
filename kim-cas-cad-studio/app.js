@@ -45,7 +45,8 @@ svg.addEventListener('pointerdown',e=>{if(e.button!==0)return;const raw=point(e)
  if(tool==='dimension'){const target=e.target.closest('[data-id]');if(target){editor.select(target.dataset.id);setStatus('Wymiary obiektu pokazane na rysunku.');render()}return}
  start=p;current=p;drawing=true;svg.setPointerCapture(e.pointerId);renderPreview()});
 svg.addEventListener('pointermove',e=>{const p=snap(point(e));$('coords').textContent='X: '+p.x.toFixed(1)+' · Y: '+p.y.toFixed(1)+' mm';
- if(nodeDrag){editor.movePoint(nodeDrag.id,nodeDrag.index,p.x,p.y,false);render();return}\n if(dragOrigin){const dx=p.x-dragOrigin.p.x,dy=p.y-dragOrigin.p.y;for(const [id,orig] of dragOrigin.positions){const s=editor.shapes.find(x=>x.id===id);editor.replace(id,editor.translated(orig,dx,dy),false)}render();return}
+ if(nodeDrag){editor.movePoint(nodeDrag.id,nodeDrag.index,p.x,p.y,false);render();return}
+ if(dragOrigin){const dx=p.x-dragOrigin.p.x,dy=p.y-dragOrigin.p.y;for(const [id,orig] of dragOrigin.positions){const s=editor.shapes.find(x=>x.id===id);editor.replace(id,editor.translated(orig,dx,dy),false)}render();return}
  if(!drawing)return;current=p;renderPreview()});
 svg.addEventListener('pointerup',e=>{if(nodeDrag){nodeDrag=null;render();return}if(dragOrigin){dragOrigin=null;render();return}if(!drawing||!start)return;const end=snap(point(e));const shape=makeShape(start,end);if(shape&&Math.hypot(end.x-start.x,end.y-start.y)>2)addShape(shape);drawing=false;start=null;current=null;preview.innerHTML=''});
 svg.addEventListener('dblclick',e=>{if(tool==='polyline'){if(polyPoints.length>1)finishPolyline()}});
