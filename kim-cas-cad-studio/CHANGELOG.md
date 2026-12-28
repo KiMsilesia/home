@@ -1,3 +1,10 @@
+## BETA 0.4.017 — naprawa podglądu prostokąta (2026-12-29)
+- Puste pola wymiarów nie są już interpretowane jako zero.
+- Podgląd prostokąta korzysta z wymiarów kursora, gdy użytkownik nie wpisuje wartości liczbowych.
+- Można podać tylko szerokość albo tylko wysokość; drugi wymiar wynika z przeciągania.
+- Zachowano wpisywanie obu wymiarów oraz separator dziesiętny z przecinkiem lub kropką.
+- Dodano testy dla pustych pól, pojedynczego wymiaru, przecinków dziesiętnych i przeciągania wstecz.
+
 ## BETA 0.4.016 — wysokość obszaru roboczego (2026-12-29)
 - Dopasowano wysokość głównego obszaru rysowania do dostępnej wysokości monitora.
 - Na komputerze obszar roboczy nie powinien wymuszać przewijania całej strony; panele zachowują własne przewijanie.

@@ -1,6 +1,11 @@
 let serial=0;
 const id=()=> 'sk-'+Date.now().toString(36)+'-'+(++serial).toString(36);
 export const cloneShape=s=>JSON.parse(JSON.stringify(s));
+export function resolveRectangle(start,end,width,height){
+ const dimension=value=>{const text=String(value??'').trim();if(!text)return null;const n=Number(text.replace(',','.'));return Number.isFinite(n)&&n>0?n:null};
+ const w=dimension(width)??Math.abs(end.x-start.x),h=dimension(height)??Math.abs(end.y-start.y);
+ return {x:end.x>=start.x?start.x:start.x-w,y:end.y>=start.y?start.y:start.y-h,w,h};
+}
 export function boundsOf(s){
  if(s.type==='rect')return {x:s.x,y:s.y,w:s.w,h:s.h};
  if(s.type==='circle')return {x:s.cx-s.r,y:s.cy-s.r,w:2*s.r,h:2*s.r};

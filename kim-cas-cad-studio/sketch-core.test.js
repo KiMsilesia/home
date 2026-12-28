@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createEditor, boundsOf } from './sketch-core.js';
+import { createEditor, boundsOf, resolveRectangle } from './sketch-core.js';
 
 test('adds editable rectangle and reports dimensions',()=>{
  const e=createEditor();const s=e.add({type:'rect',x:10,y:20,w:100,h:50});
@@ -105,4 +105,22 @@ test('grouping and ungrouping are undoable and survive save and reopen',()=>{
 });
 test('cannot create an empty or single-object group',()=>{
  const e=createEditor();const a=e.add({type:'rect',x:0,y:0,w:10,h:10});assert.equal(e.groupSelected(),false);assert.equal(a.group,undefined);
+});
+
+
+test('rectangle preview uses cursor dimensions when dynamic fields are empty',()=>{
+ const s=resolveRectangle({x:100,y:100},{x:260,y:180},'','');
+ assert.deepEqual(s,{x:100,y:100,w:160,h:80});
+});
+test('rectangle preview uses entered width and cursor height',()=>{
+ const s=resolveRectangle({x:100,y:100},{x:260,y:180},'220','');
+ assert.deepEqual(s,{x:100,y:100,w:220,h:80});
+});
+test('rectangle preview accepts comma decimals and reverse drag direction',()=>{
+ const s=resolveRectangle({x:260,y:180},{x:100,y:100},'125,5','75,25');
+ assert.deepEqual(s,{x:134.5,y:104.75,w:125.5,h:75.25});
+});
+test('invalid or zero dynamic dimensions fall back to cursor dimensions',()=>{
+ const s=resolveRectangle({x:10,y:20},{x:60,y:90},'0','abc');
+ assert.deepEqual(s,{x:10,y:20,w:50,h:70});
 });

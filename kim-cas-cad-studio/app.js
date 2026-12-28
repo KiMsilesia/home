@@ -1,4 +1,4 @@
-import { createEditor, boundsOf, cloneShape } from './sketch-core.js';
+import { createEditor, boundsOf, cloneShape, resolveRectangle } from './sketch-core.js';
 const $=id=>document.getElementById(id), svg=$('drawing'), geometry=$('geometry'), annotations=$('annotations'), selectionLayer=$('selection'), preview=$('preview'), dynamicLayer=$('dynamicDimensions');
 const editor=createEditor(); let tool='select',drawing=false,start=null,current=null,polyPoints=[],dragOrigin=null,nodeDrag=null,clipboard=[],dynamicDigits='',dynamicValues={};
 const NS='http://www.w3.org/2000/svg';
@@ -6,7 +6,7 @@ const hints={select:'Kliknij obiekt, Shift+klik dodaje do zaznaczenia. Przeciąg
 function el(tag,attrs={},parent=geometry){const n=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);parent.appendChild(n);return n}
 function setStatus(s){$('status').textContent=s}
 function dynamicBase(){return tool==='polyline'&&polyPoints.length?polyPoints[polyPoints.length-1]:start}
-function numberValue(v){const n=Number(String(v??'').trim().replace(',','.'));return Number.isFinite(n)?n:null}
+function numberValue(v){const text=String(v??'').trim();if(!text)return null;const n=Number(text.replace(',','.'));return Number.isFinite(n)?n:null}
 function activeDynamicInput(){return dynamicLayer.querySelector('input:focus')}
 function dynamicField(key,label,value,x,y){
  if(dynamicValues[key]===undefined&&value!==undefined&&value!==null)dynamicValues[key]=String(value);
@@ -117,7 +117,7 @@ document.querySelectorAll('.tool').forEach(b=>b.addEventListener('click',()=>set
 function addShape(s){editor.add(s);render()}
 function makeShape(a,b){const x=Math.min(a.x,b.x),y=Math.min(a.y,b.y),w=Math.abs(b.x-a.x),h=Math.abs(b.y-a.y);
  if(tool==='line'){const v=numberValue(dynamicValues.length);if(v>0){const p=editor.pointAtLength(a,b,v);if(p)return {type:'line',x1:a.x,y1:a.y,x2:p.x,y2:p.y}}return {type:'line',x1:a.x,y1:a.y,x2:b.x,y2:b.y}}
- if(tool==='rect'){const ww=numberValue(dynamicValues.width),hh=numberValue(dynamicValues.height);return {type:'rect',x:b.x>=a.x?a.x:a.x-(ww??w),y:b.y>=a.y?a.y:a.y-(hh??h),w:ww??w,h:hh??h}}
+ if(tool==='rect')return {type:'rect',...resolveRectangle(a,b,dynamicValues.width,dynamicValues.height)}
  if(tool==='circle')return {type:'circle',cx:a.x,cy:a.y,r:Math.hypot(b.x-a.x,b.y-a.y)};
  if(tool==='arc')return {type:'arc',x1:a.x,y1:a.y,x2:b.x,y2:b.y,r:Math.max(1,Math.hypot(b.x-a.x,b.y-a.y)/2)};
  if(tool==='curve')return {type:'curve',x1:a.x,y1:a.y,x2:b.x,y2:b.y,cx:(a.x+b.x)/2,cy:(a.y+b.y)/2-Math.max(25,Math.hypot(b.x-a.x,b.y-a.y)/3)};
