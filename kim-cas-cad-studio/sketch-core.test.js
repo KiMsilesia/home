@@ -1,0 +1,41 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createEditor, boundsOf } from './sketch-core.js';
+
+test('adds editable rectangle and reports dimensions',()=>{
+ const e=createEditor();const s=e.add({type:'rect',x:10,y:20,w:100,h:50});
+ assert.equal(e.shapes.length,1);assert.deepEqual(boundsOf(s),{x:10,y:20,w:100,h:50});
+});
+test('copies geometry by translation without mutating source',()=>{
+ const e=createEditor();const s={type:'circle',cx:30,cy:40,r:12};const moved=e.translated(s,20,-10);
+ assert.deepEqual(moved,{type:'circle',cx:50,cy:30,r:12});assert.equal(s.cx,30);
+});
+test('closes selected polyline',()=>{
+ const e=createEditor();const s=e.add({type:'polyline',points:[{x:0,y:0},{x:20,y:0},{x:20,y:20}],closed:false});
+ e.closeSelected();assert.equal(e.shapes[0].closed,true);
+});
+test('undo restores the prior document state',()=>{
+ const e=createEditor();e.add({type:'rect',x:0,y:0,w:40,h:30});e.checkpoint();e.add({type:'circle',cx:10,cy:10,r:5});e.undo();
+ assert.equal(e.shapes.length,1);assert.equal(e.shapes[0].type,'rect');
+});
+test('serializes and reopens editable geometry',()=>{
+ const e=createEditor();e.add({type:'rect',x:4,y:5,w:60,h:20});const data=e.serialize();
+ const reopened=createEditor();reopened.load(data);assert.equal(reopened.shapes[0].w,60);assert.equal(reopened.shapes[0].type,'rect');
+});
+
+test('moves individual control points of a polyline',()=>{
+ const e=createEditor();const s=e.add({type:'polyline',points:[{x:0,y:0},{x:20,y:0},{x:20,y:20}]});
+ e.movePoint(s.id,1,35,7);assert.deepEqual(e.shapes[0].points[1],{x:35,y:7});
+});
+test('moves the quadratic control point of a curve',()=>{
+ const e=createEditor();const s=e.add({type:'curve',x1:0,y1:0,cx:10,cy:20,x2:30,y2:0});
+ e.movePoint(s.id,1,15,25);assert.equal(e.shapes[0].cx,15);assert.equal(e.shapes[0].cy,25);
+});
+test('rotates rectangle geometry by 90 degrees around selection center',()=>{
+ const e=createEditor();const s=e.add({type:'rect',x:0,y:0,w:20,h:10});e.rotateSelectedTo(90);
+ const q=e.shapes[0];assert.equal(q.type,'polyline');assert.ok(Math.abs(q.points[0].x-15)<1e-8);assert.ok(Math.abs(q.points[0].y+5)<1e-8);
+});
+test('undo restores point edits',()=>{
+ const e=createEditor();const s=e.add({type:'line',x1:0,y1:0,x2:10,y2:0});e.movePoint(s.id,1,25,5);e.undo();
+ assert.deepEqual({x:e.shapes[0].x2,y:e.shapes[0].y2},{x:10,y:0});
+});
