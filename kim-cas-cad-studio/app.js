@@ -213,7 +213,7 @@ setMode('rotate');
 
 // --- 2D sketch tools: draw rectangle, circle or polygon, then extrude to a 3D solid.
 const svg=$('sketchSvg'), NS='http://www.w3.org/2000/svg';
-attachSketchEditor(svg, () => { $('sketchInfo').textContent='Szkic zmieniony. Kontur jest gotowy do dalszej edycji lub wyciągania.'; });
+const sketchEditor=attachSketchEditor(svg, () => { $('sketchInfo').textContent='Szkic zmieniony. Kontur jest gotowy do dalszej edycji lub wyciągania.'; });
 let sketchTool='rect', drawing=false, start=null, preview=null, polygonPoints=[];
 function svgPoint(e){
   const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;
@@ -232,7 +232,7 @@ function finishPolygon(){
 }
 $('finishPolygon').addEventListener('click',finishPolygon);
 document.querySelectorAll('[data-tool]').forEach(btn=>btn.addEventListener('click',()=>{
-  sketchTool=btn.dataset.tool;document.querySelectorAll('[data-tool]').forEach(x=>x.classList.toggle('active',x===btn));
+  sketchTool=btn.dataset.tool;sketchEditor.setMode('draw');document.querySelectorAll('[data-tool]').forEach(x=>x.classList.toggle('active',x===btn));
   polygonPoints=[];clearPreview();$('sketchInfo').textContent='Rysuj kontur na siatce.';
 }));
 svg.addEventListener('pointerdown',e=>{
