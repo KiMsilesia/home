@@ -38,20 +38,24 @@ function makeShape(a,b){const x=Math.min(a.x,b.x),y=Math.min(a.y,b.y),w=Math.abs
  if(tool==='arc')return {type:'arc',x1:a.x,y1:a.y,x2:b.x,y2:b.y,r:Math.max(1,Math.hypot(b.x-a.x,b.y-a.y)/2)};
  if(tool==='curve')return {type:'curve',x1:a.x,y1:a.y,x2:b.x,y2:b.y,cx:(a.x+b.x)/2,cy:(a.y+b.y)/2-Math.max(25,Math.hypot(b.x-a.x,b.y-a.y)/3)};
 }
-function finishPolyline(){if(polyPoints.length>=2)addShape({type:'polyline',points:polyPoints.map(p=>({...p})),closed:false});polyPoints=[];preview.innerHTML='';drawing=false}
+function finishPolyline(){if(polyPoints.length>=2){addShape({type:'polyline',points:polyPoints.map(p=>({...p})),closed:false});setTool('select')}polyPoints=[];preview.innerHTML='';drawing=false}
 $('finishPolyline').onclick=finishPolyline;
 svg.addEventListener('pointerdown',e=>{if(e.button!==0)return;const raw=point(e),p=snap(raw);$('coords').textContent='X: '+p.x.toFixed(1)+' · Y: '+p.y.toFixed(1)+' mm';
  const node=e.target.closest('[data-node-index]');if(tool==='select'&&node&&editor.selected.length===1){const id=editor.selected[0],index=Number(node.dataset.nodeIndex);editor.checkpoint();nodeDrag={id,index};svg.setPointerCapture(e.pointerId);e.preventDefault();return}
- if(tool==='polyline'){if(!drawing){drawing=true;polyPoints=[p]}else polyPoints.push(p);renderPreviewPolyline(p);return}
- if(tool==='select'){const target=e.target.closest('[data-id]');if(target){const id=target.dataset.id;editor.select(id,e.shiftKey);editor.checkpoint();dragOrigin={p,positions:editor.shapes.filter(s=>editor.selected.includes(s.id)).map(s=>[s.id,cloneShape(s)])};svg.setPointerCapture(e.pointerId)}else{editor.select(null);render()}return}
  if(tool==='dimension'){const target=e.target.closest('[data-id]');if(target){editor.select(target.dataset.id);setStatus('Wymiary obiektu pokazane na rysunku.');render()}return}
+ // Kliknięcie istniejącej geometrii zawsze działa jak „Zaznacz”,
+ // niezależnie od tego, które narzędzie rysunkowe było ostatnio aktywne.
+ const hit=e.target.closest('[data-id]');
+ if(hit){if(tool!=='select')setTool('select');const id=hit.dataset.id;editor.select(id,e.shiftKey);editor.checkpoint();dragOrigin={p,positions:editor.shapes.filter(s=>editor.selected.includes(s.id)).map(s=>[s.id,cloneShape(s)])};svg.setPointerCapture(e.pointerId);return}
+ if(tool==='polyline'){if(!drawing){drawing=true;polyPoints=[p]}else polyPoints.push(p);renderPreviewPolyline(p);return}
+ if(tool==='select'){editor.select(null);render();return}
  start=p;current=p;drawing=true;svg.setPointerCapture(e.pointerId);renderPreview()});
 svg.addEventListener('pointermove',e=>{const p=snap(point(e));$('coords').textContent='X: '+p.x.toFixed(1)+' · Y: '+p.y.toFixed(1)+' mm';
  if(nodeDrag){editor.movePoint(nodeDrag.id,nodeDrag.index,p.x,p.y,false);render();return}
  if(tool==='polyline'&&drawing){renderPreviewPolyline(p);return}
  if(dragOrigin){const dx=p.x-dragOrigin.p.x,dy=p.y-dragOrigin.p.y;for(const [id,orig] of dragOrigin.positions){const s=editor.shapes.find(x=>x.id===id);editor.replace(id,editor.translated(orig,dx,dy),false)}render();return}
  if(!drawing)return;current=p;renderPreview()});
-svg.addEventListener('pointerup',e=>{if(nodeDrag){nodeDrag=null;render();return}if(dragOrigin){dragOrigin=null;render();return}if(!drawing||!start)return;const end=snap(point(e));const shape=makeShape(start,end);if(shape&&Math.hypot(end.x-start.x,end.y-start.y)>2)addShape(shape);drawing=false;start=null;current=null;preview.innerHTML=''});
+svg.addEventListener('pointerup',e=>{if(nodeDrag){nodeDrag=null;render();return}if(dragOrigin){dragOrigin=null;render();return}if(!drawing||!start)return;const end=snap(point(e));const shape=makeShape(start,end);if(shape&&Math.hypot(end.x-start.x,end.y-start.y)>2){addShape(shape);setTool('select')}drawing=false;start=null;current=null;preview.innerHTML=''});
 svg.addEventListener('dblclick',e=>{if(tool==='polyline'){if(polyPoints.length>1)finishPolyline()}});
 function renderPreview(){preview.innerHTML='';if(!start||!current)return;const s=makeShape(start,current);if(!s)return;let n;if(s.type==='line')n=el('line',{x1:s.x1,y1:s.y1,x2:s.x2,y2:s.y2},preview);if(s.type==='rect')n=el('rect',{x:s.x,y:s.y,width:s.w,height:s.h},preview);if(s.type==='circle')n=el('circle',{cx:s.cx,cy:s.cy,r:s.r},preview);if(s.type==='arc')n=el('path',{d:`M ${s.x1} ${s.y1} A ${s.r} ${s.r} 0 0 1 ${s.x2} ${s.y2}`},preview);if(s.type==='curve')n=el('path',{d:`M ${s.x1} ${s.y1} Q ${s.cx} ${s.cy} ${s.x2} ${s.y2}`},preview);if(n)n.classList.add('preview-shape')}
 function renderPreviewPolyline(cursor){preview.innerHTML='';if(polyPoints.length<1)return;const pts=cursor?[...polyPoints,cursor]:polyPoints;el('polyline',{points:pts.map(p=>p.x+','+p.y).join(' '),class:'preview-shape preview-polyline',fill:'none'},preview)}

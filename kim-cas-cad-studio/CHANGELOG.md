@@ -37,3 +37,10 @@
 - Poprawiono obsługę zdarzeń uchwytów linii i przeciągania punktów.
 - Dodano podgląd odcinka polilinii od ostatniego zatwierdzonego punktu do kursora.
 - Naprawiono błąd składni ujawniony podczas kompilacji poprzedniej poprawki.
+
+
+## BETA 0.4.0 · POPRAWKA 008 · 2026-12-29
+- Po zakończeniu rysowania linii, prostokąta, okręgu, łuku lub krzywej aplikacja automatycznie wraca do trybu „Zaznacz”.
+- Zakończenie polilinii również przywraca tryb zaznaczania.
+- Kliknięcie istniejącego obiektu przełącza na „Zaznacz” i pozwala od razu go przesuwać oraz edytować uchwyty i właściwości, nawet jeśli wcześniej aktywne było inne narzędzie rysunkowe.
+- Kliknięcie pustego obszaru nadal uruchamia aktualnie wybrane narzędzie rysowania.
