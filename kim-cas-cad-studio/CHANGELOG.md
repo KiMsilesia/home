@@ -44,3 +44,9 @@
 - Zakończenie polilinii również przywraca tryb zaznaczania.
 - Kliknięcie istniejącego obiektu przełącza na „Zaznacz” i pozwala od razu go przesuwać oraz edytować uchwyty i właściwości, nawet jeśli wcześniej aktywne było inne narzędzie rysunkowe.
 - Kliknięcie pustego obszaru nadal uruchamia aktualnie wybrane narzędzie rysowania.
+
+
+## BETA 0.4.0 · POPRAWKA 009 · 2026-12-29
+- Dodano techniczne linie wymiarowe z liniami pomocniczymi i opisem wartości.
+- Automatycznie wymiarowane są linie, oba boki prostokątów, średnice okręgów oraz każdy odcinek otwartej i zamkniętej polilinii.
+- Dodano szacowanie długości łuków i krzywych oraz ich opis wymiarowy.
