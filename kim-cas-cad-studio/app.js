@@ -1,6 +1,6 @@
 import { createEditor, boundsOf, cloneShape } from './sketch-core.js';
 const $=id=>document.getElementById(id), svg=$('drawing'), geometry=$('geometry'), annotations=$('annotations'), selectionLayer=$('selection'), preview=$('preview');
-const editor=createEditor(); let tool='select',drawing=false,start=null,current=null,polyPoints=[],dragOrigin=null,clipboard=[];
+const editor=createEditor(); let tool='select',drawing=false,start=null,current=null,polyPoints=[],dragOrigin=null,nodeDrag=null,clipboard=[];
 const NS='http://www.w3.org/2000/svg';
 const hints={select:'Kliknij obiekt, Shift+klik dodaje do zaznaczenia. Przeciągnij, aby przesunąć.',line:'Przeciągnij, aby narysować linię.',rect:'Przeciągnij, aby narysować prostokąt.',circle:'Przeciągnij od środka do promienia okręgu.',arc:'Przeciągnij, aby utworzyć łuk półkolisty.',curve:'Przeciągnij, aby utworzyć krzywą.',polyline:'Klikaj kolejne punkty. Podwójny klik lub „Zakończ linię” kończy polilinię.',dimension:'Kliknij obiekt, aby dodać opis wymiarów.'};
 function el(tag,attrs={},parent=geometry){const n=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);parent.appendChild(n);return n}
@@ -44,9 +44,9 @@ svg.addEventListener('pointerdown',e=>{if(e.button!==0)return;const raw=point(e)
  if(tool==='dimension'){const target=e.target.closest('[data-id]');if(target){editor.select(target.dataset.id);setStatus('Wymiary obiektu pokazane na rysunku.');render()}return}
  start=p;current=p;drawing=true;svg.setPointerCapture(e.pointerId);renderPreview()});
 svg.addEventListener('pointermove',e=>{const p=snap(point(e));$('coords').textContent='X: '+p.x.toFixed(1)+' · Y: '+p.y.toFixed(1)+' mm';
- if(dragOrigin){const dx=p.x-dragOrigin.p.x,dy=p.y-dragOrigin.p.y;for(const [id,orig] of dragOrigin.positions){const s=editor.shapes.find(x=>x.id===id);editor.replace(id,editor.translated(orig,dx,dy),false)}render();return}
+ if(nodeDrag){editor.movePoint(nodeDrag.id,nodeDrag.index,p.x,p.y,false);render();return}\n if(dragOrigin){const dx=p.x-dragOrigin.p.x,dy=p.y-dragOrigin.p.y;for(const [id,orig] of dragOrigin.positions){const s=editor.shapes.find(x=>x.id===id);editor.replace(id,editor.translated(orig,dx,dy),false)}render();return}
  if(!drawing)return;current=p;renderPreview()});
-svg.addEventListener('pointerup',e=>{if(dragOrigin){dragOrigin=null;render();return}if(!drawing||!start)return;const end=snap(point(e));const shape=makeShape(start,end);if(shape&&Math.hypot(end.x-start.x,end.y-start.y)>2)addShape(shape);drawing=false;start=null;current=null;preview.innerHTML=''});
+svg.addEventListener('pointerup',e=>{if(nodeDrag){nodeDrag=null;render();return}if(dragOrigin){dragOrigin=null;render();return}if(!drawing||!start)return;const end=snap(point(e));const shape=makeShape(start,end);if(shape&&Math.hypot(end.x-start.x,end.y-start.y)>2)addShape(shape);drawing=false;start=null;current=null;preview.innerHTML=''});
 svg.addEventListener('dblclick',e=>{if(tool==='polyline'){if(polyPoints.length>1)finishPolyline()}});
 function renderPreview(){preview.innerHTML='';if(!start||!current)return;const s=makeShape(start,current);if(!s)return;let n;if(s.type==='line')n=el('line',{x1:s.x1,y1:s.y1,x2:s.x2,y2:s.y2},preview);if(s.type==='rect')n=el('rect',{x:s.x,y:s.y,width:s.w,height:s.h},preview);if(s.type==='circle')n=el('circle',{cx:s.cx,cy:s.cy,r:s.r},preview);if(s.type==='arc')n=el('path',{d:`M ${s.x1} ${s.y1} A ${s.r} ${s.r} 0 0 1 ${s.x2} ${s.y2}`},preview);if(s.type==='curve')n=el('path',{d:`M ${s.x1} ${s.y1} Q ${s.cx} ${s.cy} ${s.x2} ${s.y2}`},preview);if(n)n.classList.add('preview-shape')}
 function renderPreviewPolyline(){preview.innerHTML='';if(polyPoints.length<1)return;el('polyline',{points:polyPoints.map(p=>p.x+','+p.y).join(' '),class:'preview-shape',fill:'none'},preview)}
@@ -60,7 +60,7 @@ $('ungroup').onclick=()=>action(()=>editor.ungroupSelected());
 $('closePath').onclick=()=>action(()=>editor.closeSelected());
 $('mirror').onclick=()=>action(()=>editor.mirrorSelected());
 $('undo').onclick=()=>action(()=>editor.undo());$('redo').onclick=()=>action(()=>editor.redo());
-$('applyProps').onclick=()=>action(()=>editor.applyBounds(Number($('propX').value),Number($('propY').value),Number($('propW').value),Number($('propH').value),Number($('propAngle').value)));
+$('applyProps').onclick=()=>action(()=>{editor.applyBounds(Number($('propX').value),Number($('propY').value),Number($('propW').value),Number($('propH').value),0);editor.rotateSelectedTo(Number($('propAngle').value))});
 document.addEventListener('keydown',e=>{if(['INPUT','SELECT'].includes(document.activeElement.tagName))return;const mod=e.ctrlKey||e.metaKey;if(mod&&e.key.toLowerCase()==='c'){$('copy').click();e.preventDefault()}else if(mod&&e.key.toLowerCase()==='v'){$('paste').click();e.preventDefault()}else if(mod&&e.key.toLowerCase()==='z'){$('undo').click();e.preventDefault()}else if(mod&&e.key.toLowerCase()==='y'){$('redo').click();e.preventDefault()}else if(e.key==='Delete')$('delete').click();else if(e.key==='Escape'){drawing=false;start=null;polyPoints=[];preview.innerHTML=''}});
 $('snapGrid').onchange=$('snapPoints').onchange=()=>{$('snapState').textContent=$('snapGrid').checked||$('snapPoints').checked?'ON':'OFF'};
 $('showGrid').onchange=()=>{$('gridBackground').style.display=$('showGrid').checked?'':'none'};
