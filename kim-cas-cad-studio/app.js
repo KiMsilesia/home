@@ -4,6 +4,7 @@ import openCascadeFactory from 'opencascade.js/dist/opencascade.full.js';
 import openCascadeWasmUrl from 'opencascade.js/dist/opencascade.full.wasm?url';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createCadDocument, addParameter, addFeature, serializeCadDocument, parseCadDocument } from './cad-core.js';
+import { attachSketchEditor } from './sketch-editor.js';
 
 const $ = id => document.getElementById(id);
 const host = $('viewport');
@@ -212,6 +213,7 @@ setMode('rotate');
 
 // --- 2D sketch tools: draw rectangle, circle or polygon, then extrude to a 3D solid.
 const svg=$('sketchSvg'), NS='http://www.w3.org/2000/svg';
+attachSketchEditor(svg, () => { $('sketchInfo').textContent='Szkic zmieniony. Kontur jest gotowy do dalszej edycji lub wyciągania.'; });
 let sketchTool='rect', drawing=false, start=null, preview=null, polygonPoints=[];
 function svgPoint(e){
   const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;
