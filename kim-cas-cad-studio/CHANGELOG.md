@@ -1,3 +1,9 @@
+## BETA 0.4.025
+- Dodano narzędzie elipsy z niezależną szerokością i wysokością oraz edycją środka i obu półosi.
+- Dodano wielokąt foremny (domyślnie sześciokąt), zapisywany jako zamknięta geometria z edytowalnymi wierzchołkami.
+- Dodano punkt odniesienia jako osobny obiekt szkicu, możliwy do zaznaczania, przesuwania, kopiowania i zapisywania.
+- Uzupełniono renderowanie, podgląd, uchwyty i operacje transformacji dla nowych typów.
+
 ## BETA 0.4.024
 - Naprawiono przeciąganie punktów polilinii: podczas przesuwania wyłączane jest przyciąganie do punktów geometrii, które blokowało węzeł w jego pierwotnym położeniu. Przyciąganie do siatki pozostaje aktywne.
 
