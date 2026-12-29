@@ -1,3 +1,7 @@
+## BETA 0.4.030
+- Naprawiono podgląd splajnu podczas rysowania: krzywa aktualizuje się na bieżąco przy ruchu kursora i po dodawaniu kolejnych punktów.
+- Dodano widoczne znaczniki punktów prowadzących w trakcie szkicowania; gotowy splajn nadal powstaje po zakończeniu polecenia.
+
 ## BETA 0.4.029
 - Zmieniono zamykanie polilinii: polecenie dodaje widoczny segment od ostatniego węzła do pierwszego, bez wypełniania wnętrza.
 - Zamknięta polilinia pozostaje jednym obiektem z edytowalnymi punktami; wypełniony profil/powierzchnia będzie osobną operacją.
