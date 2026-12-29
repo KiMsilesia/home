@@ -29,6 +29,9 @@ function updateDynamicUI(){
    const input=$('dynamicLengthInput');
    input.addEventListener('pointerdown',e=>e.stopPropagation());
    input.addEventListener('input',()=>{dynamicValues.length=input.value});
+   // Pole jest od razu aktywne — użytkownik może pisać bez celowania kursorem.
+   input.focus();
+   input.select();
    input.addEventListener('keydown',e=>{
     if(e.key==='Enter'){e.preventDefault();e.stopPropagation();if(!commitDynamicShape())setStatus('Wskaż kierunek segmentu i wpisz dodatnią długość.')}
     if(e.key==='Escape'){e.preventDefault();e.stopPropagation();cancelDrawing()}

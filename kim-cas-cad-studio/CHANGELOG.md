@@ -1,3 +1,9 @@
+## BETA 0.4.021 — dostępne pole wymiaru polilinii (2026-12-29)
+- Po rozpoczęciu polilinii pole długości segmentu pojawia się w stałym pasku narzędzi, poza obszarem kursora.
+- Pole automatycznie otrzymuje fokus, więc można od razu wpisać wartość z klawiatury bez trafiania w mały element przy geometrii.
+- Powiększono pole i obszar klikania; wpisanie długości i Enter zatwierdza segment.
+- Fokus pozostaje w polu podczas kolejnych segmentów polilinii.
+
 ## BETA 0.4.020 — dostępne pole długości polilinii (2026-12-29)
 - Przeniesiono pole długości aktualnego segmentu polilinii z obszaru podążającego za kursorem do stałego paska narzędzi.
 - Pole pozostaje widoczne i aktywne podczas wskazywania kolejnych kierunków; można je kliknąć bez gonienia kursora.

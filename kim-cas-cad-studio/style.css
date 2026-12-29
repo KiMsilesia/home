@@ -78,3 +78,9 @@ kbd{font:8px Arial;color:#91b8dc;float:right}.toggle{display:flex;gap:8px;align-
 .dynamic-entry span{font-size:10px;color:#294c6b;font-weight:600}
 .dynamic-entry input{width:88px;height:27px;box-sizing:border-box;border:1px solid #167bc9;border-radius:4px;background:#fff;color:#102d4c;text-align:center;font:13px Arial;padding:4px 6px;outline:none}
 .dynamic-entry input:focus{border:2px solid #167bc9;box-shadow:0 0 0 2px #167bc922}
+
+
+/* BETA 0.4.021 — pole polilinii łatwe do trafienia i gotowe do wpisywania */
+.dynamic-entry{position:relative;z-index:5;flex:0 0 auto;min-height:34px;padding:3px 8px;pointer-events:auto}
+.dynamic-entry input{width:112px;height:29px;font-size:14px;cursor:text;pointer-events:auto;user-select:text}
+.dynamic-entry span{font-size:11px}
