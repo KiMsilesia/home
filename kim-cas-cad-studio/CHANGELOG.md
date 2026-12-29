@@ -1,3 +1,6 @@
+## BETA 0.4.024
+- Naprawiono przeciąganie punktów polilinii: podczas przesuwania wyłączane jest przyciąganie do punktów geometrii, które blokowało węzeł w jego pierwotnym położeniu. Przyciąganie do siatki pozostaje aktywne.
+
 ## BETA 0.4.023 — dodawanie i usuwanie punktów polilinii (2026-12-29)
 - Dodano zaznaczanie pojedynczych punktów uchwytami; Shift+klik pozwala zaznaczyć wiele punktów.
 - Dodano polecenie usuwania zaznaczonych punktów; polilinia zachowuje minimum dwa punkty.
