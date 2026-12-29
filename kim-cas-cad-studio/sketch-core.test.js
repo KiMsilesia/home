@@ -124,3 +124,18 @@ test('invalid or zero dynamic dimensions fall back to cursor dimensions',()=>{
  const s=resolveRectangle({x:10,y:20},{x:60,y:90},'0','abc');
  assert.deepEqual(s,{x:10,y:20,w:50,h:70});
 });
+
+
+test('screen coordinates map the canvas center to the origin and left to negative X',()=>{
+ assert.deepEqual(screenToWorld(600,400,1200,800),{x:0,y:0});
+ assert.deepEqual(screenToWorld(0,400,1200,800),{x:-600,y:0});
+ assert.deepEqual(screenToWorld(1200,400,1200,800),{x:600,y:0});
+ assert.deepEqual(screenToWorld(600,0,1200,800),{x:0,y:400});
+ assert.deepEqual(screenToWorld(600,800,1200,800),{x:0,y:-400});
+});
+test('old top-left-origin projects migrate to centered X/Y-up coordinates',()=>{
+ const editor=createEditor();editor.load({format:'kim-studio-sketch',version:1,shapes:[{id:'r',type:'rect',x:100,y:50,w:200,h:100},{id:'l',type:'line',x1:0,y1:400,x2:1200,y2:400}]});
+ assert.deepEqual(editor.shapes[0],{id:'r',type:'rect',x:-500,y:250,w:200,h:100});
+ assert.deepEqual(editor.shapes[1],{id:'l',type:'line',x1:-600,y1:0,x2:600,y2:0});
+ assert.equal(editor.serialize().version,2);
+});

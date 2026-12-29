@@ -51,7 +51,7 @@ function commitDynamicShape(){
 }
 function cancelDrawing(){drawing=false;start=null;current=null;polyPoints=[];dynamicDigits='';dynamicValues={};preview.innerHTML='';dynamicLayer.innerHTML='';updateDynamicUI()}
 function commitDynamicLength(){const base=dynamicBase(),cursor=current;if(!base||!cursor)return false;const length=numberValue(dynamicValues.length??dynamicDigits);if(!Number.isFinite(length)||length<=0)return false;let dx=cursor.x-base.x,dy=cursor.y-base.y,mag=Math.hypot(dx,dy);if(mag<0.001)return false;let angle=Math.atan2(dy,dx),deg=angle*180/Math.PI;const cardinals=[0,90,180,-90];for(const c of cardinals){let delta=((deg-c+540)%360)-180;if(Math.abs(delta)<=3){angle=c*Math.PI/180;break}}const end={x:base.x+Math.cos(angle)*length,y:base.y+Math.sin(angle)*length};if(tool==='polyline'){polyPoints.push(end);dynamicDigits='';dynamicValues={};updateDynamicUI();renderPreviewPolyline(current);setStatus('Odcinek polilinii: '+length+' mm · wskaż kolejny kierunek');return true}if(tool==='line'){addShape({type:'line',x1:base.x,y1:base.y,x2:end.x,y2:end.y});drawing=false;start=null;current=null;dynamicDigits='';dynamicValues={};preview.innerHTML='';dynamicLayer.innerHTML='';updateDynamicUI();setTool('select');return true}return false}
-function point(e){const r=svg.getBoundingClientRect();return {x:(e.clientX-r.left)/r.width*1200,y:(e.clientY-r.top)/r.height*800}}
+function point(e){const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(svg.getScreenCTM().inverse());return {x:q.x-600,y:400-q.y}}
 function snap(p){let q={...p};if($('snapGrid').checked){q.x=Math.round(q.x/10)*10;q.y=Math.round(q.y/10)*10}
  if($('snapPoints').checked){let best=null,dist=13;for(const s of editor.shapes){for(const p2 of editor.points(s)){const d=Math.hypot(p2.x-q.x,p2.y-q.y);if(d<dist){dist=d;best=p2}}}if(best)q={...best}}
  return q}
@@ -65,7 +65,7 @@ function drawDimension(a,b,label,offset=16){
  const tick=(p,sign)=>{const tx=dx/len*5,ty=dy/len*5;el('path',{d:`M ${p.x-tx-nx*4} ${p.y-ty-ny*4} L ${p.x+tx+nx*4} ${p.y+ty+ny*4}`,class:'dimension arrow'},annotations)};
  tick(aa,-1);tick(bb,1);
  const tx=(aa.x+bb.x)/2+nx*9,ty=(aa.y+bb.y)/2+ny*9;
- el('text',{x:tx,y:ty,'text-anchor':'middle',class:'dimension-label'},annotations).textContent=label;
+ el('text',{x:tx,y:ty,transform:`translate(0 ${2*ty}) scale(1 -1)`,'text-anchor':'middle',class:'dimension-label'},annotations).textContent=label;
 }
 function curveSamples(s){
  const pts=[];for(let i=0;i<=32;i++){const t=i/32,u=1-t;pts.push({x:u*u*s.x1+2*u*t*s.cx+t*t*s.x2,y:u*u*s.y1+2*u*t*s.cy+t*t*s.y2})}return pts;

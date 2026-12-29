@@ -1,3 +1,11 @@
+## BETA 0.4.018 — wycentrowany układ współrzędnych (2026-12-29)
+- Początek układu współrzędnych znajduje się w geometrycznym środku pola rysowania: X=0, Y=0.
+- Oś X: wartości ujemne po lewej, dodatnie po prawej.
+- Oś Y: wartości dodatnie powyżej środka, ujemne poniżej.
+- Przeliczanie pozycji kursora uwzględnia rzeczywistą transformację SVG i proporcje widoku.
+- Zachowano możliwość otwierania starszych projektów z początkiem układu w lewym górnym rogu; geometria jest automatycznie przeliczana.
+- Dodano testy osi, środka oraz migracji starszego projektu.
+
 ## BETA 0.4.017 — naprawa podglądu prostokąta (2026-12-29)
 - Puste pola wymiarów nie są już interpretowane jako zero.
 - Podgląd prostokąta korzysta z wymiarów kursora, gdy użytkownik nie wpisuje wartości liczbowych.

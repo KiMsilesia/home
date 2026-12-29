@@ -1,6 +1,9 @@
 let serial=0;
 const id=()=> 'sk-'+Date.now().toString(36)+'-'+(++serial).toString(36);
 export const cloneShape=s=>JSON.parse(JSON.stringify(s));
+export function screenToWorld(x,y,width,height,viewWidth=1200,viewHeight=800){return {x:x/width*viewWidth-viewWidth/2,y:viewHeight/2-y/height*viewHeight}}
+function migrateV1Shape(s){const p=(x,y)=>({x:x-600,y:400-y});const q={...s};if(s.type==='line'){const a=p(s.x1,s.y1),b=p(s.x2,s.y2);Object.assign(q,{x1:a.x,y1:a.y,x2:b.x,y2:b.y})}else if(s.type==='rect'){q.x=s.x-600;q.y=400-(s.y+s.h)}else if(s.type==='circle'){q.cx=s.cx-600;q.cy=400-s.cy}else if(s.type==='polyline'){q.points=s.points.map(v=>p(v.x,v.y))}else if(s.type==='arc'||s.type==='curve'){const a=p(s.x1,s.y1),b=p(s.x2,s.y2);Object.assign(q,{x1:a.x,y1:a.y,x2:b.x,y2:b.y});if(s.cx!==undefined){q.cx=s.cx-600;q.cy=400-s.cy}}return q}
+
 export function resolveRectangle(start,end,width,height){
  const dimension=value=>{const text=String(value??'').trim();if(!text)return null;const n=Number(text.replace(',','.'));return Number.isFinite(n)&&n>0?n:null};
  const w=dimension(width)??Math.abs(end.x-start.x),h=dimension(height)??Math.abs(end.y-start.y);
@@ -86,7 +89,7 @@ export function createEditor(){
  };
  e.undo=()=>{if(!e.history.length)return;e.future.push(snapshot());const p=JSON.parse(e.history.pop());e.shapes=p.shapes;e.selected=p.selected};
  e.redo=()=>{if(!e.future.length)return;e.history.push(snapshot());const p=JSON.parse(e.future.pop());e.shapes=p.shapes;e.selected=p.selected};
- e.serialize=()=>({format:'kim-studio-sketch',version:1,units:'mm',shapes:e.shapes});
- e.load=d=>{if(d.format!=='kim-studio-sketch'||!Array.isArray(d.shapes))throw Error('Nieobsługiwany format projektu');e.shapes=d.shapes.map(s=>({...s,id:s.id||id()}));e.selected=[];e.history=[];e.future=[]};
+ e.serialize=()=>({format:'kim-studio-sketch',version:2,coordinateSystem:'center-origin-y-up',units:'mm',shapes:e.shapes});
+ e.load=d=>{if(d.format!=='kim-studio-sketch'||!Array.isArray(d.shapes))throw Error('Nieobsługiwany format projektu');e.shapes=d.shapes.map(s=>({...((d.version||1)<2?migrateV1Shape(s):s),id:s.id||id()}));e.selected=[];e.history=[];e.future=[]};
  return e
 }

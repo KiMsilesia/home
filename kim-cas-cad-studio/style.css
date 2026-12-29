@@ -61,3 +61,9 @@ kbd{font:8px Arial;color:#91b8dc;float:right}.toggle{display:flex;gap:8px;align-
  .canvas-wrap{height:50vh;min-height:300px;max-height:calc(100dvh - 150px);overflow:auto}
  #drawing{height:100%;min-height:300px}
 }
+
+
+/* BETA 0.4.018 — wycentrowany układ współrzędnych CAD */
+.axis-line{stroke:#829bb2;stroke-width:1.35;stroke-dasharray:none}
+.origin-mark{stroke:#176eaa;stroke-width:1.5;pointer-events:none}
+.dynamic-dimension-field{transform:scaleY(-1);transform-origin:center}
