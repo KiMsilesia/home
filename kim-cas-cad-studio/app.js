@@ -56,7 +56,7 @@ function snap(p){let q={...p};if($('snapGrid').checked){q.x=Math.round(q.x/10)*1
  if($('snapPoints').checked){let best=null,dist=13;for(const s of editor.shapes){for(const p2 of editor.points(s)){const d=Math.hypot(p2.x-q.x,p2.y-q.y);if(d<dist){dist=d;best=p2}}}if(best)q={...best}}
  return q}
 function bounds(shape){return boundsOf(shape)}
-function drawDimension(a,b,label,offset=16){
+function drawDimension(a,b,label,offset=16,meta=null){
  const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);if(len<0.01)return;
  const nx=-dy/len,ny=dx/len,aa={x:a.x+nx*offset,y:a.y+ny*offset},bb={x:b.x+nx*offset,y:b.y+ny*offset};
  el('line',{x1:a.x,y1:a.y,x2:aa.x,y2:aa.y,class:'dimension extension'},annotations);
@@ -65,7 +65,29 @@ function drawDimension(a,b,label,offset=16){
  const tick=(p,sign)=>{const tx=dx/len*5,ty=dy/len*5;el('path',{d:`M ${p.x-tx-nx*4} ${p.y-ty-ny*4} L ${p.x+tx+nx*4} ${p.y+ty+ny*4}`,class:'dimension arrow'},annotations)};
  tick(aa,-1);tick(bb,1);
  const tx=(aa.x+bb.x)/2+nx*9,ty=(aa.y+bb.y)/2+ny*9;
- el('text',{x:tx,y:ty,transform:`translate(0 ${2*ty}) scale(1 -1)`,'text-anchor':'middle',class:'dimension-label'},annotations).textContent=label;
+ const labelNode=el('text',{x:tx,y:ty,transform:`translate(0 ${2*ty}) scale(1 -1)`,'text-anchor':'middle',class:'dimension-label'},annotations);
+ labelNode.textContent=label;
+ if(meta){labelNode.dataset.dimId=meta.id;labelNode.dataset.dimKind=meta.kind;if(meta.index!==undefined)labelNode.dataset.dimIndex=String(meta.index);}
+}
+function beginDimensionEdit(label){
+ if(dynamicLayer.querySelector('.dimension-edit-field'))return;
+ const id=label.dataset.dimId,kind=label.dataset.dimKind,index=Number(label.dataset.dimIndex||0),initial=label.textContent.match(/[0-9]+(?:[.,][0-9]+)?/);
+ if(!id||!kind||!initial)return;
+ const x=Number(label.getAttribute('x')),y=Number(label.getAttribute('y'));
+ const fo=el('foreignObject',{x:x-52,y:y-16,width:104,height:32,class:'dimension-edit-field'},dynamicLayer);
+ const wrap=document.createElement('div');wrap.setAttribute('xmlns','http://www.w3.org/1999/xhtml');wrap.className='dynamic-dimension-field';
+ const input=document.createElement('input');input.type='text';input.inputMode='decimal';input.autocomplete='off';input.spellcheck=false;input.value=initial[0];input.setAttribute('aria-label','Nowy wymiar w milimetrach');
+ input.addEventListener('pointerdown',e=>e.stopPropagation());
+ let finished=false;
+ const close=()=>{if(finished)return;finished=true;fo.remove();render()};
+ input.addEventListener('keydown',e=>{
+  e.stopPropagation();
+  if(e.key==='Enter'){e.preventDefault();const value=numberValue(input.value);if(!(value>0)){setStatus('Wpisz dodatni wymiar w milimetrach.');input.focus();input.select();return}
+   if(editor.setDimension(id,kind,value,index)){setStatus('Zmieniono wymiar: '+value+' mm.');finished=true;fo.remove();render()}else{setStatus('Nie udało się zmienić tego wymiaru.');input.focus();input.select()}
+  }else if(e.key==='Escape'){e.preventDefault();close()}
+ });
+ input.addEventListener('blur',()=>{if(!finished)close()});
+ wrap.appendChild(input);fo.appendChild(wrap);input.focus();input.select();
 }
 function curveSamples(s){
  const pts=[];for(let i=0;i<=32;i++){const t=i/32,u=1-t;pts.push({x:u*u*s.x1+2*u*t*s.cx+t*t*s.x2,y:u*u*s.y1+2*u*t*s.cy+t*t*s.y2})}return pts;
@@ -82,19 +104,19 @@ function render(){geometry.innerHTML='';annotations.innerHTML='';selectionLayer.
   if(n){n.classList.add('shape');if(s.type==='polyline')n.classList.add(s.closed?'polyline-closed':'polyline-open');if(editor.selected.includes(s.id))n.classList.add('selected');if(s.group)n.classList.add('grouped');n.dataset.id=s.id;n.dataset.type=s.type;}
   if(s.type==='line'){
    const len=Math.hypot(s.x2-s.x1,s.y2-s.y1);
-   drawDimension({x:s.x1,y:s.y1},{x:s.x2,y:s.y2},len.toFixed(1)+' mm',len<70?24:16);
+   drawDimension({x:s.x1,y:s.y1},{x:s.x2,y:s.y2},len.toFixed(1)+' mm',len<70?24:16,{id:s.id,kind:'length'});
   }
   if(s.type==='rect'){
-   drawDimension({x:s.x,y:s.y},{x:s.x+s.w,y:s.y},s.w.toFixed(1)+' mm',-18);
-   drawDimension({x:s.x+s.w,y:s.y},{x:s.x+s.w,y:s.y+s.h},s.h.toFixed(1)+' mm',18);
+   drawDimension({x:s.x,y:s.y},{x:s.x+s.w,y:s.y},s.w.toFixed(1)+' mm',-18,{id:s.id,kind:'width'});
+   drawDimension({x:s.x+s.w,y:s.y},{x:s.x+s.w,y:s.y+s.h},s.h.toFixed(1)+' mm',18,{id:s.id,kind:'height'});
   }
   if(s.type==='circle'){
-   drawDimension({x:s.cx-s.r,y:s.cy},{x:s.cx+s.r,y:s.cy},'Ø '+(s.r*2).toFixed(1)+' mm',-18);
+   drawDimension({x:s.cx-s.r,y:s.cy},{x:s.cx+s.r,y:s.cy},'Ø '+(s.r*2).toFixed(1)+' mm',-18,{id:s.id,kind:'diameter'});
   }
   if(s.type==='polyline'){
    for(let i=0;i<s.points.length-(s.closed?0:1);i++){
     const a=s.points[i],b=s.points[(i+1)%s.points.length],len=Math.hypot(b.x-a.x,b.y-a.y);
-    drawDimension(a,b,len.toFixed(1)+' mm',(i%2===0?1:-1)*(len<55?25:15));
+    drawDimension(a,b,len.toFixed(1)+' mm',(i%2===0?1:-1)*(len<55?25:15),{id:s.id,kind:'segment',index:i});
    }
   }
   if(s.type==='arc'){
@@ -124,7 +146,7 @@ function makeShape(a,b){const x=Math.min(a.x,b.x),y=Math.min(a.y,b.y),w=Math.abs
 }
 function finishPolyline(){if(polyPoints.length>=2){addShape({type:'polyline',points:polyPoints.map(p=>({...p})),closed:false});setTool('select')}polyPoints=[];preview.innerHTML='';drawing=false;dynamicDigits='';updateDynamicUI()}
 $('finishPolyline').onclick=finishPolyline;
-svg.addEventListener('pointerdown',e=>{if(e.button!==0)return;const raw=point(e),p=snap(raw);$('coords').textContent='X: '+p.x.toFixed(1)+' · Y: '+p.y.toFixed(1)+' mm';
+svg.addEventListener('pointerdown',e=>{if(e.button!==0)return;const dimension=e.target.closest('[data-dim-id]');if(dimension){e.preventDefault();e.stopPropagation();beginDimensionEdit(dimension);return}const raw=point(e),p=snap(raw);$('coords').textContent='X: '+p.x.toFixed(1)+' · Y: '+p.y.toFixed(1)+' mm';
  const node=e.target.closest('[data-node-index]');if(tool==='select'&&node&&editor.selected.length===1){const id=editor.selected[0],index=Number(node.dataset.nodeIndex);editor.checkpoint();nodeDrag={id,index};svg.setPointerCapture(e.pointerId);e.preventDefault();return}
  if(tool==='dimension'){const target=e.target.closest('[data-id]');if(target){editor.select(target.dataset.id);setStatus('Wymiary obiektu pokazane na rysunku.');render()}return}
  // Kliknięcie istniejącej geometrii zawsze działa jak „Zaznacz”,

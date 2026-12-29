@@ -126,6 +126,24 @@ test('invalid or zero dynamic dimensions fall back to cursor dimensions',()=>{
 });
 
 
+test('edits line length directly from its dimension and preserves direction',()=>{
+ const e=createEditor();const s=e.add({type:'line',x1:10,y1:20,x2:20,y2:20});assert.equal(e.setDimension(s.id,'length','75,5'),true);
+ assert.ok(Math.abs(e.lineLength(s)-75.5)<1e-8);assert.ok(Math.abs(s.y2-20)<1e-8);e.undo();assert.ok(Math.abs(e.lineLength(e.shapes[0])-10)<1e-8);
+});
+test('edits rectangle width and height from dimension values',()=>{
+ const e=createEditor();const s=e.add({type:'rect',x:-20,y:10,w:100,h:50});assert.equal(e.setDimension(s.id,'width',240),true);assert.equal(e.setDimension(s.id,'height','85,5'),true);
+ assert.deepEqual({x:s.x,y:s.y,w:s.w,h:s.h},{x:-20,y:10,w:240,h:85.5});
+});
+test('edits circle diameter from its dimension',()=>{
+ const e=createEditor();const s=e.add({type:'circle',cx:0,cy:0,r:10});assert.equal(e.setDimension(s.id,'diameter',64),true);assert.equal(s.r,32);
+});
+test('edits a polyline segment length while preserving its direction',()=>{
+ const e=createEditor();const s=e.add({type:'polyline',points:[{x:0,y:0},{x:10,y:0},{x:10,y:10}]});assert.equal(e.setDimension(s.id,'segment',30,0),true);assert.deepEqual(s.points[1],{x:30,y:0});
+});
+test('rejects invalid dimension edits without changing geometry',()=>{
+ const e=createEditor();const s=e.add({type:'rect',x:0,y:0,w:20,h:10});assert.equal(e.setDimension(s.id,'width',0),false);assert.equal(s.w,20);
+});
+
 test('screen coordinates map the canvas center to the origin and left to negative X',()=>{
  assert.deepEqual(screenToWorld(600,400,1200,800),{x:0,y:0});
  assert.deepEqual(screenToWorld(0,400,1200,800),{x:-600,y:0});

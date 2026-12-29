@@ -1,3 +1,11 @@
+## BETA 0.4.019 — edycja geometrii przez kliknięcie wymiaru (2026-12-29)
+- Kliknięcie etykiety wymiaru na szkicu otwiera pole edycji bezpośrednio w miejscu wymiaru.
+- Zmiana długości linii zachowuje kierunek i punkt początkowy.
+- Zmiana szerokości lub wysokości prostokąta aktualizuje odpowiedni parametr bez przesuwania przeciwległego punktu bazowego.
+- Zmiana średnicy okręgu aktualizuje promień.
+- Zmiana długości segmentu polilinii zachowuje jego kierunek.
+- Enter zatwierdza zmianę, Escape anuluje; operacja jest objęta cofaniem i ponawianiem.
+
 ## BETA 0.4.018 — wycentrowany układ współrzędnych (2026-12-29)
 - Początek układu współrzędnych znajduje się w geometrycznym środku pola rysowania: X=0, Y=0.
 - Oś X: wartości ujemne po lewej, dodatnie po prawej.

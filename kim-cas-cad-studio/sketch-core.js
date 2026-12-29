@@ -70,6 +70,22 @@ export function createEditor(){
   }
   return true;
  };
+ e.setDimension=(key,kind,value,index=0)=>{
+  const s=e.shapes.find(v=>v.id===key),n=Number(String(value).trim().replace(',','.'));
+  if(!s||!Number.isFinite(n)||n<=0)return false;
+  if(s.type==='line'&&kind==='length'){
+   const dx=s.x2-s.x1,dy=s.y2-s.y1,len=Math.hypot(dx,dy);if(len<1e-9)return false;
+   checkpoint();s.x2=s.x1+dx/len*n;s.y2=s.y1+dy/len*n;return true;
+  }
+  if(s.type==='rect'&&(kind==='width'||kind==='height')){checkpoint();s[kind==='width'?'w':'h']=n;return true}
+  if(s.type==='circle'&&kind==='diameter'){checkpoint();s.r=n/2;return true}
+  if(s.type==='polyline'&&kind==='segment'){
+   const count=s.points.length;if(index<0||index>=count-(s.closed?0:1))return false;
+   const a=s.points[index],j=(index+1)%count,b=s.points[j],dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);if(len<1e-9)return false;
+   checkpoint();s.points[j]={x:a.x+dx/len*n,y:a.y+dy/len*n};return true;
+  }
+  return false;
+ };
  e.setLineCoordinates=(key,x1,y1,x2,y2,save=true)=>{const s=e.shapes.find(v=>v.id===key);if(!s||s.type!=='line')return false;const v=[x1,y1,x2,y2].map(Number);if(!v.every(Number.isFinite))return false;if(save)checkpoint();[s.x1,s.y1,s.x2,s.y2]=v;return true};
  e.setLineLength=(key,length,angle,save=true)=>{const s=e.shapes.find(v=>v.id===key);if(!s||s.type!=='line')return false;const len=Number(length),a=Number(angle);if(!Number.isFinite(len)||len<=0||!Number.isFinite(a))return false;if(save)checkpoint();const rad=a*Math.PI/180;s.x2=s.x1+len*Math.cos(rad);s.y2=s.y1+len*Math.sin(rad);return true};
  e.lineLength=s=>s&&s.type==='line'?Math.hypot(s.x2-s.x1,s.y2-s.y1):null;

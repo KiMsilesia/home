@@ -67,3 +67,8 @@ kbd{font:8px Arial;color:#91b8dc;float:right}.toggle{display:flex;gap:8px;align-
 .axis-line{stroke:#829bb2;stroke-width:1.35;stroke-dasharray:none}
 .origin-mark{stroke:#176eaa;stroke-width:1.5;pointer-events:none}
 .dynamic-dimension-field{transform:scaleY(-1);transform-origin:center}
+
+/* BETA 0.4.019: edycja wymiaru bezpośrednio na szkicu */
+.dimension-label{pointer-events:all;cursor:text}
+.dimension-label:hover{fill:#167bc9;stroke-width:5px}
+.dimension-edit-field .dynamic-dimension-field{transform:scaleY(-1);transform-origin:center}
