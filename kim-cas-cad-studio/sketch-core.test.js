@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createEditor, boundsOf, resolveRectangle } from './sketch-core.js';
+import { createEditor, boundsOf, resolveRectangle, screenToWorld } from './sketch-core.js';
 
 test('adds editable rectangle and reports dimensions',()=>{
  const e=createEditor();const s=e.add({type:'rect',x:10,y:20,w:100,h:50});
