@@ -12,6 +12,7 @@ export function resolveRectangle(start,end,width,height){
 export function boundsOf(s){
  if(s.type==='rect')return {x:s.x,y:s.y,w:s.w,h:s.h};
  if(s.type==='point')return {x:s.x,y:s.y,w:0,h:0};
+ if(s.type==='spline'||s.type==='polygon'){const xs=s.points.map(p=>p.x),ys=s.points.map(p=>p.y);return {x:Math.min(...xs),y:Math.min(...ys),w:Math.max(...xs)-Math.min(...xs),h:Math.max(...ys)-Math.min(...ys)}}
  if(s.type==='ellipse')return {x:s.cx-s.rx,y:s.cy-s.ry,w:2*s.rx,h:2*s.ry};
  if(s.type==='polygon'){const xs=s.points.map(p=>p.x),ys=s.points.map(p=>p.y);return {x:Math.min(...xs),y:Math.min(...ys),w:Math.max(...xs)-Math.min(...xs),h:Math.max(...ys)-Math.min(...ys)}}
  if(s.type==='circle')return {x:s.cx-s.r,y:s.cy-s.r,w:2*s.r,h:2*s.r};
@@ -38,8 +39,8 @@ export function createEditor(){
  e.clearSelection=()=>e.selected=[];
  e.commitSelection=()=>{e.selected=e.shapes.slice(-1).map(s=>s.id)};
  e.replace=(key,s,save=true)=>{const i=e.shapes.findIndex(x=>x.id===key);if(i<0)return;if(save)checkpoint();e.shapes[i]={...s,id:key}};
- e.translated=(s,dx,dy)=>{const c=cloneShape(s);if(c.type==='rect'){c.x+=dx;c.y+=dy}else if(c.type==='point'){c.x+=dx;c.y+=dy}else if(c.type==='ellipse'||c.type==='circle'){c.cx+=dx;c.cy+=dy}else if(c.type==='circle'){c.cx+=dx;c.cy+=dy}else if(c.type==='line'||c.type==='arc'||c.type==='curve'){c.x1+=dx;c.y1+=dy;c.x2+=dx;c.y2+=dy;if(c.cx!==undefined){c.cx+=dx;c.cy+=dy}}else if(c.type==='polyline'||c.type==='polygon')c.points=c.points.map(p=>({x:p.x+dx,y:p.y+dy}));return c};
- e.points=s=>{if(s.type==='point')return [{x:s.x,y:s.y}];if(s.type==='ellipse')return [{x:s.cx,y:s.cy},{x:s.cx+s.rx,y:s.cy},{x:s.cx,y:s.cy+s.ry}];if(s.type==='polygon')return s.points;if(s.type==='line'||s.type==='arc')return [{x:s.x1,y:s.y1},{x:s.x2,y:s.y2}];if(s.type==='curve')return [{x:s.x1,y:s.y1},{x:s.cx,y:s.cy},{x:s.x2,y:s.y2}];if(s.type==='rect')return [{x:s.x,y:s.y},{x:s.x+s.w,y:s.y},{x:s.x+s.w,y:s.y+s.h},{x:s.x,y:s.y+s.h}];if(s.type==='circle')return [{x:s.cx,y:s.cy},{x:s.cx+s.r,y:s.cy}];if(s.type==='polyline')return s.points;return []};
+ e.translated=(s,dx,dy)=>{const c=cloneShape(s);if(c.type==='rect'){c.x+=dx;c.y+=dy}else if(c.type==='point'){c.x+=dx;c.y+=dy}else if(c.type==='ellipse'||c.type==='circle'){c.cx+=dx;c.cy+=dy}else if(c.type==='circle'){c.cx+=dx;c.cy+=dy}else if(c.type==='line'||c.type==='arc'||c.type==='curve'){c.x1+=dx;c.y1+=dy;c.x2+=dx;c.y2+=dy;if(c.cx!==undefined){c.cx+=dx;c.cy+=dy}}else if(c.type==='polyline'||c.type==='polygon'||c.type==='spline')c.points=c.points.map(p=>({x:p.x+dx,y:p.y+dy}));return c};
+ e.points=s=>{if(s.type==='point')return [{x:s.x,y:s.y}];if(s.type==='ellipse')return [{x:s.cx,y:s.cy},{x:s.cx+s.rx,y:s.cy},{x:s.cx,y:s.cy+s.ry}];if(s.type==='polygon'||s.type==='spline')return s.points;if(s.type==='line'||s.type==='arc')return [{x:s.x1,y:s.y1},{x:s.x2,y:s.y2}];if(s.type==='curve')return [{x:s.x1,y:s.y1},{x:s.cx,y:s.cy},{x:s.x2,y:s.y2}];if(s.type==='rect')return [{x:s.x,y:s.y},{x:s.x+s.w,y:s.y},{x:s.x+s.w,y:s.y+s.h},{x:s.x,y:s.y+s.h}];if(s.type==='circle')return [{x:s.cx,y:s.cy},{x:s.cx+s.r,y:s.cy}];if(s.type==='polyline')return s.points;return []};
  e.removeSelected=()=>{checkpoint();e.shapes=e.shapes.filter(s=>!e.selected.includes(s.id));e.selected=[]};
  e.groupSelected=()=>{
   const selected=e.shapes.filter(s=>e.selected.includes(s.id));if(selected.length<2)return false;
@@ -52,8 +53,8 @@ export function createEditor(){
   checkpoint();e.shapes.forEach(s=>{if(groups.has(s.group))delete s.group});return true;
  };
  e.closeSelected=()=>{checkpoint();e.shapes.forEach(s=>{if(e.selected.includes(s.id)&&s.type==='polyline')s.closed=true})};
- e.mirrorSelected=()=>{checkpoint();for(const s of e.shapes.filter(x=>e.selected.includes(x.id))){const b=boundsOf(s),mid=b.x+b.w/2;if(s.type==='rect')s.x=2*mid-(s.x+s.w);else if(s.type==='circle'||s.type==='ellipse')s.cx=2*mid-s.cx;else if(s.type==='point')s.x=2*mid-s.x;else if(s.type==='polygon')s.points=s.points.map(p=>({...p,x:2*mid-p.x}));else if(s.type==='line'||s.type==='arc'||s.type==='curve'){s.x1=2*mid-s.x1;s.x2=2*mid-s.x2;if(s.cx!==undefined)s.cx=2*mid-s.cx}else if(s.type==='polyline')s.points=s.points.map(p=>({...p,x:2*mid-p.x}))}};
- e.applyBounds=(x,y,w,h,angle)=>{checkpoint();for(const s of e.shapes.filter(v=>e.selected.includes(v.id))){const b=boundsOf(s),sx=b.w?Math.max(.001,w/b.w):1,sy=b.h?Math.max(.001,h/b.h):1;const tx=p=>({x:x+(p.x-b.x)*sx,y:y+(p.y-b.y)*sy});if(s.type==='rect'){s.x=x;s.y=y;s.w=w;s.h=h}else if(s.type==='point'){s.x=x+w/2;s.y=y+h/2}else if(s.type==='ellipse'){s.cx=x+w/2;s.cy=y+h/2;s.rx=w/2;s.ry=h/2}else if(s.type==='polygon')s.points=s.points.map(tx);else if(s.type==='circle'){s.cx=x+w/2;s.cy=y+h/2;s.r=Math.min(w,h)/2}else if(s.type==='line'){Object.assign(s,{...s,...{x1:x+(s.x1-b.x)*sx,y1:y+(s.y1-b.y)*sy,x2:x+(s.x2-b.x)*sx,y2:y+(s.y2-b.y)*sy}})}else if(s.type==='polyline')s.points=s.points.map(tx);else{const p1=tx({x:s.x1,y:s.y1}),p2=tx({x:s.x2,y:s.y2});Object.assign(s,{x1:p1.x,y1:p1.y,x2:p2.x,y2:p2.y});if(s.cx!==undefined){const c=tx({x:s.cx,y:s.cy});s.cx=c.x;s.cy=c.y}}}};
+ e.mirrorSelected=()=>{checkpoint();for(const s of e.shapes.filter(x=>e.selected.includes(x.id))){const b=boundsOf(s),mid=b.x+b.w/2;if(s.type==='rect')s.x=2*mid-(s.x+s.w);else if(s.type==='circle'||s.type==='ellipse')s.cx=2*mid-s.cx;else if(s.type==='point')s.x=2*mid-s.x;else if(s.type==='polygon'||s.type==='spline')s.points=s.points.map(p=>({...p,x:2*mid-p.x}));else if(s.type==='line'||s.type==='arc'||s.type==='curve'){s.x1=2*mid-s.x1;s.x2=2*mid-s.x2;if(s.cx!==undefined)s.cx=2*mid-s.cx}else if(s.type==='polyline')s.points=s.points.map(p=>({...p,x:2*mid-p.x}))}};
+ e.applyBounds=(x,y,w,h,angle)=>{checkpoint();for(const s of e.shapes.filter(v=>e.selected.includes(v.id))){const b=boundsOf(s),sx=b.w?Math.max(.001,w/b.w):1,sy=b.h?Math.max(.001,h/b.h):1;const tx=p=>({x:x+(p.x-b.x)*sx,y:y+(p.y-b.y)*sy});if(s.type==='rect'){s.x=x;s.y=y;s.w=w;s.h=h}else if(s.type==='point'){s.x=x+w/2;s.y=y+h/2}else if(s.type==='ellipse'){s.cx=x+w/2;s.cy=y+h/2;s.rx=w/2;s.ry=h/2}else if(s.type==='polygon'||s.type==='spline')s.points=s.points.map(tx);else if(s.type==='circle'){s.cx=x+w/2;s.cy=y+h/2;s.r=Math.min(w,h)/2}else if(s.type==='line'){Object.assign(s,{...s,...{x1:x+(s.x1-b.x)*sx,y1:y+(s.y1-b.y)*sy,x2:x+(s.x2-b.x)*sx,y2:y+(s.y2-b.y)*sy}})}else if(s.type==='polyline')s.points=s.points.map(tx);else{const p1=tx({x:s.x1,y:s.y1}),p2=tx({x:s.x2,y:s.y2});Object.assign(s,{x1:p1.x,y1:p1.y,x2:p2.x,y2:p2.y});if(s.cx!==undefined){const c=tx({x:s.cx,y:s.cy});s.cx=c.x;s.cy=c.y}}}};
 
 
  e.alignSelected=(mode,pointX=0,pointY=0)=>{
@@ -98,7 +99,7 @@ export function createEditor(){
  e.movePoint=(key,index,x,y,save=true)=>{const s=e.shapes.find(v=>v.id===key);if(!s)return false;if(save)checkpoint();const p={x:Number(x),y:Number(y)};
   if(s.type==='point'){if(index!==0)return false;s.x=p.x;s.y=p.y}
   else if(s.type==='ellipse'){if(index===0){s.cx=p.x;s.cy=p.y}else if(index===1)s.rx=Math.max(.1,Math.abs(p.x-s.cx));else if(index===2)s.ry=Math.max(.1,Math.abs(p.y-s.cy));else return false}
-  else if(s.type==='polygon'){if(!s.points[index])return false;s.points[index]=p}
+  else if(s.type==='polygon'||s.type==='spline'){if(!s.points[index])return false;s.points[index]=p}
   else if(s.type==='line'||s.type==='arc'){if(index===0){s.x1=p.x;s.y1=p.y}else if(index===1){s.x2=p.x;s.y2=p.y}else return false}
   else if(s.type==='curve'){if(index===0){s.x1=p.x;s.y1=p.y}else if(index===1){s.cx=p.x;s.cy=p.y}else if(index===2){s.x2=p.x;s.y2=p.y}else return false}
   else if(s.type==='polyline'){if(!s.points[index])return false;s.points[index]=p}
@@ -108,7 +109,7 @@ export function createEditor(){
  e.rotateSelectedTo=(angle)=>{const selected=e.shapes.filter(v=>e.selected.includes(v.id));if(!selected.length)return;const current=Number(selected[0].rotation||0),delta=Number(angle)-current;if(!Number.isFinite(delta)||Math.abs(delta)<1e-10)return;checkpoint();const all=selected.map(boundsOf),cx=(Math.min(...all.map(b=>b.x))+Math.max(...all.map(b=>b.x+b.w)))/2,cy=(Math.min(...all.map(b=>b.y))+Math.max(...all.map(b=>b.y+b.h)))/2,rad=delta*Math.PI/180,co=Math.cos(rad),si=Math.sin(rad),rot=p=>({x:cx+(p.x-cx)*co-(p.y-cy)*si,y:cy+(p.x-cx)*si+(p.y-cy)*co});
   for(const s of selected){if(s.type==='point'){const q=rot({x:s.x,y:s.y});s.x=q.x;s.y=q.y}
    else if(s.type==='ellipse'){const q=rot({x:s.cx,y:s.cy});s.cx=q.x;s.cy=q.y;s.rotation=Number(angle)}
-   else if(s.type==='polygon')s.points=s.points.map(rot)
+   else if(s.type==='polygon'||s.type==='spline')s.points=s.points.map(rot)
    else if(s.type==='rect'){const corners=[{x:s.x,y:s.y},{x:s.x+s.w,y:s.y},{x:s.x+s.w,y:s.y+s.h},{x:s.x,y:s.y+s.h}].map(rot);s.type='polyline';s.points=corners;s.closed=true;delete s.x;delete s.y;delete s.w;delete s.h}
    else if(s.type==='circle'){const q=rot({x:s.cx,y:s.cy});s.cx=q.x;s.cy=q.y}
    else if(s.type==='line'||s.type==='arc'||s.type==='curve'){const a=rot({x:s.x1,y:s.y1}),b=rot({x:s.x2,y:s.y2});s.x1=a.x;s.y1=a.y;s.x2=b.x;s.y2=b.y;if(s.cx!==undefined){const q=rot({x:s.cx,y:s.cy});s.cx=q.x;s.cy=q.y}}
