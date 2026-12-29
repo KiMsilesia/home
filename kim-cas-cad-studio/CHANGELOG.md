@@ -1,3 +1,8 @@
+## BETA 0.4.027
+- Naprawiono zaznaczanie punktów odniesienia: większy obszar trafienia i czytelniejsze uchwyty.
+- Po kliknięciu geometrii uchwyty edycji są odświeżane natychmiast, bez konieczności wcześniejszego poruszania kursorem.
+- Usprawniono przejście od zaznaczenia elementu do jego przeciągania.
+
 ## BETA 0.4.026
 - Dodano narzędzie splajnu: klikane punkty prowadzące tworzą gładką krzywą przechodzącą przez wskazane punkty.
 - Splajn można zakończyć przyciskiem lub podwójnym kliknięciem; jego punkty można później przesuwać.
