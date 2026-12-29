@@ -185,18 +185,38 @@ function makeShape(a,b){const x=Math.min(a.x,b.x),y=Math.min(a.y,b.y),w=Math.abs
 function finishPolyline(){if(polyPoints.length>=2){addShape({type:tool==='spline'?'spline':'polyline',points:polyPoints.map(p=>({...p})),closed:false});setTool('select')}polyPoints=[];preview.innerHTML='';drawing=false;dynamicDigits='';dynamicValues={};$('dynamicEntryWrap').hidden=true;updateDynamicUI()}
 $('finishPolyline').onclick=finishPolyline;
 svg.addEventListener('pointerdown',e=>{if(e.button!==0)return;const dimension=e.target.closest('[data-dim-id]');if(dimension){e.preventDefault();e.stopPropagation();beginDimensionEdit(dimension);return}const raw=point(e),p=snap(raw);$('coords').textContent='X: '+p.x.toFixed(1)+' · Y: '+p.y.toFixed(1)+' mm';
- const node=e.target.closest('[data-node-index]');if(tool==='select'&&node&&editor.selected.length===1){const selectedShape=editor.shapes.find(s=>s.id===editor.selected[0]);const index=Number(node.dataset.nodeIndex);if(selectedShape?.type==='polyline'){if(e.shiftKey){selectedPolylinePoints=selectedPolylinePoints.includes(index)?selectedPolylinePoints.filter(i=>i!==index):[...selectedPolylinePoints,index];render();e.preventDefault();return}if(!selectedPolylinePoints.includes(index))selectedPolylinePoints=[index];editor.checkpoint();nodeDrag={id,index};svg.setPointerCapture(e.pointerId);render();e.preventDefault();return}const id=editor.selected[0];editor.checkpoint();nodeDrag={id,index};svg.setPointerCapture(e.pointerId);e.preventDefault();return}
+ const node=e.target.closest('[data-node-index]');
+ // Polilinia: wybór węzła działa również po kliknięciu bardzo blisko punktu,
+ // nawet gdy przeglądarka wskaże linię zamiast małego uchwytu SVG.
+ const activeShape=editor.selected.length===1?editor.shapes.find(s=>s.id===editor.selected[0]):null;
+ const canvasRect=svg.getBoundingClientRect(),nodeTolerance=Math.max(14,18*1200/Math.max(1,canvasRect.width));
+ let polyNodeIndex=node&&activeShape?.type==='polyline'?Number(node.dataset.nodeIndex):-1;
+ if(tool==='select'&&activeShape?.type==='polyline'&&polyNodeIndex<0){
+  let nearest=nodeTolerance;
+  activeShape.points.forEach((v,i)=>{const d=Math.hypot(v.x-raw.x,v.y-raw.y);if(d<nearest){nearest=d;polyNodeIndex=i}});
+ }
+ if(tool==='select'&&activeShape?.type==='polyline'&&polyNodeIndex>=0){
+  if(e.shiftKey){selectedPolylinePoints=selectedPolylinePoints.includes(polyNodeIndex)?selectedPolylinePoints.filter(i=>i!==polyNodeIndex):[...selectedPolylinePoints,polyNodeIndex];render();e.preventDefault();return}
+  selectedPolylinePoints=[polyNodeIndex];editor.checkpoint();nodeDrag={id:activeShape.id,index:polyNodeIndex};svg.setPointerCapture(e.pointerId);render();e.preventDefault();return
+ }
+ if(tool==='select'&&node&&editor.selected.length===1){
+  const selectedShape=activeShape,index=Number(node.dataset.nodeIndex);
+  if(selectedShape?.type!=='polyline'){const id=editor.selected[0];editor.checkpoint();nodeDrag={id,index};svg.setPointerCapture(e.pointerId);e.preventDefault();return}
+ }
  if(tool==='dimension'){const target=e.target.closest('[data-id]');if(target){editor.select(target.dataset.id);setStatus('Wymiary obiektu pokazane na rysunku.');render()}return}
  // Kliknięcie istniejącej geometrii zawsze działa jak „Zaznacz”,
  // niezależnie od tego, które narzędzie rysunkowe było ostatnio aktywne.
  const hit=e.target.closest('[data-id]');
- if(hit){if(insertPolylinePointMode){const target=editor.shapes.find(s=>s.id===hit.dataset.id);if(target?.type==='polyline'){const inserted=editor.insertPolylinePoint(target.id,p);insertPolylinePointMode=false;$('addPolylinePoint').classList.remove('active');selectedPolylinePoints=[inserted];editor.select(target.id);render();setStatus('Dodano punkt polilinii. Możesz przesunąć go lub dodać następny.');return}}if(tool!=='select')setTool('select');const id=hit.dataset.id;editor.select(id,e.shiftKey);selectedPolylinePoints=[];render();editor.checkpoint();dragOrigin={p,positions:editor.shapes.filter(s=>editor.selected.includes(s.id)).map(s=>[s.id,cloneShape(s)])};svg.setPointerCapture(e.pointerId);return}
+ if(hit){if(insertPolylinePointMode){const target=editor.shapes.find(s=>s.id===hit.dataset.id);if(target?.type==='polyline'){const inserted=editor.insertPolylinePoint(target.id,p);insertPolylinePointMode=false;$('addPolylinePoint').classList.remove('active');selectedPolylinePoints=[inserted];editor.select(target.id);render();setStatus('Dodano punkt polilinii. Możesz przesunąć go lub dodać następny.');return}}if(tool!=='select')setTool('select');const id=hit.dataset.id;editor.select(id,e.shiftKey);selectedPolylinePoints=[];render();
+  // Jeśli pierwsze kliknięcie trafia w węzeł polilinii, od razu rozpoczynamy jego edycję.
+  if(!e.shiftKey&&editor.selected.length===1){const target=editor.shapes.find(s=>s.id===id);if(target?.type==='polyline'){let nearest=nodeTolerance,index=-1;target.points.forEach((v,i)=>{const d=Math.hypot(v.x-raw.x,v.y-raw.y);if(d<nearest){nearest=d;index=i}});if(index>=0){selectedPolylinePoints=[index];editor.checkpoint();nodeDrag={id,index};svg.setPointerCapture(e.pointerId);render();return}}}
+  editor.checkpoint();dragOrigin={p,positions:editor.shapes.filter(s=>editor.selected.includes(s.id)).map(s=>[s.id,cloneShape(s)])};svg.setPointerCapture(e.pointerId);return}
  if(tool==='point'){addShape({type:'point',x:p.x,y:p.y});setTool('select');return}
  if(tool==='polyline'||tool==='spline'){if(!drawing){drawing=true;polyPoints=[p];current=p;dynamicDigits='';dynamicValues={};updateDynamicUI()}else{polyPoints.push(p);current=p;const input=$('dynamicLengthInput');if(input)input.value='';dynamicValues={};updateDynamicUI()}renderPreviewPolyline(p);return}
  if(tool==='select'){editor.select(null);render();return}
  start=p;current=p;drawing=true;dynamicDigits='';dynamicValues={};updateDynamicUI();svg.setPointerCapture(e.pointerId);renderPreview()});
 svg.addEventListener('pointermove',e=>{const p=snap(point(e),{skipPoints:!!nodeDrag});$('coords').textContent='X: '+p.x.toFixed(1)+' · Y: '+p.y.toFixed(1)+' mm';
- if(nodeDrag){editor.movePoint(nodeDrag.id,nodeDrag.index,p.x,p.y,false);render();return}
+ if(nodeDrag){const freePoint=point(e);editor.movePoint(nodeDrag.id,nodeDrag.index,freePoint.x,freePoint.y,false);render();return}
  if(tool==='polyline'&&drawing){current=p;renderPreviewPolyline(p);updateDynamicUI();return}
  if(dragOrigin){const dx=p.x-dragOrigin.p.x,dy=p.y-dragOrigin.p.y;for(const [id,orig] of dragOrigin.positions){const s=editor.shapes.find(x=>x.id===id);editor.replace(id,editor.translated(orig,dx,dy),false)}render();return}
  if(!drawing)return;current=p;renderPreview();updateDynamicUI()});

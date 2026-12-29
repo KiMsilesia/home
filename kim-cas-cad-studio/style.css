@@ -96,3 +96,8 @@ kbd{font:8px Arial;color:#91b8dc;float:right}.toggle{display:flex;gap:8px;align-
 .shape.cad-point{r:8;stroke-width:3;pointer-events:all;cursor:move}
 .node-handle{r:9;pointer-events:all;stroke-width:3}
 .node-handle.selected-node{r:11}
+
+
+/* BETA 0.4.028 — uchwyty polilinii: większy obszar trafienia */
+.node-handle{r:13;stroke-width:3.5;pointer-events:all;cursor:grab}
+.node-handle.selected-node{r:15;fill:#f2a900;stroke:#071a33;stroke-width:3}

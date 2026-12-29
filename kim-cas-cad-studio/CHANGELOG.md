@@ -162,3 +162,10 @@
 - Wpisane wymiary są stosowane do geometrii podczas podglądu i zatwierdzane Enterem; Enter poza polem również zatwierdza.
 - Pola liczbowe przyjmują przecinek lub kropkę jako separator dziesiętny.
 - Escape anuluje bieżące rysowanie.
+
+
+## BETA 0.4.028
+- Naprawiono wybieranie węzłów polilinii przez dodatkowe wykrywanie najbliższego punktu, niezależne od tego, który element SVG przechwycił kliknięcie.
+- Pierwsze kliknięcie w pobliżu węzła zaznacza go i pozwala od razu rozpocząć przeciąganie.
+- Przeciąganie punktu nie jest blokowane przez przyciąganie do siatki ani do samego siebie.
+- Powiększono uchwyty węzłów, aby łatwiej było je trafiać.
