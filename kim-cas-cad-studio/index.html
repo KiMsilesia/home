@@ -5,7 +5,7 @@
 <title>KiM STUDIO</title><link rel="stylesheet" href="./style.css">
 </head>
 <body>
-<header><a class="brand" href="./"><b>KiM</b> STUDIO <small>PROJEKTOWANIE 2D · FUNDAMENT CAD</small></a><div class="build-stamp"><strong>BETA 0.4.025</strong><span>BUILD 2026-12-29</span></div><div class="header-status" id="status">Gotowy · jednostki mm</div></header>
+<header><a class="brand" href="./"><b>KiM</b> STUDIO <small>PROJEKTOWANIE 2D · FUNDAMENT CAD</small></a><div class="build-stamp"><strong>BETA 0.4.026</strong><span>BUILD 2026-12-29</span></div><div class="header-status" id="status">Gotowy · jednostki mm</div></header>
 <main>
 <aside class="left-panel">
  <div class="panel-title">NARZĘDZIA RYSUNKOWE</div>
@@ -13,7 +13,7 @@
   <button class="tool active" data-tool="select">↖ Zaznacz</button><button class="tool" data-tool="line">╱ Linia</button>
   <button class="tool" data-tool="rect">▭ Prostokąt</button><button class="tool" data-tool="circle">○ Okrąg</button><button class="tool" data-tool="ellipse">⬭ Elipsa</button>
   <button class="tool" data-tool="arc">⌒ Łuk</button><button class="tool" data-tool="curve">∿ Krzywa</button>
-  <button class="tool" data-tool="polyline">⌁ Polilinia</button><button class="tool" data-tool="polygon">⬡ Wielokąt</button><button class="tool" data-tool="point">· Punkt</button><button class="tool" data-tool="dimension">↔ Wymiar</button>
+  <button class="tool" data-tool="polyline">⌁ Polilinia</button><button class="tool" data-tool="polygon">⬡ Wielokąt</button><button class="tool" data-tool="spline">〰 Splajn</button><button class="tool" data-tool="point">· Punkt</button><button class="tool" data-tool="dimension">↔ Wymiar</button>
  </div>
  <div class="panel-title">EDYCJA</div>
  <div class="command-list">
@@ -28,10 +28,10 @@
  <label class="toggle"><input id="showGrid" type="checkbox" checked> Pokaż siatkę</label>
  <div class="panel-title">DOKUMENT</div>
  <div class="command-list"><button id="undo">Cofnij <kbd>Ctrl+Z</kbd></button><button id="redo">Ponów <kbd>Ctrl+Y</kbd></button><button id="save">Zapisz projekt</button><button id="open">Otwórz projekt</button><input id="file" type="file" accept=".json,application/json" hidden></div>
- <p class="footnote">KiM STUDIO · edytor szkicu 2D. Geometria jest zapisywana jako edytowalne obiekty, a nie obraz. Elipsa ma dwa niezależne promienie, wielokąt jest foremny i domyślnie ma 6 boków, punkt jest obiektem odniesienia.</p>
+ <p class="footnote">KiM STUDIO · edytor szkicu 2D. Geometria jest zapisywana jako edytowalne obiekty, a nie obraz. Elipsa ma dwa niezależne promienie, wielokąt foremny ma regulowaną liczbę boków (3–24), punkt jest obiektem odniesienia, a splajn przechodzi gładko przez wskazane punkty prowadzące.</p>
 </aside>
 <section class="workspace">
- <div class="toolbar"><div class="view-label"><b>PRZESTRZEŃ ROBOCZA</b><span id="toolHint">Zaznacz obiekt lub wybierz narzędzie rysowania.</span></div><div class="toolbar-actions"><label>Skala <select id="zoom"><option value="0.75">75%</option><option value="1" selected>100%</option><option value="1.25">125%</option><option value="1.5">150%</option></select></label><button id="fit">Dopasuj</button><button id="finishPolyline" hidden>Zakończ linię</button><label id="dynamicEntryWrap" class="dynamic-entry" hidden></label></div></div>
+ <div class="toolbar"><div class="view-label"><b>PRZESTRZEŃ ROBOCZA</b><span id="toolHint">Zaznacz obiekt lub wybierz narzędzie rysowania.</span></div><div class="toolbar-actions"><label>Skala <select id="zoom"><option value="0.75">75%</option><option value="1" selected>100%</option><option value="1.25">125%</option><option value="1.5">150%</option></select></label><button id="fit">Dopasuj</button><button id="finishPolyline" hidden>Zakończ linię</button><label id="polygonSidesWrap" hidden>Liczba boków <input id="polygonSides" type="number" min="3" max="24" step="1" value="6" style="width:48px"></label><label id="dynamicEntryWrap" class="dynamic-entry" hidden></label></div></div>
  <div class="canvas-wrap"><svg id="drawing" viewBox="0 0 1200 800" role="img" aria-label="Obszar rysowania 2D">
   <defs><pattern id="gridSmall" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M 10 0 L 0 0 0 10" fill="none" stroke="#e4ebf2" stroke-width="1"/></pattern><pattern id="gridBig" width="100" height="100" patternUnits="userSpaceOnUse"><rect width="100" height="100" fill="url(#gridSmall)"/><path d="M 100 0 L 0 0 0 100" fill="none" stroke="#c7d4e2" stroke-width="1.3"/></pattern></defs>
   <rect id="gridBackground" width="1200" height="800" fill="url(#gridBig)"/><path d="M600 0V800 M0 400H1200" class="axis-line"/><path d="M590 400H610 M600 390V410" class="origin-mark"/>
@@ -70,5 +70,5 @@
  <div class="panel-title">NASTĘPNE MODUŁY</div><div class="roadmap"><span>01 · Szkicownik 2D</span><span>02 · Gizmo 3D</span><span>03 · Więzy i solver</span><span>04 · Silnik OCCT</span></div>
 </aside>
 </main>
-<script type="module" src="./app.js?v=beta-0.4.0-p025"></script>
+<script type="module" src="./app.js?v=beta-0.4.0-p026"></script>
 </body></html>
