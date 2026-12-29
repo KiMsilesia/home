@@ -20,11 +20,30 @@ function dynamicField(key,label,value,x,y){
  wrap.appendChild(input);fo.appendChild(wrap);
 }
 function updateDynamicUI(){
+ const wrap=$('dynamicEntryWrap');
+ const toolbarInput=$('dynamicLengthInput');
+ if(tool==='polyline'&&drawing){
+  dynamicLayer.innerHTML='';wrap.hidden=false;
+  if(!toolbarInput){
+   wrap.innerHTML='<span>Długość segmentu</span><input id="dynamicLengthInput" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="Długość segmentu polilinii w milimetrach"><span>mm</span>';
+   const input=$('dynamicLengthInput');
+   input.addEventListener('pointerdown',e=>e.stopPropagation());
+   input.addEventListener('input',()=>{dynamicValues.length=input.value});
+   input.addEventListener('keydown',e=>{
+    if(e.key==='Enter'){e.preventDefault();e.stopPropagation();if(!commitDynamicShape())setStatus('Wskaż kierunek segmentu i wpisz dodatnią długość.')}
+    if(e.key==='Escape'){e.preventDefault();e.stopPropagation();cancelDrawing()}
+   });
+  }else if(document.activeElement!==toolbarInput){
+   toolbarInput.value=dynamicValues.length??'';
+  }
+  return;
+ }
+ wrap.hidden=true;
  const focused=activeDynamicInput();if(focused)return;
  dynamicLayer.innerHTML='';
- const enabled=drawing&&['line','polyline','rect'].includes(tool);
+ const enabled=drawing&&['line','rect'].includes(tool);
  if(!enabled)return;
- if(tool==='line'||tool==='polyline'){
+ if(tool==='line'){
   const base=dynamicBase(),cursor=current;if(!base||!cursor)return;
   const dx=cursor.x-base.x,dy=cursor.y-base.y,mag=Math.hypot(dx,dy);if(mag<.001)return;
   const nx=-dy/mag,ny=dx/mag,offset=22;
@@ -49,8 +68,8 @@ function commitDynamicShape(){
  const value=numberValue(dynamicValues.length??dynamicDigits);if(!(value>0)){setStatus('Wpisz dodatnią długość.');return false}
  dynamicDigits=String(value);const ok=commitDynamicLength();if(ok){dynamicValues={};dynamicLayer.innerHTML=''}return ok;
 }
-function cancelDrawing(){drawing=false;start=null;current=null;polyPoints=[];dynamicDigits='';dynamicValues={};preview.innerHTML='';dynamicLayer.innerHTML='';updateDynamicUI()}
-function commitDynamicLength(){const base=dynamicBase(),cursor=current;if(!base||!cursor)return false;const length=numberValue(dynamicValues.length??dynamicDigits);if(!Number.isFinite(length)||length<=0)return false;let dx=cursor.x-base.x,dy=cursor.y-base.y,mag=Math.hypot(dx,dy);if(mag<0.001)return false;let angle=Math.atan2(dy,dx),deg=angle*180/Math.PI;const cardinals=[0,90,180,-90];for(const c of cardinals){let delta=((deg-c+540)%360)-180;if(Math.abs(delta)<=3){angle=c*Math.PI/180;break}}const end={x:base.x+Math.cos(angle)*length,y:base.y+Math.sin(angle)*length};if(tool==='polyline'){polyPoints.push(end);dynamicDigits='';dynamicValues={};updateDynamicUI();renderPreviewPolyline(current);setStatus('Odcinek polilinii: '+length+' mm · wskaż kolejny kierunek');return true}if(tool==='line'){addShape({type:'line',x1:base.x,y1:base.y,x2:end.x,y2:end.y});drawing=false;start=null;current=null;dynamicDigits='';dynamicValues={};preview.innerHTML='';dynamicLayer.innerHTML='';updateDynamicUI();setTool('select');return true}return false}
+function cancelDrawing(){drawing=false;start=null;current=null;polyPoints=[];dynamicDigits='';dynamicValues={};preview.innerHTML='';dynamicLayer.innerHTML='';$('dynamicEntryWrap').hidden=true;updateDynamicUI()}
+function commitDynamicLength(){const base=dynamicBase(),cursor=current;if(!base||!cursor)return false;const length=numberValue(dynamicValues.length??dynamicDigits);if(!Number.isFinite(length)||length<=0)return false;let dx=cursor.x-base.x,dy=cursor.y-base.y,mag=Math.hypot(dx,dy);if(mag<0.001)return false;let angle=Math.atan2(dy,dx),deg=angle*180/Math.PI;const cardinals=[0,90,180,-90];for(const c of cardinals){let delta=((deg-c+540)%360)-180;if(Math.abs(delta)<=3){angle=c*Math.PI/180;break}}const end={x:base.x+Math.cos(angle)*length,y:base.y+Math.sin(angle)*length};if(tool==='polyline'){polyPoints.push(end);dynamicDigits='';dynamicValues={};const input=$('dynamicLengthInput');if(input)input.value='';updateDynamicUI();renderPreviewPolyline(current);setStatus('Odcinek polilinii: '+length+' mm · wskaż kolejny kierunek');return true}if(tool==='line'){addShape({type:'line',x1:base.x,y1:base.y,x2:end.x,y2:end.y});drawing=false;start=null;current=null;dynamicDigits='';dynamicValues={};preview.innerHTML='';dynamicLayer.innerHTML='';updateDynamicUI();setTool('select');return true}return false}
 function point(e){const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(svg.getScreenCTM().inverse());return {x:q.x-600,y:400-q.y}}
 function snap(p){let q={...p};if($('snapGrid').checked){q.x=Math.round(q.x/10)*10;q.y=Math.round(q.y/10)*10}
  if($('snapPoints').checked){let best=null,dist=13;for(const s of editor.shapes){for(const p2 of editor.points(s)){const d=Math.hypot(p2.x-q.x,p2.y-q.y);if(d<dist){dist=d;best=p2}}}if(best)q={...best}}
@@ -144,7 +163,7 @@ function makeShape(a,b){const x=Math.min(a.x,b.x),y=Math.min(a.y,b.y),w=Math.abs
  if(tool==='arc')return {type:'arc',x1:a.x,y1:a.y,x2:b.x,y2:b.y,r:Math.max(1,Math.hypot(b.x-a.x,b.y-a.y)/2)};
  if(tool==='curve')return {type:'curve',x1:a.x,y1:a.y,x2:b.x,y2:b.y,cx:(a.x+b.x)/2,cy:(a.y+b.y)/2-Math.max(25,Math.hypot(b.x-a.x,b.y-a.y)/3)};
 }
-function finishPolyline(){if(polyPoints.length>=2){addShape({type:'polyline',points:polyPoints.map(p=>({...p})),closed:false});setTool('select')}polyPoints=[];preview.innerHTML='';drawing=false;dynamicDigits='';updateDynamicUI()}
+function finishPolyline(){if(polyPoints.length>=2){addShape({type:'polyline',points:polyPoints.map(p=>({...p})),closed:false});setTool('select')}polyPoints=[];preview.innerHTML='';drawing=false;dynamicDigits='';dynamicValues={};$('dynamicEntryWrap').hidden=true;updateDynamicUI()}
 $('finishPolyline').onclick=finishPolyline;
 svg.addEventListener('pointerdown',e=>{if(e.button!==0)return;const dimension=e.target.closest('[data-dim-id]');if(dimension){e.preventDefault();e.stopPropagation();beginDimensionEdit(dimension);return}const raw=point(e),p=snap(raw);$('coords').textContent='X: '+p.x.toFixed(1)+' · Y: '+p.y.toFixed(1)+' mm';
  const node=e.target.closest('[data-node-index]');if(tool==='select'&&node&&editor.selected.length===1){const id=editor.selected[0],index=Number(node.dataset.nodeIndex);editor.checkpoint();nodeDrag={id,index};svg.setPointerCapture(e.pointerId);e.preventDefault();return}
@@ -153,7 +172,7 @@ svg.addEventListener('pointerdown',e=>{if(e.button!==0)return;const dimension=e.
  // niezależnie od tego, które narzędzie rysunkowe było ostatnio aktywne.
  const hit=e.target.closest('[data-id]');
  if(hit){if(tool!=='select')setTool('select');const id=hit.dataset.id;editor.select(id,e.shiftKey);editor.checkpoint();dragOrigin={p,positions:editor.shapes.filter(s=>editor.selected.includes(s.id)).map(s=>[s.id,cloneShape(s)])};svg.setPointerCapture(e.pointerId);return}
- if(tool==='polyline'){if(!drawing){drawing=true;polyPoints=[p];current=p;dynamicDigits='';dynamicValues={};updateDynamicUI()}else{polyPoints.push(p);current=p}renderPreviewPolyline(p);return}
+ if(tool==='polyline'){if(!drawing){drawing=true;polyPoints=[p];current=p;dynamicDigits='';dynamicValues={};updateDynamicUI()}else{polyPoints.push(p);current=p;const input=$('dynamicLengthInput');if(input)input.value='';dynamicValues={};updateDynamicUI()}renderPreviewPolyline(p);return}
  if(tool==='select'){editor.select(null);render();return}
  start=p;current=p;drawing=true;dynamicDigits='';dynamicValues={};updateDynamicUI();svg.setPointerCapture(e.pointerId);renderPreview()});
 svg.addEventListener('pointermove',e=>{const p=snap(point(e));$('coords').textContent='X: '+p.x.toFixed(1)+' · Y: '+p.y.toFixed(1)+' mm';

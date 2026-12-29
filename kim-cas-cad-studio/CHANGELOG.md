@@ -1,3 +1,9 @@
+## BETA 0.4.020 — dostępne pole długości polilinii (2026-12-29)
+- Przeniesiono pole długości aktualnego segmentu polilinii z obszaru podążającego za kursorem do stałego paska narzędzi.
+- Pole pozostaje widoczne i aktywne podczas wskazywania kolejnych kierunków; można je kliknąć bez gonienia kursora.
+- Enter zatwierdza bieżący segment i czyści pole, pozostawiając narzędzie polilinii aktywne.
+- Zakończenie lub anulowanie polilinii ukrywa pole długości.
+
 ## BETA 0.4.019 — edycja geometrii przez kliknięcie wymiaru (2026-12-29)
 - Kliknięcie etykiety wymiaru na szkicu otwiera pole edycji bezpośrednio w miejscu wymiaru.
 - Zmiana długości linii zachowuje kierunek i punkt początkowy.

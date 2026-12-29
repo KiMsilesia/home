@@ -72,3 +72,9 @@ kbd{font:8px Arial;color:#91b8dc;float:right}.toggle{display:flex;gap:8px;align-
 .dimension-label{pointer-events:all;cursor:text}
 .dimension-label:hover{fill:#167bc9;stroke-width:5px}
 .dimension-edit-field .dynamic-dimension-field{transform:scaleY(-1);transform-origin:center}
+
+/* BETA 0.4.020 — stałe pole długości segmentu polilinii w pasku narzędzi */
+.dynamic-entry{gap:6px;padding:3px 7px;background:#eef5fb;border:1px solid #c5d8e8;border-radius:5px}
+.dynamic-entry span{font-size:10px;color:#294c6b;font-weight:600}
+.dynamic-entry input{width:88px;height:27px;box-sizing:border-box;border:1px solid #167bc9;border-radius:4px;background:#fff;color:#102d4c;text-align:center;font:13px Arial;padding:4px 6px;outline:none}
+.dynamic-entry input:focus{border:2px solid #167bc9;box-shadow:0 0 0 2px #167bc922}
