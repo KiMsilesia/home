@@ -14,7 +14,7 @@ test('closes selected polyline',()=>{
  const e=createEditor();const s=e.add({type:'polyline',points:[{x:0,y:0},{x:20,y:0},{x:20,y:20}],closed:false});
  e.closeSelected();assert.equal(e.shapes[0].closed,true);
 });
-test('undo restores the prior document state',()=>{
+test('closing a polyline marks only its contour as closed and keeps editable vertices',()=>{\n const e=createEditor();const s=e.add({type:'polyline',points:[{x:0,y:0},{x:20,y:0},{x:20,y:20}],closed:false});\n e.closeSelected();assert.equal(s.closed,true);assert.equal(s.points.length,3);assert.deepEqual(s.points[0],{x:0,y:0});\n e.movePoint(s.id,0,-5,-5);assert.deepEqual(s.points[0],{x:-5,y:-5});\n});\n\ntest('undo restores the prior document state',()=>{
  const e=createEditor();e.add({type:'rect',x:0,y:0,w:40,h:30});e.checkpoint();e.add({type:'circle',cx:10,cy:10,r:5});e.undo();
  assert.equal(e.shapes.length,1);assert.equal(e.shapes[0].type,'rect');
 });

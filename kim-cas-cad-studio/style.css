@@ -22,7 +22,7 @@ kbd{font:8px Arial;color:#91b8dc;float:right}.toggle{display:flex;gap:8px;align-
 /* POPRAWKA 005: pewne zaznaczanie linii i czytelna polilinia */
 .shape{pointer-events:stroke}
 .shape.polyline-open{fill:none!important;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
-.shape.polyline-closed{stroke-linejoin:round}
+.shape.polyline-closed{fill:none!important;stroke-linejoin:round}
 .preview-polyline{fill:none!important;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}
 .node-handle{r:7}
 

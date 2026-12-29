@@ -130,7 +130,7 @@ function render(){geometry.innerHTML='';annotations.innerHTML='';selectionLayer.
   if(s.type==='ellipse')n=el('ellipse',{cx:s.cx,cy:s.cy,rx:s.rx,ry:s.ry,transform:s.rotation?`rotate(${-s.rotation} ${s.cx} ${s.cy})`:''});
   if(s.type==='polygon')n=el('polygon',{points:s.points.map(p=>p.x+','+p.y).join(' ')});
   if(s.type==='spline')n=el('path',{d:splinePath(s),fill:'none'});
-  if(s.type==='polyline')n=el('polyline',{points:s.points.map(p=>p.x+','+p.y).join(' '),fill:s.closed?'#269ce822':'none','stroke-linejoin':'round'});
+  if(s.type==='polyline'){const points=s.points.map(p=>p.x+' '+p.y);n=el('path',{d:points.length?`M ${points[0]} ${points.slice(1).map(p=>'L '+p).join(' ')}${s.closed?' Z':''}`:'',fill:'none','stroke-linejoin':'round'});}
   if(s.type==='arc')n=el('path',{d:`M ${s.x1} ${s.y1} A ${s.r} ${s.r} 0 0 1 ${s.x2} ${s.y2}`,fill:'none'});
   if(s.type==='curve')n=el('path',{d:`M ${s.x1} ${s.y1} Q ${s.cx} ${s.cy} ${s.x2} ${s.y2}`,fill:'none'});
   if(n){n.classList.add('shape');if(s.type==='polyline')n.classList.add(s.closed?'polyline-closed':'polyline-open');if(editor.selected.includes(s.id))n.classList.add('selected');if(s.group)n.classList.add('grouped');n.dataset.id=s.id;n.dataset.type=s.type;}

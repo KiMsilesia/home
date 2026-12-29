@@ -1,3 +1,8 @@
+## BETA 0.4.029
+- Zmieniono zamykanie polilinii: polecenie dodaje widoczny segment od ostatniego węzła do pierwszego, bez wypełniania wnętrza.
+- Zamknięta polilinia pozostaje jednym obiektem z edytowalnymi punktami; wypełniony profil/powierzchnia będzie osobną operacją.
+- Zachowano oznaczenie zamkniętego obrysu w danych projektu i jego zapis/odczyt.
+
 ## BETA 0.4.027
 - Naprawiono zaznaczanie punktów odniesienia: większy obszar trafienia i czytelniejsze uchwyty.
 - Po kliknięciu geometrii uchwyty edycji są odświeżane natychmiast, bez konieczności wcześniejszego poruszania kursorem.
