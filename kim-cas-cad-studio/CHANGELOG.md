@@ -1,3 +1,9 @@
+## BETA 0.4.023 — dodawanie i usuwanie punktów polilinii (2026-12-29)
+- Dodano zaznaczanie pojedynczych punktów uchwytami; Shift+klik pozwala zaznaczyć wiele punktów.
+- Dodano polecenie usuwania zaznaczonych punktów; polilinia zachowuje minimum dwa punkty.
+- Dodano polecenie dodawania punktu: kliknięcie odcinka wstawia nowy punkt w najbliższym miejscu na tym odcinku.
+- Operacje są uwzględnione w historii cofania i ponawiania.
+
 ## BETA 0.4.022 — szybkie przełączanie edycji wymiarów (2026-12-29)
 - Kliknięcie innego wymiaru zamyka poprzednie pole bez wymagania Enter, jeśli jego wartość nie została zmieniona.
 - Nowe pole wymiaru otwiera się od razu i otrzymuje fokus.

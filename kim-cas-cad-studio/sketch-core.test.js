@@ -157,3 +157,7 @@ test('old top-left-origin projects migrate to centered X/Y-up coordinates',()=>{
  assert.deepEqual(editor.shapes[1],{id:'l',type:'line',x1:-600,y1:0,x2:600,y2:0});
  assert.equal(editor.serialize().version,2);
 });
+
+test('inserts a polyline point on the closest segment, including a closing segment',()=>{const e=createEditor();const s=e.add({type:'polyline',points:[{x:0,y:0},{x:20,y:0},{x:20,y:20}],closed:false});const i=e.insertPolylinePoint(s.id,{x:10,y:2});assert.equal(i,1);assert.deepEqual(s.points[1],{x:10,y:0});assert.equal(s.points.length,4);});
+test('removes selected polyline points and preserves remaining order',()=>{const e=createEditor();const s=e.add({type:'polyline',points:[{x:0,y:0},{x:10,y:0},{x:20,y:0},{x:20,y:20}]});assert.equal(e.removePolylinePoints(s.id,[1,2]),true);assert.deepEqual(s.points,[{x:0,y:0},{x:20,y:20}]);});
+test('rejects deleting points if fewer than two would remain and supports undo',()=>{const e=createEditor();const s=e.add({type:'polyline',points:[{x:0,y:0},{x:10,y:0},{x:20,y:0}]});assert.equal(e.removePolylinePoints(s.id,[0,1]),false);assert.equal(s.points.length,3);assert.equal(e.removePolylinePoints(s.id,[1]),true);e.undo();assert.equal(e.shapes[0].points.length,3);});

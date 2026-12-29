@@ -84,3 +84,7 @@ kbd{font:8px Arial;color:#91b8dc;float:right}.toggle{display:flex;gap:8px;align-
 .dynamic-entry{position:relative;z-index:5;flex:0 0 auto;min-height:34px;padding:3px 8px;pointer-events:auto}
 .dynamic-entry input{width:112px;height:29px;font-size:14px;cursor:text;pointer-events:auto;user-select:text}
 .dynamic-entry span{font-size:11px}
+
+/* Edycja pojedynczych węzłów polilinii */
+.node-handle.selected-node{fill:#f2a900;stroke:#071a33;stroke-width:2.5; r:9}
+#addPolylinePoint.active{background:#dce9f7;color:#071a33;outline:2px solid #4779ad}
