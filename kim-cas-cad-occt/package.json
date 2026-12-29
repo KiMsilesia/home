@@ -1,0 +1,16 @@
+{
+  "name": "kim-cas-cad-occt",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build"
+  },
+  "dependencies": {
+    "opencascade.js": "2.0.0-beta.533428a",
+    "three": "0.170.0"
+  },
+  "devDependencies": {
+    "vite": "6.4.1"
+  }
+}

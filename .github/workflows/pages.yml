@@ -1,0 +1,65 @@
+name: Publish three KiM pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+        env:
+          GITHUB_PAGES: 'true'
+          NEXT_PUBLIC_GITHUB_PAGES: 'true'
+      - name: Include Building C viewer
+        run: |
+          mkdir -p out/budynek-c
+          cp -R budynek-c/. out/budynek-c/
+      - name: Include standalone LightLab app
+        run: |
+          mkdir -p out/lightlab
+          cp lightlab/index.html out/lightlab/index.html
+      - name: Include standalone KiM TestLab app
+        run: |
+          mkdir -p out/testlab
+          cp testlab/index.html out/testlab/index.html
+      - name: Include KiM CAS &CAD prototype
+        run: |
+          mkdir -p out/kim-cas-cad
+          cp -R kim-cas-cad/. out/kim-cas-cad/
+      - name: Build KiM CAS &CAD Studio
+        run: |
+          cd kim-cas-cad-studio
+          npm install --no-audit --no-fund
+          npm run build
+          mkdir -p ../out/kim-cas-cad-studio
+          cp -R dist/. ../out/kim-cas-cad-studio/
+      - name: Build OCCT WebAssembly prototype
+        run: |
+          cd kim-cas-cad-occt
+          npm install --no-audit --no-fund
+          npm run build
+          mkdir -p ../out/kim-cas-cad
+          cp -R dist/. ../out/kim-cas-cad/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: out
+      - id: deployment
+        uses: actions/deploy-pages@v4
