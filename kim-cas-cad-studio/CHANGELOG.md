@@ -1,3 +1,8 @@
+## BETA 0.4.032
+- Naprawiono edycję obiektu Punkt w panelu Właściwości.
+- Współrzędne X/Y punktu można teraz zmieniać bez wymuszania szerokości, wysokości i kąta.
+- Panel ukrywa parametry nieistotne dla punktu.
+
 ## BETA 0.4.031
 - Poprawiono składnię testu zamykania polilinii, który blokował uruchomienie całego zestawu testów.
 - Zachowano podgląd splajnu na żywo z wersji 0.4.030.
