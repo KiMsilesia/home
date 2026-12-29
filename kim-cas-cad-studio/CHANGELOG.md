@@ -1,3 +1,9 @@
+## BETA 0.4.026
+- Dodano narzędzie splajnu: klikane punkty prowadzące tworzą gładką krzywą przechodzącą przez wskazane punkty.
+- Splajn można zakończyć przyciskiem lub podwójnym kliknięciem; jego punkty można później przesuwać.
+- Dodano wybór liczby boków wielokąta foremnego w zakresie 3–24.
+- Rozszerzono zapis, transformacje, wymiary i testy dla splajnu.
+
 ## BETA 0.4.025
 - Dodano narzędzie elipsy z niezależną szerokością i wysokością oraz edycją środka i obu półosi.
 - Dodano wielokąt foremny (domyślnie sześciokąt), zapisywany jako zamknięta geometria z edytowalnymi wierzchołkami.
