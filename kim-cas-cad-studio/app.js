@@ -1,6 +1,6 @@
 import { createEditor, boundsOf, cloneShape, resolveRectangle } from './sketch-core.js';
 const $=id=>document.getElementById(id), svg=$('drawing'), geometry=$('geometry'), annotations=$('annotations'), selectionLayer=$('selection'), preview=$('preview'), dynamicLayer=$('dynamicDimensions');
-const editor=createEditor(); let tool='select',drawing=false,start=null,current=null,polyPoints=[],dragOrigin=null,nodeDrag=null,clipboard=[],dynamicDigits='',dynamicValues={};
+const editor=createEditor(); let tool='select',drawing=false,start=null,current=null,polyPoints=[],dragOrigin=null,nodeDrag=null,clipboard=[],dynamicDigits='',dynamicValues={},activeDimensionEdit=null;
 const NS='http://www.w3.org/2000/svg';
 const hints={select:'Kliknij obiekt, Shift+klik dodaje do zaznaczenia. Przeciągnij, aby przesunąć.',line:'Przeciągnij, aby narysować linię.',rect:'Przeciągnij, aby narysować prostokąt.',circle:'Przeciągnij od środka do promienia okręgu.',arc:'Przeciągnij, aby utworzyć łuk półkolisty.',curve:'Przeciągnij, aby utworzyć krzywą.',polyline:'Klikaj kolejne punkty. Podwójny klik lub „Zakończ linię” kończy polilinię.',dimension:'Kliknij obiekt, aby dodać opis wymiarów.'};
 function el(tag,attrs={},parent=geometry){const n=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);parent.appendChild(n);return n}
@@ -92,7 +92,11 @@ function drawDimension(a,b,label,offset=16,meta=null){
  if(meta){labelNode.dataset.dimId=meta.id;labelNode.dataset.dimKind=meta.kind;if(meta.index!==undefined)labelNode.dataset.dimIndex=String(meta.index);}
 }
 function beginDimensionEdit(label){
- if(dynamicLayer.querySelector('.dimension-edit-field'))return;
+ const previous=activeDimensionEdit;
+ if(previous){
+  if(previous.input.value!==previous.original){setStatus('Najpierw zatwierdź lub anuluj zmieniony wymiar.');previous.input.focus();previous.input.select();return}
+  previous.close();
+ }
  const id=label.dataset.dimId,kind=label.dataset.dimKind,index=Number(label.dataset.dimIndex||0),initial=label.textContent.match(/[0-9]+(?:[.,][0-9]+)?/);
  if(!id||!kind||!initial)return;
  const x=Number(label.getAttribute('x')),y=Number(label.getAttribute('y'));
@@ -101,11 +105,12 @@ function beginDimensionEdit(label){
  const input=document.createElement('input');input.type='text';input.inputMode='decimal';input.autocomplete='off';input.spellcheck=false;input.value=initial[0];input.setAttribute('aria-label','Nowy wymiar w milimetrach');
  input.addEventListener('pointerdown',e=>e.stopPropagation());
  let finished=false;
- const close=()=>{if(finished)return;finished=true;fo.remove();render()};
+ const close=()=>{if(finished)return;finished=true;if(activeDimensionEdit?.input===input)activeDimensionEdit=null;fo.remove();render()};
+ activeDimensionEdit={input,original:input.value,close};
  input.addEventListener('keydown',e=>{
   e.stopPropagation();
   if(e.key==='Enter'){e.preventDefault();const value=numberValue(input.value);if(!(value>0)){setStatus('Wpisz dodatni wymiar w milimetrach.');input.focus();input.select();return}
-   if(editor.setDimension(id,kind,value,index)){setStatus('Zmieniono wymiar: '+value+' mm.');finished=true;fo.remove();render()}else{setStatus('Nie udało się zmienić tego wymiaru.');input.focus();input.select()}
+   if(editor.setDimension(id,kind,value,index)){setStatus('Zmieniono wymiar: '+value+' mm.');finished=true;if(activeDimensionEdit?.input===input)activeDimensionEdit=null;fo.remove();render()}else{setStatus('Nie udało się zmienić tego wymiaru.');input.focus();input.select()}
   }else if(e.key==='Escape'){e.preventDefault();close()}
  });
  input.addEventListener('blur',()=>{if(!finished)close()});

@@ -1,3 +1,8 @@
+## BETA 0.4.022 — szybkie przełączanie edycji wymiarów (2026-12-29)
+- Kliknięcie innego wymiaru zamyka poprzednie pole bez wymagania Enter, jeśli jego wartość nie została zmieniona.
+- Nowe pole wymiaru otwiera się od razu i otrzymuje fokus.
+- Jeśli w poprzednim polu wpisano inną wartość, edytor nie odrzuca jej po cichu — prosi o zatwierdzenie Enterem lub anulowanie Escape.
+
 ## BETA 0.4.021 — dostępne pole wymiaru polilinii (2026-12-29)
 - Po rozpoczęciu polilinii pole długości segmentu pojawia się w stałym pasku narzędzi, poza obszarem kursora.
 - Pole automatycznie otrzymuje fokus, więc można od razu wpisać wartość z klawiatury bez trafiania w mały element przy geometrii.
