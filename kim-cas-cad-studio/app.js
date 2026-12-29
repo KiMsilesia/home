@@ -74,8 +74,8 @@ function commitDynamicShape(){
 function cancelDrawing(){drawing=false;start=null;current=null;polyPoints=[];dynamicDigits='';dynamicValues={};preview.innerHTML='';dynamicLayer.innerHTML='';$('dynamicEntryWrap').hidden=true;updateDynamicUI()}
 function commitDynamicLength(){const base=dynamicBase(),cursor=current;if(!base||!cursor)return false;const length=numberValue(dynamicValues.length??dynamicDigits);if(!Number.isFinite(length)||length<=0)return false;let dx=cursor.x-base.x,dy=cursor.y-base.y,mag=Math.hypot(dx,dy);if(mag<0.001)return false;let angle=Math.atan2(dy,dx),deg=angle*180/Math.PI;const cardinals=[0,90,180,-90];for(const c of cardinals){let delta=((deg-c+540)%360)-180;if(Math.abs(delta)<=3){angle=c*Math.PI/180;break}}const end={x:base.x+Math.cos(angle)*length,y:base.y+Math.sin(angle)*length};if(tool==='polyline'){polyPoints.push(end);dynamicDigits='';dynamicValues={};const input=$('dynamicLengthInput');if(input)input.value='';updateDynamicUI();renderPreviewPolyline(current);setStatus('Odcinek polilinii: '+length+' mm · wskaż kolejny kierunek');return true}if(tool==='line'){addShape({type:'line',x1:base.x,y1:base.y,x2:end.x,y2:end.y});drawing=false;start=null;current=null;dynamicDigits='';dynamicValues={};preview.innerHTML='';dynamicLayer.innerHTML='';updateDynamicUI();setTool('select');return true}return false}
 function point(e){const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(svg.getScreenCTM().inverse());return {x:q.x-600,y:400-q.y}}
-function snap(p){let q={...p};if($('snapGrid').checked){q.x=Math.round(q.x/10)*10;q.y=Math.round(q.y/10)*10}
- if($('snapPoints').checked){let best=null,dist=13;for(const s of editor.shapes){for(const p2 of editor.points(s)){const d=Math.hypot(p2.x-q.x,p2.y-q.y);if(d<dist){dist=d;best=p2}}}if(best)q={...best}}
+function snap(p,options={}){let q={...p};if($('snapGrid').checked){q.x=Math.round(q.x/10)*10;q.y=Math.round(q.y/10)*10}
+ if(!options.skipPoints&&$('snapPoints').checked){let best=null,dist=13;for(const s of editor.shapes){for(const p2 of editor.points(s)){const d=Math.hypot(p2.x-q.x,p2.y-q.y);if(d<dist){dist=d;best=p2}}}if(best)q={...best}}
  return q}
 function bounds(shape){return boundsOf(shape)}
 function drawDimension(a,b,label,offset=16,meta=null){
@@ -183,7 +183,7 @@ svg.addEventListener('pointerdown',e=>{if(e.button!==0)return;const dimension=e.
  if(tool==='polyline'){if(!drawing){drawing=true;polyPoints=[p];current=p;dynamicDigits='';dynamicValues={};updateDynamicUI()}else{polyPoints.push(p);current=p;const input=$('dynamicLengthInput');if(input)input.value='';dynamicValues={};updateDynamicUI()}renderPreviewPolyline(p);return}
  if(tool==='select'){editor.select(null);render();return}
  start=p;current=p;drawing=true;dynamicDigits='';dynamicValues={};updateDynamicUI();svg.setPointerCapture(e.pointerId);renderPreview()});
-svg.addEventListener('pointermove',e=>{const p=snap(point(e));$('coords').textContent='X: '+p.x.toFixed(1)+' · Y: '+p.y.toFixed(1)+' mm';
+svg.addEventListener('pointermove',e=>{const p=snap(point(e),{skipPoints:!!nodeDrag});$('coords').textContent='X: '+p.x.toFixed(1)+' · Y: '+p.y.toFixed(1)+' mm';
  if(nodeDrag){editor.movePoint(nodeDrag.id,nodeDrag.index,p.x,p.y,false);render();return}
  if(tool==='polyline'&&drawing){current=p;renderPreviewPolyline(p);updateDynamicUI();return}
  if(dragOrigin){const dx=p.x-dragOrigin.p.x,dy=p.y-dragOrigin.p.y;for(const [id,orig] of dragOrigin.positions){const s=editor.shapes.find(x=>x.id===id);editor.replace(id,editor.translated(orig,dx,dy),false)}render();return}
