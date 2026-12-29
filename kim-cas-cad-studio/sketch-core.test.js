@@ -161,3 +161,22 @@ test('old top-left-origin projects migrate to centered X/Y-up coordinates',()=>{
 test('inserts a polyline point on the closest segment, including a closing segment',()=>{const e=createEditor();const s=e.add({type:'polyline',points:[{x:0,y:0},{x:20,y:0},{x:20,y:20}],closed:false});const i=e.insertPolylinePoint(s.id,{x:10,y:2});assert.equal(i,1);assert.deepEqual(s.points[1],{x:10,y:0});assert.equal(s.points.length,4);});
 test('removes selected polyline points and preserves remaining order',()=>{const e=createEditor();const s=e.add({type:'polyline',points:[{x:0,y:0},{x:10,y:0},{x:20,y:0},{x:20,y:20}]});assert.equal(e.removePolylinePoints(s.id,[1,2]),true);assert.deepEqual(s.points,[{x:0,y:0},{x:20,y:20}]);});
 test('rejects deleting points if fewer than two would remain and supports undo',()=>{const e=createEditor();const s=e.add({type:'polyline',points:[{x:0,y:0},{x:10,y:0},{x:20,y:0}]});assert.equal(e.removePolylinePoints(s.id,[0,1]),false);assert.equal(s.points.length,3);assert.equal(e.removePolylinePoints(s.id,[1]),true);e.undo();assert.equal(e.shapes[0].points.length,3);});
+
+
+test('ellipse bounds, translation and editable center/radii',()=>{
+ const e=createEditor();const s=e.add({type:'ellipse',cx:10,cy:20,rx:30,ry:15});
+ assert.deepEqual(boundsOf(s),{x:-20,y:5,w:60,h:30});
+ const moved=e.translated(s,5,-2);assert.deepEqual({cx:moved.cx,cy:moved.cy},{cx:15,cy:18});
+ e.movePoint(s.id,1,55,20);assert.equal(s.rx,45);
+ e.movePoint(s.id,2,10,42);assert.equal(s.ry,22);
+});
+test('regular polygon stores editable vertices and closes its contour',()=>{
+ const e=createEditor();const s=e.add({type:'polygon',points:[{x:0,y:0},{x:20,y:0},{x:10,y:20}],closed:true,sides:3});
+ assert.deepEqual(boundsOf(s),{x:0,y:0,w:20,h:20});
+ e.movePoint(s.id,1,25,0);assert.equal(s.points[1].x,25);
+ const saved=e.serialize(),reopened=createEditor();reopened.load(saved);assert.equal(reopened.shapes[0].type,'polygon');
+});
+test('reference point can be moved and survives serialization',()=>{
+ const e=createEditor();const s=e.add({type:'point',x:12,y:-8});e.movePoint(s.id,0,20,30);
+ assert.deepEqual({x:s.x,y:s.y},{x:20,y:30});const reopened=createEditor();reopened.load(e.serialize());assert.equal(reopened.shapes[0].type,'point');
+});
