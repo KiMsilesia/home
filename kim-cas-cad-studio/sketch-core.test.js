@@ -180,3 +180,10 @@ test('reference point can be moved and survives serialization',()=>{
  const e=createEditor();const s=e.add({type:'point',x:12,y:-8});e.movePoint(s.id,0,20,30);
  assert.deepEqual({x:s.x,y:s.y},{x:20,y:30});const reopened=createEditor();reopened.load(e.serialize());assert.equal(reopened.shapes[0].type,'point');
 });
+
+test('spline uses editable guide points and survives transforms and save/reopen',()=>{
+ const e=createEditor();const s=e.add({type:'spline',points:[{x:0,y:0},{x:20,y:30},{x:40,y:0}],closed:false});
+ assert.deepEqual(boundsOf(s),{x:0,y:0,w:40,h:30});e.movePoint(s.id,1,20,40);assert.equal(s.points[1].y,40);
+ const moved=e.translated(s,5,-5);assert.equal(moved.points[0].x,5);
+ const reopened=createEditor();reopened.load(e.serialize());assert.equal(reopened.shapes[0].type,'spline');
+});
