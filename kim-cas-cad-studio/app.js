@@ -126,7 +126,7 @@ function render(){geometry.innerHTML='';annotations.innerHTML='';selectionLayer.
   if(s.type==='line')n=el('line',{x1:s.x1,y1:s.y1,x2:s.x2,y2:s.y2});
   if(s.type==='rect')n=el('rect',{x:s.x,y:s.y,width:s.w,height:s.h,rx:0});
   if(s.type==='circle')n=el('circle',{cx:s.cx,cy:s.cy,r:s.r});
-  if(s.type==='point')n=el('circle',{cx:s.x,cy:s.y,r:4,class:'cad-point'});
+  if(s.type==='point')n=el('circle',{cx:s.x,cy:s.y,r:8,class:'cad-point'});
   if(s.type==='ellipse')n=el('ellipse',{cx:s.cx,cy:s.cy,rx:s.rx,ry:s.ry,transform:s.rotation?`rotate(${-s.rotation} ${s.cx} ${s.cy})`:''});
   if(s.type==='polygon')n=el('polygon',{points:s.points.map(p=>p.x+','+p.y).join(' ')});
   if(s.type==='spline')n=el('path',{d:splinePath(s),fill:'none'});
@@ -166,7 +166,7 @@ function render(){geometry.innerHTML='';annotations.innerHTML='';selectionLayer.
   }
  }
  if(editor.selected.length){const selected=editor.shapes.filter(s=>editor.selected.includes(s.id));const b=selected.map(bounds);const x=Math.min(...b.map(v=>v.x)),y=Math.min(...b.map(v=>v.y)),r=Math.max(...b.map(v=>v.x+v.w)),d=Math.max(...b.map(v=>v.y+v.h));el('rect',{x,y,width:r-x,height:d-y,class:'selection-box'},selectionLayer)}
- if(editor.selected.length===1){const s=editor.shapes.find(v=>v.id===editor.selected[0]);if(s){editor.points(s).forEach((p,i)=>el('circle',{cx:p.x,cy:p.y,r:7,class:'node-handle'+(s.type==='polyline'&&selectedPolylinePoints.includes(i)?' selected-node':''),'data-node-index':i},selectionLayer))}}
+ if(editor.selected.length===1){const s=editor.shapes.find(v=>v.id===editor.selected[0]);if(s){editor.points(s).forEach((p,i)=>el('circle',{cx:p.x,cy:p.y,r:s.type==='point'?11:9,class:'node-handle'+(s.type==='polyline'&&selectedPolylinePoints.includes(i)?' selected-node':''),'data-node-index':i},selectionLayer))}}
  $('selectionCount').textContent=editor.selected.length?editor.selected.length+' zaznaczone':'Brak zaznaczenia';$('historyState').textContent=editor.history.length;
  updateProps()}
 function updateProps(){const selected=editor.shapes.filter(s=>editor.selected.includes(s.id));$('emptyProps').hidden=!!selected.length;$('properties').hidden=!selected.length;if(!selected.length)return;const s=selected[0],b=bounds(s),isLine=s.type==='line';$('generalProps').hidden=isLine;$('lineProps').hidden=!isLine;if(isLine){$('lineX1').value=s.x1;$('lineY1').value=s.y1;$('lineX2').value=s.x2;$('lineY2').value=s.y2;$('lineLength').value=editor.lineLength(s).toFixed(2);$('lineAngle').value=(Math.atan2(s.y2-s.y1,s.x2-s.x1)*180/Math.PI).toFixed(2);return}$('propType').value=s.type;$('propAnchor').value='left-top';$('propX').value=Number(b.x.toFixed(2));$('propY').value=Number(b.y.toFixed(2));$('propW').value=Number(b.w.toFixed(2));$('propH').value=Number(b.h.toFixed(2));$('propAngle').value=s.rotation||0}
@@ -190,7 +190,7 @@ svg.addEventListener('pointerdown',e=>{if(e.button!==0)return;const dimension=e.
  // Kliknięcie istniejącej geometrii zawsze działa jak „Zaznacz”,
  // niezależnie od tego, które narzędzie rysunkowe było ostatnio aktywne.
  const hit=e.target.closest('[data-id]');
- if(hit){if(insertPolylinePointMode){const target=editor.shapes.find(s=>s.id===hit.dataset.id);if(target?.type==='polyline'){const inserted=editor.insertPolylinePoint(target.id,p);insertPolylinePointMode=false;$('addPolylinePoint').classList.remove('active');selectedPolylinePoints=[inserted];editor.select(target.id);render();setStatus('Dodano punkt polilinii. Możesz przesunąć go lub dodać następny.');return}}if(tool!=='select')setTool('select');const id=hit.dataset.id;editor.select(id,e.shiftKey);selectedPolylinePoints=[];editor.checkpoint();dragOrigin={p,positions:editor.shapes.filter(s=>editor.selected.includes(s.id)).map(s=>[s.id,cloneShape(s)])};svg.setPointerCapture(e.pointerId);return}
+ if(hit){if(insertPolylinePointMode){const target=editor.shapes.find(s=>s.id===hit.dataset.id);if(target?.type==='polyline'){const inserted=editor.insertPolylinePoint(target.id,p);insertPolylinePointMode=false;$('addPolylinePoint').classList.remove('active');selectedPolylinePoints=[inserted];editor.select(target.id);render();setStatus('Dodano punkt polilinii. Możesz przesunąć go lub dodać następny.');return}}if(tool!=='select')setTool('select');const id=hit.dataset.id;editor.select(id,e.shiftKey);selectedPolylinePoints=[];render();editor.checkpoint();dragOrigin={p,positions:editor.shapes.filter(s=>editor.selected.includes(s.id)).map(s=>[s.id,cloneShape(s)])};svg.setPointerCapture(e.pointerId);return}
  if(tool==='point'){addShape({type:'point',x:p.x,y:p.y});setTool('select');return}
  if(tool==='polyline'||tool==='spline'){if(!drawing){drawing=true;polyPoints=[p];current=p;dynamicDigits='';dynamicValues={};updateDynamicUI()}else{polyPoints.push(p);current=p;const input=$('dynamicLengthInput');if(input)input.value='';dynamicValues={};updateDynamicUI()}renderPreviewPolyline(p);return}
  if(tool==='select'){editor.select(null);render();return}
