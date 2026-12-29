@@ -91,3 +91,8 @@ kbd{font:8px Arial;color:#91b8dc;float:right}.toggle{display:flex;gap:8px;align-
 
 /* BETA 0.4.025 — dodatkowe prymitywy szkicu */
 .shape.cad-point{fill:#e58a18;stroke:#fff;stroke-width:1.5;vector-effect:non-scaling-stroke;pointer-events:all}
+
+/* BETA 0.4.027 — pewne trafianie i natychmiastowe uchwyty punktów */
+.shape.cad-point{r:8;stroke-width:3;pointer-events:all;cursor:move}
+.node-handle{r:9;pointer-events:all;stroke-width:3}
+.node-handle.selected-node{r:11}
